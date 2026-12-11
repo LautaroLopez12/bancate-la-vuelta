@@ -57,5 +57,7 @@ function paso() {
 
 // ¡Arrancamos!
 Entrada.iniciar();
+// Si el juego está metido dentro de otra página, un clic le da el foco del teclado
+lienzo.addEventListener('pointerdown', () => window.focus());
 Juego.irA(PantallaTitulo);
 requestAnimationFrame(bucle);
