@@ -1,0 +1,429 @@
+// ============================================================
+//  luchador.js  -  un luchador en la pelea (el corazón del motor)
+// ============================================================
+//
+//  Un Luchador junta:
+//    - los DATOS de su personaje (this.pj: vida, golpes, especiales, dibujo)
+//    - su ESTADO en la pelea (posición, vida que le queda, qué está haciendo)
+//
+//  MÁQUINA DE ESTADOS: en cada momento el luchador está en UN estado,
+//  y ese estado decide qué puede hacer. Así se evitan bugs tipo
+//  "pegar mientras te estás cayendo".
+//
+//    quieto, caminar, agachado, salto  -> lo controla el jugador
+//    ataque                             -> está tirando un golpe normal
+//    especial                           -> está haciendo una habilidad especial
+//    bloqueo                            -> está cubriéndose de un golpe
+//    golpeado                           -> le pegaron, no puede hacer nada un ratito
+//    aturdido                           -> mareado por el estornudo
+//    volando, caido, levantarse         -> lo tiraron
+//    agarrado                           -> lo tiene agarrado el rival
+//    ko, mareado                        -> perdió (mareado = esperando la fatality)
+//    entrada, victoria, emote, cinematica -> animaciones
+//
+//  Todo se cuenta en FRAMES (1 frame = 1/60 de segundo), como los juegos de pelea de verdad.
+
+// Lista de todos los personajes. Cada archivo de personajes/ se agrega solo con PERSONAJES.push(...)
+const PERSONAJES = [];
+
+// Estados en los que el jugador tiene el control
+const ESTADOS_LIBRES = ['quieto', 'caminar', 'agachado', 'bloqueo'];
+
+class Luchador {
+  constructor(jugador, pj, x, mira, colorAlternativo) {
+    this.jugador = jugador;          // 1 o 2
+    this.pj = pj;                    // datos del personaje (de la carpeta personajes/)
+    this.x = x;                      // posición: x = centro, y = pies
+    this.y = CONFIG.SUELO;
+    this.vx = 0;
+    this.vy = 0;
+    this.mira = mira;                // 1 = mira a la derecha, -1 = a la izquierda
+
+    // Stats convertidos a números del juego (ver config.js)
+    this.vidaMax = statAVida(pj.stats.vida);
+    this.fuerza = statAFuerza(pj.stats.fuerza);
+    this.velocidad = statAVelocidad(pj.stats.velocidad);
+
+    // Apariencia: si los dos eligen el mismo personaje, el J2 usa otros colores
+    this.apariencia = Object.assign({}, pj.apariencia, colorAlternativo ? pj.aparienciaAlternativa : {});
+
+    this.rondasGanadas = 0;
+    this.reiniciar(x, mira);
+  }
+
+  // Deja todo como al empezar un round
+  reiniciar(x, mira) {
+    this.x = x;
+    this.y = CONFIG.SUELO;
+    this.vx = 0; this.vy = 0;
+    this.mira = mira;
+    this.vida = this.vidaMax;
+    this.vidaMostrada = this.vidaMax;  // la barra roja que baja despacito
+    this.enfriamientos = [0, 0];       // frames que faltan para poder usar cada especial
+    this.estado = 'quieto';
+    this.frameEstado = 0;
+    this.ataque = null;
+    this.especial = null;
+    this.golpeEspecial = null;
+    this.conecto = false;              // ¿el golpe actual ya pegó? (un golpe pega una sola vez)
+    this.comboPedido = false;
+    this.agachado = false;
+    this.enAire = false;
+    this.duracionEstado = 0;           // cuánto dura golpeado/bloqueo/aturdido
+    this.direccionCaminar = 1;
+    this.poseForzada = null;           // pose que imponen las animaciones
+    this.emoteIndice = 0;
+    this.datosAnimacion = {};
+    this.sinControl = false;
+    this.sinEspeciales = false;
+  }
+
+  cambiarEstado(nuevo, duracion = 0) {
+    this.estado = nuevo;
+    this.frameEstado = 0;
+    this.duracionEstado = duracion;
+    if (nuevo !== 'ataque') this.ataque = null;
+    if (nuevo !== 'especial') { this.especial = null; this.golpeEspecial = null; }
+  }
+
+  // ------------------------------------------------------------
+  //  Cada frame
+  // ------------------------------------------------------------
+  actualizar(mundo) {
+    const rival = mundo.rivalDe(this);
+    for (let i = 0; i < 2; i++) if (this.enfriamientos[i] > 0) this.enfriamientos[i]--;
+
+    if (mundo.controlesActivos && !this.sinControl) this.leerControles(rival, mundo);
+    this.actualizarEstado(rival, mundo);
+    this.aplicarFisica();
+    this.frameEstado++;
+
+    // La barra de vida "fantasma" baja despacito hasta la vida real
+    if (this.vidaMostrada > this.vida) this.vidaMostrada = Math.max(this.vida, this.vidaMostrada - 6);
+    else this.vidaMostrada = this.vida;
+  }
+
+  leerControles(rival, mundo) {
+    const j = this.jugador;
+    const adelante = this.mira === 1 ? 'der' : 'izq';
+    const atras = this.mira === 1 ? 'izq' : 'der';
+
+    // --- En el aire: solo puede pegar ---
+    if (this.estado === 'salto') {
+      if (Entrada.apreto(j, 'golpe')) this.iniciarAtaque('golpeAire');
+      else if (Entrada.apreto(j, 'patada')) this.iniciarAtaque('patadaAire');
+      return;
+    }
+
+    // --- Encadenar combos: si aprieta golpe durante un golpe que tiene "siguiente" ---
+    if (this.estado === 'ataque' && this.ataque.siguiente && Entrada.apreto(j, this.ataque.boton || 'golpe')) {
+      this.comboPedido = true;
+      return;
+    }
+
+    if (!ESTADOS_LIBRES.includes(this.estado)) return;
+
+    // Mirar siempre al rival
+    if (Math.abs(rival.x - this.x) > 4) this.mira = rival.x > this.x ? 1 : -1;
+
+    const abajo = Entrada.mantiene(j, 'abajo');
+    this.agachado = abajo;
+
+    if (!this.sinEspeciales) {   // (en el "¡TERMINALO!" los especiales se guardan para la fatality)
+      if (Entrada.apreto(j, 'especial1')) { if (this.iniciarEspecial(0, mundo)) return; }
+      if (Entrada.apreto(j, 'especial2')) { if (this.iniciarEspecial(1, mundo)) return; }
+    }
+    if (Entrada.apreto(j, 'golpe')) { this.iniciarAtaque(abajo ? 'golpeAgachado' : 'golpe1'); return; }
+    if (Entrada.apreto(j, 'patada')) { this.iniciarAtaque(abajo ? 'patadaAgachada' : 'patada'); return; }
+    if (Entrada.apreto(j, 'emote1') && !abajo) { this.iniciarEmote(0); return; }
+    if (Entrada.apreto(j, 'emote2') && !abajo) { this.iniciarEmote(1); return; }
+
+    // ¿Se está cubriendo? (mantener atrás mientras el rival ataca cerca)
+    const rivalAmenaza = (rival.estado === 'ataque' || rival.estado === 'especial') && Math.abs(rival.x - this.x) < 140;
+    const hayProyectil = mundo.entidades.some((e) => e.dueno === rival && e.hitbox() && Math.abs(e.x - this.x) < 90);
+    if (Entrada.mantiene(j, atras) && (rivalAmenaza || hayProyectil)) {
+      if (this.estado !== 'bloqueo') this.cambiarEstado('bloqueo', 0);
+      this.vx = 0;
+      return;
+    }
+    if (this.estado === 'bloqueo' && this.duracionEstado > 0) return;   // todavía en bloqueo por un golpe
+
+    if (Entrada.mantiene(j, 'arriba')) {
+      // Saltar (para adelante, atrás o derecho)
+      let dir = 0;
+      if (Entrada.mantiene(j, 'izq')) dir = -1;
+      if (Entrada.mantiene(j, 'der')) dir = 1;
+      this.vy = -(this.pj.salto || 8.2);
+      this.vx = dir * this.velocidad * 1.15;
+      this.enAire = true;
+      this.agachado = false;
+      this.cambiarEstado('salto');
+      Sonido.reproducir('salto');
+      return;
+    }
+
+    if (abajo) {
+      if (this.estado !== 'agachado') this.cambiarEstado('agachado');
+      this.vx = 0;
+      return;
+    }
+
+    const izq = Entrada.mantiene(j, 'izq');
+    const der = Entrada.mantiene(j, 'der');
+    if (izq !== der) {
+      const dir = izq ? -1 : 1;
+      const yendoAtras = (dir === -1 && atras === 'izq') || (dir === 1 && atras === 'der');
+      this.vx = dir * this.velocidad * (yendoAtras ? 0.8 : 1);
+      this.direccionCaminar = yendoAtras ? -1 : 1;
+      if (this.estado !== 'caminar') this.cambiarEstado('caminar');
+    } else {
+      this.vx = 0;
+      if (this.estado !== 'quieto') this.cambiarEstado('quieto');
+    }
+  }
+
+  iniciarAtaque(nombre) {
+    const datos = this.pj.ataques[nombre];
+    if (!datos) return;
+    this.cambiarEstado('ataque');
+    this.ataque = Object.assign({ nombre }, datos);
+    this.conecto = false;
+    this.comboPedido = false;
+    if (!this.enAire) this.vx = 0;
+    Sonido.reproducir('aire');
+  }
+
+  iniciarEspecial(indice, mundo) {
+    const def = this.pj.especiales[indice];
+    if (!def || this.enfriamientos[indice] > 0) return false;
+    this.cambiarEstado('especial');
+    this.especial = { def, indice, datos: {} };
+    this.conecto = false;
+    this.enfriamientos[indice] = indice === 0 ? CONFIG.ENFRIAMIENTO_1 : CONFIG.ENFRIAMIENTO_2;
+    if (def.enfriamiento) this.enfriamientos[indice] = def.enfriamiento;
+    TIPOS_ESPECIAL[def.tipo].iniciar(this, def, mundo);
+    Efectos.texto(this.x, this.y - 118, def.nombre, { tam: 16, color: '#ffe066', vida: 45, sube: 0.3 });
+    return true;
+  }
+
+  iniciarEmote(indice) {
+    const emote = this.pj.emotes && this.pj.emotes[indice];
+    if (!emote) return;
+    this.emoteIndice = indice;
+    this.vx = 0;
+    this.cambiarEstado('emote', emote.duracion);
+    if (emote.alEmpezar) emote.alEmpezar(this);
+  }
+
+  // Lo que pasa con el tiempo en cada estado
+  actualizarEstado(rival, mundo) {
+    const f = this.frameEstado;
+    switch (this.estado) {
+      case 'ataque': {
+        const at = this.ataque;
+        // Algunos golpes avanzan un poquito
+        if (at.avance && f >= at.startup - 2 && f < at.startup + at.active) this.vx = this.mira * at.avance;
+        else if (!this.enAire) this.vx *= 0.7;
+        // Combo: al terminar la parte activa, si pidió el siguiente y el golpe pegó (o lo bloquearon)
+        if (this.comboPedido && this.conecto && f >= at.startup + at.active) {
+          this.iniciarAtaque(at.siguiente);
+          return;
+        }
+        if (f >= at.startup + at.active + at.recovery) {
+          this.cambiarEstado(this.enAire ? 'salto' : 'quieto');
+        }
+        break;
+      }
+      case 'especial': {
+        const def = this.especial.def;
+        const termino = TIPOS_ESPECIAL[def.tipo].actualizar(this, def, f, mundo);
+        if (termino) this.cambiarEstado(this.enAire ? 'salto' : 'quieto');
+        break;
+      }
+      case 'golpeado':
+      case 'bloqueo':
+        if (this.duracionEstado > 0 && f >= this.duracionEstado) this.cambiarEstado(this.agachado ? 'agachado' : 'quieto');
+        break;
+      case 'aturdido':
+        this.vx *= 0.8;
+        if (f % 14 === 0) Efectos.particula({ x: this.x + azar(-10, 10), y: this.y - 98, vx: azar(-0.4, 0.4), vy: -0.2, vida: 30, color: '#ffe066', tam: 3, forma: 'estrella' });
+        if (f >= this.duracionEstado) this.cambiarEstado('quieto');
+        break;
+      case 'mareado':
+        this.vx *= 0.8;
+        if (f % 18 === 0) Efectos.particula({ x: this.x + azar(-10, 10), y: this.y - 98, vx: azar(-0.4, 0.4), vy: -0.2, vida: 36, color: '#ffe066', tam: 3, forma: 'estrella' });
+        break;
+      case 'caido':
+        this.vx *= 0.8;
+        if (f >= 40 && this.vida > 0) this.cambiarEstado('levantarse');
+        break;
+      case 'levantarse':
+        if (f >= 14) this.cambiarEstado('quieto');
+        break;
+      case 'agarrado':
+        if (f > 240) this.cambiarEstado('quieto');   // por las dudas, nunca queda trabado
+        break;
+      case 'emote': {
+        const emote = this.pj.emotes[this.emoteIndice];
+        if (emote.cadaFrame) emote.cadaFrame(this, f);
+        if (f >= this.duracionEstado) this.cambiarEstado('quieto');
+        break;
+      }
+    }
+  }
+
+  aplicarFisica() {
+    if (this.estado === 'agarrado' || this.estado === 'cinematica') return;
+    if (this.enAire) {
+      this.vy += CONFIG.GRAVEDAD;
+      this.x += this.vx;
+      this.y += this.vy;
+      if (this.y >= CONFIG.SUELO) this.aterrizar();
+    } else {
+      this.x += this.vx;
+      if (['golpeado', 'bloqueo', 'caido', 'aturdido'].includes(this.estado)) this.vx *= 0.86;
+    }
+    this.x = limitar(this.x, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
+  }
+
+  aterrizar() {
+    this.y = CONFIG.SUELO;
+    this.vy = 0;
+    this.enAire = false;
+    if (this.estado === 'volando') {
+      Efectos.polvo(this.x, CONFIG.SUELO, 12);
+      Efectos.sacudir(3, 8);
+      Sonido.reproducir('caida');
+      this.cambiarEstado(this.vida <= 0 ? 'ko' : 'caido');
+    } else if (this.estado === 'salto' || (this.estado === 'ataque' && this.ataque.aire)) {
+      Efectos.polvo(this.x, CONFIG.SUELO, 3);
+      this.vx = 0;
+      this.cambiarEstado('quieto');
+    }
+  }
+
+  // ------------------------------------------------------------
+  //  Cajas de choque
+  // ------------------------------------------------------------
+
+  // HURTBOX: donde le pueden pegar. null = no se le puede pegar (está en el piso, etc.)
+  hurtbox() {
+    if (['caido', 'levantarse', 'ko', 'cinematica', 'entrada', 'victoria'].includes(this.estado)) return null;
+    const c = this.pj.cuerpo;
+    const bajo = this.estado === 'agachado' || (this.estado === 'bloqueo' && this.agachado) ||
+                 (this.estado === 'ataque' && this.ataque.agachado);
+    const alto = bajo ? c.altoAgachado : c.alto;
+    return { x: this.x - c.ancho / 2, y: this.y - alto, w: c.ancho, h: alto };
+  }
+
+  // HITBOX: la parte que pega ahora mismo (o null)
+  hitboxActiva() {
+    let caja = null, golpe = null, alConectar = null;
+    if (this.estado === 'ataque') {
+      const at = this.ataque;
+      const f = this.frameEstado;
+      if (f >= at.startup && f < at.startup + at.active && !this.conecto) {
+        caja = at.hitbox;
+        golpe = Object.assign({}, at, { danio: Math.round(at.danio * this.fuerza) });
+      }
+    } else if (this.estado === 'especial' && this.golpeEspecial && !this.conecto) {
+      caja = this.golpeEspecial.hitbox;
+      golpe = this.golpeEspecial.golpe;
+      alConectar = this.golpeEspecial.alConectar;
+    }
+    if (!caja) return null;
+    // La caja está escrita "mirando a la derecha"; si mira a la izquierda, se da vuelta
+    const x = this.mira === 1 ? this.x + caja.x : this.x - caja.x - caja.w;
+    return { rect: { x, y: this.y + caja.y, w: caja.w, h: caja.h }, golpe, alConectar };
+  }
+
+  // ------------------------------------------------------------
+  //  Recibir un golpe
+  // ------------------------------------------------------------
+  // Devuelve 'golpe', 'bloqueo' o 'nada'
+  recibirGolpe(golpe, atacante, desdeX = atacante.x) {
+    if (!this.hurtbox() && this.estado !== 'agarrado') return 'nada';
+    const dir = desdeX < this.x ? 1 : -1;               // para dónde lo empuja
+    const atras = dir === 1 ? 'der' : 'izq';             // "atrás" = alejarse de quien pega
+
+    // ¿Puede bloquear?
+    const puedeBloquear = ESTADOS_LIBRES.includes(this.estado) && !golpe.imbloqueable &&
+                          Entrada.mantiene(this.jugador, atras) && !this.enAire;
+    const alturaOk = (golpe.altura === 'bajo' && this.agachado) ||
+                     (golpe.altura === 'alto' && !this.agachado) ||
+                     (golpe.altura !== 'bajo' && golpe.altura !== 'alto');
+    if (puedeBloquear && alturaOk && this.estado !== 'agarrado') {
+      this.vida = Math.max(1, this.vida - Math.round(golpe.danio * 0.12));   // "daño de rasguño"
+      this.cambiarEstado('bloqueo', golpe.blockstun || 10);
+      this.vx = dir * (golpe.empuje || 2) * 0.7;
+      return 'bloqueo';
+    }
+
+    // Le pegaron
+    this.vida = Math.max(0, this.vida - golpe.danio);
+    this.mira = -dir;
+    if (this.vida <= 0) {
+      this.vy = -5; this.vx = dir * 3; this.enAire = true;
+      this.cambiarEstado('volando');
+    } else if (golpe.lanza || this.enAire) {
+      this.vy = -(golpe.lanza || 4);
+      this.vx = dir * (golpe.empuje || 2.5);
+      this.enAire = true;
+      this.cambiarEstado('volando');
+    } else if (golpe.aturde) {
+      this.vx = dir * (golpe.empuje || 1);
+      this.cambiarEstado('aturdido', golpe.aturde);
+    } else {
+      this.vx = dir * (golpe.empuje || 2);
+      this.cambiarEstado('golpeado', golpe.hitstun || 16);
+    }
+    return 'golpe';
+  }
+
+  // ¿Puede hacer algo distinto el jugador? (para la pantalla de "TERMINALO")
+  estaLibre() {
+    return ESTADOS_LIBRES.includes(this.estado);
+  }
+}
+
+// ------------------------------------------------------------
+//  Ayudas para las animaciones (fatalities, festejos)
+// ------------------------------------------------------------
+
+// Pose con nombre ('golpeado', 'volando', 'tumbado', 'mareado') que sirve
+// tanto para humanos como para perros, más algunos cambios.
+function poseDe(l, nombre, cambios = {}) {
+  const tabla = l.pj.tipo === 'perro' ? POSES_PERRO : POSES_HUMANO;
+  return Object.assign({}, tabla[nombre], cambios);
+}
+
+// Distancia "cómoda" entre los centros de dos personajes (para que no se encimen)
+function distanciaCuerpos(a, b) {
+  return (a.pj.cuerpo.ancho + b.pj.cuerpo.ancho) / 2;
+}
+
+// ------------------------------------------------------------
+//  Dibujar un luchador (o un "actor" que se le parezca)
+// ------------------------------------------------------------
+function dibujarLuchador(ctx, l) {
+  const pj = l.pj;
+  // 1) ¿Qué pose? Primero la forzada por una animación, después la del personaje, y si no la base
+  let pose = l.poseForzada;
+  if (!pose && pj.poseExtra) pose = pj.poseExtra(l);
+  if (!pose) pose = pj.tipo === 'perro' ? posePerroBase(l) : poseHumanaBase(l);
+
+  // Sombra en el piso
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  const anchoSombra = pj.cuerpo.ancho * (l.apariencia.escalaSombra || 1) * 0.9;
+  ctx.beginPath();
+  ctx.ellipse(l.x, CONFIG.SUELO + 1, anchoSombra, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2) Dibujar con su rig
+  const ap = l.apariencia;
+  if (pj.tipo === 'perro') dibujarPerro(ctx, l.x, l.y, l.mira, pose, ap);
+  else dibujarHumano(ctx, l.x, l.y, l.mira, pose, ap);
+
+  // 3) Cosas extra del personaje (plato de comida, etc.)
+  if (pj.dibujarExtra) pj.dibujarExtra(ctx, l, pose);
+}

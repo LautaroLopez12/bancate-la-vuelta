@@ -1,0 +1,370 @@
+// ============================================================
+//  ROCKY  -  el pitbull de Metralleta
+// ============================================================
+//
+//  Petizo y robusto en la vida real; en el juego, cuando come de su plato
+//  se transforma en un perrazo gigante, musculoso, con anteojos de sol y
+//  cara seria de concentrado. Siempre carismático.
+//
+//  Es un personaje tipo 'perro': usa el rig de perro de dibujo.js.
+//  Sus "poses" tienen otras partes: incl (inclinación del cuerpo),
+//  cab (cabeza), boca (0 cerrada a 1 abierta), zarpa (levantar la pata),
+//  d1/d2 (patas delanteras), t1/t2 (patas traseras), cola.
+
+// ---------- Los perros de la estampida ----------
+const PERROS_ESTAMPIDA = [
+  {
+    nombre: 'Nala',   // tipo galgo, blanca con manchas marrones
+    apariencia: {
+      color: '#f3efe6', largo: 62, grosor: 22, alto: 38, escala: 0.62, orejas: 'caidas', hocico: 1.45,
+      colaColor: '#f3efe6', anchoPata: 5, velocidad: 6.5, nariz: '#5a3a2a',
+      manchas(ctx, L, G) {
+        elipse(ctx, -L * 0.15, -G * 0.15, L * 0.16, G * 0.3, 0.3, '#a8652f');
+        elipse(ctx, L * 0.2, G * 0.05, L * 0.1, G * 0.22, 0, '#a8652f');
+        elipse(ctx, -L * 0.38, 0, L * 0.08, G * 0.25, 0, '#a8652f');
+      },
+      detalleCabeza(ctx, rc) { elipse(ctx, -rc * 0.1, -rc * 0.1, rc * 0.5, rc * 0.6, 0, '#a8652f'); },
+    },
+  },
+  {
+    nombre: 'Shulei',  // peludito casi negro, cara de sabio
+    apariencia: {
+      color: '#27221f', largo: 46, grosor: 30, alto: 18, escala: 0.62, orejas: 'caidas', peludo: true,
+      hocico: 0.8, velocidad: 4.6, nariz: '#000',
+      detalleCabeza(ctx, rc) {
+        // cejas y barba grises de sabio
+        linea(ctx, { x: rc * 0.05, y: -rc * 0.6 }, { x: rc * 0.7, y: -rc * 0.75 }, 2.5, '#8a847c');
+        elipse(ctx, rc * 0.9, rc * 0.55, rc * 0.4, rc * 0.35, 0, '#6a645c');
+      },
+    },
+  },
+  {
+    nombre: 'la China',  // pitbull marroncita
+    apariencia: {
+      color: '#c9905a', pecho: '#f1dcc0', largo: 56, grosor: 32, alto: 26, escala: 0.64, orejas: 'rosa',
+      colorHocico: '#d7a578', velocidad: 5.6, nariz: '#6d4a3a',
+    },
+  },
+  {
+    nombre: 'Heroi',  // grandote tipo caballo, crema
+    apariencia: {
+      color: '#e3c99a', pecho: '#f6ecd8', largo: 84, grosor: 34, alto: 46, escala: 0.74, orejas: 'caidas',
+      hocico: 1.3, velocidad: 5.0, nariz: '#5a4030',
+    },
+  },
+];
+
+const Rocky = {
+  // ---------- 1) Datos ----------
+  id: 'rocky',
+  nombre: 'Rocky',
+  apodo: 'El tanque',
+  descripcion: 'Pitbull de pura cepa. Cara de serio, corazón enorme. Te pega un tacle y no la contás.',
+  tipo: 'perro',
+  stats: { vida: 5, fuerza: 4, velocidad: 4 },
+  salto: 7.8,
+  cuerpo: { ancho: 84, alto: 88, altoAgachado: 58 },
+
+  // ---------- 2) Apariencia ----------
+  apariencia: {
+    escala: 1.12,
+    color: '#1b1b20',           // negro
+    pecho: '#f4f1ea',           // la mancha blanca del pecho
+    colorHocico: '#202026',
+    nariz: '#3a3a42',
+    ojo: '#000',
+    largo: 70, grosor: 36, alto: 40,
+    orejas: 'rosa',
+    musculoso: true,
+    anteojos: true,
+    escalaSombra: 0.9,
+  },
+  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0' },
+
+  // ---------- 3) Golpes: rasguños y mordiscos ----------
+  ataques: {
+    golpe1: {
+      startup: 5, active: 3, recovery: 10, danio: 45, hitstun: 15, blockstun: 9, empuje: 1.5,
+      hitbox: { x: 22, y: -74, w: 32, h: 32 }, siguiente: 'golpe2',
+      pose: { zarpa: 1, incl: 14, cab: -6 },
+    },
+    golpe2: {
+      startup: 6, active: 3, recovery: 12, danio: 50, hitstun: 17, blockstun: 10, empuje: 2, avance: 1.5,
+      hitbox: { x: 22, y: -70, w: 34, h: 32 }, siguiente: 'golpe3',
+      pose: { zarpa: 1, incl: 22, d2: 40, cab: -4 },
+    },
+    golpe3: {  // mordiscón
+      startup: 9, active: 4, recovery: 20, danio: 75, hitstun: 22, blockstun: 12, empuje: 4.5, avance: 2,
+      hitbox: { x: 34, y: -80, w: 36, h: 26 },
+      pose: { cabAdelante: 10, boca: 1, cab: -10, incl: 6, d1: 30, t1: -30 },
+    },
+    patada: {  // mordisco rápido
+      startup: 6, active: 4, recovery: 14, danio: 58, hitstun: 18, blockstun: 10, empuje: 2.2,
+      hitbox: { x: 34, y: -76, w: 32, h: 24 },
+      pose: { cabAdelante: 8, boca: 1, cab: -4, incl: 4 },
+    },
+    golpeAgachado: {
+      startup: 5, active: 3, recovery: 10, danio: 40, hitstun: 14, blockstun: 8, empuje: 1.4, agachado: true,
+      hitbox: { x: 24, y: -40, w: 30, h: 22 },
+      pose: { zarpa: 0.7, incl: 4 },
+    },
+    patadaAgachada: {  // mordida a los tobillos (baja)
+      startup: 8, active: 4, recovery: 20, danio: 55, hitstun: 18, blockstun: 10, empuje: 1.5, lanza: 2.5, altura: 'bajo', agachado: true,
+      hitbox: { x: 30, y: -26, w: 34, h: 22 },
+      pose: { boca: 1, cab: 30, cabAdelante: 8 },
+    },
+    golpeAire: {
+      startup: 5, active: 7, recovery: 8, danio: 50, hitstun: 16, blockstun: 9, empuje: 2, altura: 'alto', aire: true,
+      hitbox: { x: 18, y: -66, w: 36, h: 32 },
+      pose: { zarpa: 1, incl: 10 },
+    },
+    patadaAire: {
+      startup: 6, active: 7, recovery: 10, danio: 60, hitstun: 18, blockstun: 10, empuje: 2.4, altura: 'alto', aire: true,
+      hitbox: { x: 30, y: -70, w: 34, h: 28 },
+      pose: { boca: 1, cabAdelante: 8, incl: -6 },
+    },
+  },
+
+  // ---------- 4) Especiales ----------
+  especiales: [
+    {
+      nombre: 'Tacle de Hombro',
+      descripcion: 'Agarra carrera y lo saca volando lejos.',
+      tipo: 'embestida',
+      preparacion: 14, carrera: 18, velocidad: 6.5, recuperacion: 18, recuperacionFalla: 26,
+      hitbox: { x: 10, y: -72, w: 44, h: 62 },
+      golpe: { danio: 85, empuje: 7, lanza: 4, blockstun: 16 },
+    },
+    {
+      nombre: 'Estampida',
+      descripcion: 'Llama a Nala, Shulei, la China y Heroi, que entran corriendo por detrás del rival.',
+      tipo: 'estampida',
+      duracion: 46,
+      grito: '¡GUAU!',
+      perros: PERROS_ESTAMPIDA,
+      golpe: { danio: 26, hitstun: 14, empuje: 2.5, imbloqueable: true },
+    },
+  ],
+
+  // ---------- 5) Emotes, entrada, victoria, fatality ----------
+  emotes: [
+    { nombre: 'Perreo', duracion: 110, alEmpezar(l) { Efectos.texto(l.x, l.y - 100, '♪ ♫', { tam: 22, vida: 90 }); } },
+    {
+      nombre: 'Jueguitos', duracion: 150,
+      alEmpezar(l) { Efectos.texto(l.x, l.y - 110, '¡Ole!', { tam: 18, vida: 40 }); },
+    },
+  ],
+
+  entrada: {
+    duracion: 175,
+    alEmpezar(l) {
+      l.apariencia.escala = 0.5;
+      l.apariencia.anteojos = false;
+      l.apariencia.musculoso = false;
+    },
+    cadaFrame(l, f) {
+      if (f > 15 && f < 80 && f % 8 === 0) {
+        Efectos.particula({ x: l.x + l.mira * 22, y: l.y - 4, vx: azar(-0.6, 0.6), vy: -1.2, gravedad: 0.12, vida: 20, color: '#b07a40', tam: 2 });
+      }
+      if (f === 80) {
+        Sonido.reproducir('transformar');
+        Efectos.sacudir(6, 30);
+      }
+      if (f >= 80 && f <= 115) {
+        const t = suave((f - 80) / 35);
+        l.apariencia.escala = mezclar(0.5, Rocky.apariencia.escala, t);
+        l.apariencia.musculoso = t > 0.4;
+        if (f % 3 === 0) Efectos.chispas(l.x + azar(-30, 30), l.y - azar(10, 80), '#ffe066', 3);
+      }
+      if (f === 118) {
+        l.apariencia.anteojos = true;
+        Efectos.texto(l.x, l.y - 108, '*se pone los lentes*', { tam: 14, vida: 50 });
+      }
+    },
+  },
+
+  victoria: {
+    duracion: 220,
+    alEmpezar(l, mundo) {
+      const d = l.datosAnimacion;
+      d.metra = new Actor('metralleta', l.mira === 1 ? -30 : CONFIG.ANCHO + 30, l.mira);
+      d.metra.estado = 'caminar';
+      mundo.entidades.push(d.metra);
+    },
+    cadaFrame(l, f) {
+      const d = l.datosAnimacion;
+      // Se destransforma
+      if (f <= 30) {
+        const t = suave(f / 30);
+        l.apariencia.escala = mezclar(Rocky.apariencia.escala, 0.5, t);
+        l.apariencia.musculoso = t < 0.5;
+        if (f === 30) l.apariencia.anteojos = false;
+      }
+      // Llega Metralleta a felicitarlo
+      if (d.metra) {
+        const objetivo = l.x - l.mira * 22;
+        if (Math.abs(d.metra.x - objetivo) > 2) {
+          d.metra.x += Math.sign(objetivo - d.metra.x) * 2;
+          d.metra.mira = Math.sign(l.x - d.metra.x) || 1;
+          d.metra.frameEstado++;
+        } else {
+          d.metra.estado = 'quieto';
+          d.metra.poseForzada = Object.assign({}, POSES_HUMANO.agachado, {
+            lean: 30, cab: 10, bF1: 70 + Math.sin(f * 0.25) * 12, bF2: 20, manoF: 'abierta', cara: 'contento',
+          });
+          if (!d.llego) { d.llego = true; Efectos.globo(d.metra.x, d.metra.y - 90, '¡Buen chico, Rocky!', 100); }
+          if (f % 18 === 0) Efectos.corazones(l.x, l.y - 40, 2);
+        }
+      }
+    },
+  },
+
+  // FATALITY: "Home run de hueso"
+  fatality: {
+    nombre: 'HOME RUN DE HUESO',
+    duracion: 300,
+    actualizar(g, p, f, mundo) {
+      const d = g.datosAnimacion;
+      if (f === 0) {
+        Efectos.globo(g.x, g.y - 106, '¡GUAU! (vení, Metra)', 60);
+        Sonido.reproducir('ladrido');
+        // Metralleta llega corriendo y se pone al lado del rival
+        d.metra = new Actor('metralleta', g.mira === 1 ? CONFIG.ANCHO + 30 : -30, -g.mira);
+        d.metra.estado = 'caminar';
+        mundo.entidades.push(d.metra);
+        d.objetivo = p.x + g.mira * distanciaCuerpos(d.metra, p);
+      }
+      // 1) Metralleta corre hasta el rival
+      if (!d.lanzo) {
+        if (Math.abs(d.metra.x - d.objetivo) > 4) {
+          d.metra.x += Math.sign(d.objetivo - d.metra.x) * 4.5;
+          d.metra.frameEstado += 2;
+        } else if (!d.preparo) {
+          d.preparo = f;
+          d.metra.estado = 'quieto';
+          d.metra.poseForzada = Object.assign({}, POSES_HUMANO.agachado, { bF1: -40, bF2: 30 });
+        } else if (f === d.preparo + 15) {
+          // Gancho de abajo: el rival sale para arriba
+          d.lanzo = f;
+          d.metra.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { bF1: 165, bF2: 10, lean: -4, cab: -15, cara: 'grito' });
+          Efectos.sacudir(6, 14);
+          Sonido.reproducir('golpeFuerte');
+          Efectos.chispas(p.x, p.y - 60, '#fff2a8', 20);
+          d.vy = -8.5;
+          // Rocky se para en dos patas con el hueso gigante
+          d.hueso = true;
+        }
+      }
+      // 2) El rival sube y baja; cuando pasa a la altura justa, Rocky batea
+      if (d.lanzo && !d.bateo) {
+        d.vy += 0.3;
+        p.y += d.vy;
+        p.poseForzada = poseDe(p, 'volando', { rot: (f - d.lanzo) * 10 });
+        g.poseForzada = Object.assign({}, POSES_PERRO.parado, { incl: 40, d1: 70, d2: 60, cab: -10, cola: 80 });
+        d.anguloHueso = -2.2;
+        if (d.vy > 0 && p.y >= CONFIG.SUELO - 90) {
+          d.bateo = f;
+          Sonido.reproducir('golpeFuerte');
+          Efectos.sacudir(9, 24);
+          Efectos.chispas(p.x, p.y - 30, '#fff', 30);
+          Efectos.texto(CONFIG.ANCHO / 2, 80, '¡HOME RUN!', { tam: 60, color: '#ffe066', vida: 120, sube: 0 });
+          d.vx = g.mira * 9;
+          d.vy = -5;
+        }
+      }
+      // 3) Sale volando de la pantalla
+      if (d.bateo) {
+        d.anguloHueso = Math.min(1.4, d.anguloHueso + 0.5);
+        p.x += d.vx;
+        p.y += d.vy;
+        d.vy += 0.05;
+        p.poseForzada = poseDe(p, 'volando', { rot: (f - d.lanzo) * 18 });
+        if ((p.x > CONFIG.ANCHO + 60 || p.x < -60) && !d.estrella) {
+          d.estrella = true;
+          Efectos.particula({ x: limitar(p.x, 20, 460), y: Math.max(30, p.y), vida: 60, color: '#fff', tam: 6, forma: 'estrella' });
+        }
+        if (f === d.bateo + 30) Efectos.globo(g.x, g.y - 110, '...', 60);
+      }
+      return d.bateo && f >= d.bateo + 110;
+    },
+  },
+
+  // Dibujos extra: plato de comida (entrada), hueso gigante (fatality), pelota (emote)
+  dibujarExtra(ctx, l) {
+    if (l.estado === 'entrada' && l.frameEstado < 80) {
+      const x = l.x + l.mira * 26;
+      elipse(ctx, x, CONFIG.SUELO - 2, 10, 3, 0, '#c0392b');
+      elipse(ctx, x, CONFIG.SUELO - 4, 8, 2, 0, '#8a5a2b');
+    }
+    if (l.estado === 'emote' && l.emoteIndice === 1) {
+      const f = l.frameEstado;
+      const altura = Math.abs(Math.sin(f * 0.12)) * 26;
+      const x = l.x + l.mira * 42;
+      const y = l.y - 80 * l.apariencia.escala - altura;
+      circulo(ctx, x, y, 5, '#fff');
+      circulo(ctx, x + 1, y - 1, 1.6, '#222');
+      circulo(ctx, x - 2.5, y + 2, 1.2, '#222');
+    }
+    const d = l.datosAnimacion;
+    if (l.estado === 'cinematica' && d.hueso) {
+      // hueso-churro gigante
+      ctx.save();
+      ctx.translate(l.x + l.mira * 30, l.y - 92);
+      ctx.scale(l.mira, 1);
+      ctx.rotate(d.anguloHueso || -2.2);
+      ctx.fillStyle = '#e9d3a7';
+      ctx.fillRect(0, -5, 62, 10);
+      circulo(ctx, 62, -6, 7, '#e9d3a7');
+      circulo(ctx, 62, 6, 7, '#e9d3a7');
+      ctx.strokeStyle = '#b89a66';
+      ctx.lineWidth = 1;
+      for (let i = 8; i < 56; i += 8) { ctx.beginPath(); ctx.moveTo(i, -5); ctx.lineTo(i + 5, 5); ctx.stroke(); }
+      ctx.restore();
+    }
+  },
+
+  // ---------- 6) Poses propias ----------
+  poseExtra(l) {
+    const f = l.frameEstado;
+    const P = POSES_PERRO.parado;
+
+    if (l.estado === 'especial') {
+      const def = l.especial.def;
+      if (def.tipo === 'embestida') {
+        if (f < def.preparacion) return Object.assign({}, P, { incl: -8, cab: 25, cuerpoY: 6, d1: 30, t1: -35 });
+        const s = Math.sin(f * 0.8);
+        return Object.assign({}, P, { incl: -10, cab: 30, cuerpoY: 4, d1: 40 + s * 30, d2: -20 - s * 30, t1: -40 - s * 25, t2: 20 + s * 25, cola: 0 });
+      }
+      if (def.tipo === 'estampida') {
+        // aúlla para llamar a sus amigos
+        return Object.assign({}, P, { incl: 18, cab: -40, boca: f % 20 < 12 ? 1 : 0.3 });
+      }
+    }
+
+    if (l.estado === 'emote') {
+      if (l.emoteIndice === 0) {
+        // "perreo": se para en dos patas y mueve la cola y la cadera
+        const s = Math.sin(f * 0.45);
+        return Object.assign({}, P, { incl: 38, cuerpoY: -2, d1: 60 + s * 10, d2: 50 - s * 10, t1: -5 + s * 12, t2: 10 - s * 12, cola: 70 + s * 30, cab: -20 });
+      }
+      // jueguitos con la pelota
+      return Object.assign({}, P, { incl: 10, cab: -30 + Math.abs(Math.sin(f * 0.12)) * -10, d1: 20 + Math.max(0, Math.sin(f * 0.24)) * 40 });
+    }
+
+    if (l.estado === 'entrada') {
+      if (f < 80) {
+        // come del plato
+        return Object.assign({}, P, { cab: 38, cabAdelante: 3, boca: f % 10 < 5 ? 0.6 : 0, cola: 40 + Math.sin(f * 0.5) * 30 });
+      }
+      if (f < 118) return Object.assign({}, P, { incl: 10, cab: -20, boca: 0.8 });
+      return Object.assign({}, P, { cab: 4 });
+    }
+
+    if (l.estado === 'victoria') {
+      return Object.assign({}, POSES_PERRO.parado, { cola: 40 + Math.sin(f * 0.6) * 40, cab: -10, lengua: f > 30, boca: f > 30 ? 0.4 : 0 });
+    }
+    return null;
+  },
+};
+
+PERSONAJES.push(Rocky);

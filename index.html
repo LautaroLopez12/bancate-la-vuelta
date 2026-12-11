@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   BANCATE LA VUELTA  -  juego de pelea 2D, 1 vs 1
+  ============================================================
+  Este es el archivo que abre el navegador. Solo tiene:
+    1) el "lienzo" (canvas) donde se dibuja todo el juego, y
+    2) la lista de archivos JavaScript, EN ORDEN.
+
+  ¿Por qué importa el orden?  Es como los "import" de Python:
+  un archivo puede usar lo que definió otro que se cargó ANTES.
+  Por eso primero va la configuración, después el motor, después
+  los personajes y al final main.js, que arranca todo.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bancate la vuelta</title>
+  <meta name="claude:search" content="Juego de pelea 2D uno contra uno, estilo clásico de los 90, para dos jugadores en el mismo teclado o con joysticks. Tres luchadores con especiales, emotes y fatalities pelean sobre un escenario de festival de rock de noche, con pantalla gigante y luces de colores.">
+  <!-- Tipografía de los carteles grandes (si no hay internet, usa otra parecida) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <main id="contenedor">
+    <!-- Todo el juego se dibuja acá adentro -->
+    <canvas id="pantalla" width="960" height="540"></canvas>
+  </main>
+  <p id="ayuda">Pantalla completa: <b>F11</b> · Pausa: <b>Esc</b> · Ver cajas de golpe: <b>F1</b></p>
+
+  <!-- 1) Configuración y herramientas generales -->
+  <script src="js/config.js"></script>
+
+  <!-- 2) Motor: lo que comparten todos los personajes -->
+  <script src="js/motor/entrada.js"></script>
+  <script src="js/motor/sonido.js"></script>
+  <script src="js/motor/efectos.js"></script>
+  <script src="js/motor/dibujo.js"></script>
+  <script src="js/motor/entidades.js"></script>
+  <script src="js/motor/especiales.js"></script>
+  <script src="js/motor/luchador.js"></script>
+
+  <!-- 3) Escenario -->
+  <script src="js/escenarios/taragui-rock.js"></script>
+
+  <!-- 4) Personajes (sumar un amigo = sumar un archivo acá) -->
+  <script src="js/personajes/metralleta-lopez.js"></script>
+  <script src="js/personajes/rocky.js"></script>
+  <script src="js/personajes/alca.js"></script>
+
+  <!-- 5) Pantallas del juego -->
+  <script src="js/pantallas/titulo.js"></script>
+  <script src="js/pantallas/seleccion.js"></script>
+  <script src="js/pantallas/pelea.js"></script>
+
+  <!-- 6) Arranque -->
+  <script src="js/main.js"></script>
+</body>
+</html>

@@ -1,2 +1,119 @@
-# bancate-la-vuelta
-Juego de pelea 2D 1 vs 1.
+# 🥊 Bancate la vuelta
+
+Juego de pelea 2D, 1 vs 1, en la línea de los clásicos de los 90: dos luchadores, barra de vida, rounds al mejor de 3, especiales y **fatalities**.
+Los luchadores son personajes originales basados en amigos (y en Rocky 🐾).
+
+**Edición Taragüí Rock:** se pelea arriba del escenario del Taragüí Rock (Corrientes, estadio Cocomarola).
+
+---
+
+## ▶️ Cómo jugar
+
+- **Online:** abrí el link de GitHub Pages del repo (Settings → Pages).
+- **En tu compu:** descargá el repo y hacé doble clic en `index.html`. No hace falta instalar nada.
+
+Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apretá cualquier botón para que el navegador los detecte).
+
+| Acción | Jugador 1 | Jugador 2 | Joystick PS4 |
+|---|---|---|---|
+| Moverse / saltar / agacharse | `W A S D` | Flechas | Palanca o cruceta |
+| Golpe (3 veces = combo) | `F` | `Num 1` o `K` | ⬜ Cuadrado |
+| Patada | `G` | `Num 2` o `L` | ✖ X |
+| Especial 1 | `R` | `Num 4` o `I` | ⭕ Círculo |
+| Especial 2 | `T` | `Num 5` o `O` | 🔺 Triángulo |
+| Emotes | `1` `2` | `Num 7` `Num 8` o `8` `9` | L1 · R1 |
+| Cubrirse | mantener **atrás** (agachado para golpes bajos) | | |
+| Pausa | `Esc` | `Esc` | Share |
+
+- Con abajo + golpe/patada hacés los golpes agachados. En el aire, golpe y patada hacen golpes aéreos.
+- Los especiales tienen una **recarga** (las barritas debajo de la vida).
+- **Fatality:** en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
+- `F1` muestra las cajas de golpe (modo debug): verde = donde te pueden pegar, rojo = lo que pega.
+
+---
+
+## 👊 Los luchadores
+
+| | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Fatality |
+|---|---|---|---|---|---|---|
+| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas en arco) | ¡Dale Boca! |
+| **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Nala, Shulei, la China y Heroi) | Home run de hueso |
+| **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | Ráfaga eterna *(provisoria)* |
+
+Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria.
+
+---
+
+## 📁 Cómo está organizado el código
+
+```
+bancate-la-vuelta/
+├── index.html                 ← la página: el lienzo y la lista de archivos JS (en orden)
+├── css/estilo.css             ← cómo se ve la página alrededor del juego
+├── assets/sonidos/            ← acá van los audios cuando los tengamos
+└── js/
+    ├── config.js              ← números generales (tamaño, gravedad, tiempo) y fórmulas de stats
+    ├── motor/                 ← lo que comparten TODOS los personajes
+    │   ├── entrada.js         ← teclado + joysticks → "acciones" (golpe, patada, ...)
+    │   ├── sonido.js          ← efectos de sonido (y dónde enchufar audios propios)
+    │   ├── efectos.js         ← chispas, papelitos, textos flotantes, temblor de pantalla
+    │   ├── dibujo.js          ← el "muñeco articulado" de humanos y perros, y las poses base
+    │   ├── entidades.js       ← botellas, perros de la estampida, actores de las animaciones
+    │   ├── especiales.js      ← los TIPOS de especial (ráfaga, lanzamiento, embestida, ...)
+    │   └── luchador.js        ← el luchador: máquina de estados, física, hitbox/hurtbox
+    ├── escenarios/
+    │   └── taragui-rock.js    ← el escenario (cielo, estructura, pantallas, luces)
+    ├── personajes/            ← UN archivo por personaje (datos + sus animaciones)
+    │   ├── metralleta-lopez.js
+    │   ├── rocky.js
+    │   └── alca.js
+    ├── pantallas/
+    │   ├── titulo.js          ← pantalla de inicio con los controles
+    │   ├── seleccion.js       ← elegir personaje
+    │   └── pelea.js           ← rounds, golpes, K.O., fatality y victoria
+    └── main.js                ← arranca todo y corre el bucle a 60 FPS
+```
+
+### Orden recomendado para estudiarlo
+
+1. `config.js` → lo básico de JavaScript (variables, funciones, objetos) comparado con Python.
+2. `main.js` → el **bucle del juego** (leer controles → actualizar → dibujar, 60 veces por segundo).
+3. `motor/entrada.js` → cómo se leen teclado y joystick.
+4. `motor/luchador.js` → la **máquina de estados** y cómo se decide si un golpe pega.
+5. `personajes/metralleta-lopez.js` → cómo se describe un personaje con datos.
+6. `pantallas/pelea.js` → cómo se arma una pelea completa.
+7. `motor/dibujo.js` → cómo se dibujan los cuerpos con ángulos (es el más "matemático").
+
+### Ideas clave
+
+- **Todo se cuenta en frames** (1 frame = 1/60 s). Un golpe tiene *startup* (preparación), *active* (pega) y *recovery* (vuelve a la guardia).
+- **Hurtbox / hitbox:** rectángulos. Si la hitbox de un golpe toca la hurtbox del rival, pega. Un golpe pega una sola vez.
+- **Máquina de estados:** el luchador siempre está en un estado (`quieto`, `caminar`, `ataque`, `golpeado`, ...) y eso decide qué puede hacer.
+- **Personajes como datos:** el motor es uno solo; cada personaje es un archivo con números, poses y animaciones.
+- **Sin imágenes:** los personajes y el escenario se dibujan con código (formas y ángulos), así que todo se puede tocar desde el código.
+
+---
+
+## ➕ Sumar un amigo nuevo
+
+1. Copiá `js/personajes/alca.js` como `js/personajes/nombre.js`.
+2. Cambiá `id`, `nombre`, `stats`, `apariencia` (colores, pelo, ropa), golpes y especiales.
+   Para los especiales elegí un `tipo` de los que hay en `motor/especiales.js`.
+3. Agregá `<script src="js/personajes/nombre.js"></script>` en `index.html`, debajo de los otros personajes.
+4. Listo: aparece solo en la selección.
+
+## 🔊 Sumar audios
+
+Guardá el archivo en `assets/sonidos/` y agregá una línea en `ARCHIVOS_DE_SONIDO` (arriba de `js/motor/sonido.js`).
+Ya están previstos: `y-este` (entrada de Metralleta), `dale-boca` (fatality), `ahi-tenes` (victoria de Alca) y `ladrido` (Rocky).
+
+---
+
+## 📝 Pendiente / para charlar
+
+- Audios propios (los lugares ya están preparados).
+- Fatality de Alca: la inventé ("Ráfaga eterna"), hay que definir la real.
+- Emotes de Alca: inventados ("Sombra" y "Sin aire").
+- "Jamejameja" en la fatality de Metralleta: por ahora es texto azul y amarillo + papelitos.
+- Banda tocando en el fondo del escenario.
+- Modo contra la computadora.

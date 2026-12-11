@@ -1,0 +1,580 @@
+// ============================================================
+//  pelea.js  -  la pelea: rounds, golpes, K.O., fatality y victoria
+// ============================================================
+//
+//  La pelea pasa por FASES (otra máquina de estados, pero de la pelea entera):
+//
+//   entrada   -> animación de entrada de cada personaje (solo en el round 1)
+//   anuncio   -> "ROUND 1" ... "¡A PELEAR!"
+//   pelea     -> se pelea de verdad
+//   ko        -> alguien ganó el round (cámara lenta)
+//   terminalo -> último round: el perdedor queda mareado y el ganador
+//                puede hacer la FATALITY (Especial 1 + Especial 2 juntos)
+//   fatality  -> la animación de la fatality
+//   victoria  -> festejo del ganador
+//   resultado -> menú: revancha / elegir personajes
+//
+//  Este objeto también es el "mundo" que reciben los luchadores:
+//  ahí encuentran a su rival y la lista de entidades (botellas, perros...).
+
+const PantallaPelea = {
+
+  // ----------------------------------------------------------
+  //  Arranque
+  // ----------------------------------------------------------
+  iniciar(datos) {
+    this.pj1 = datos.pj1;
+    this.pj2 = datos.pj2;
+    const mismoPersonaje = datos.pj1.id === datos.pj2.id;
+    this.l1 = new Luchador(1, datos.pj1, 150, 1, false);
+    this.l2 = new Luchador(2, datos.pj2, 330, -1, mismoPersonaje);
+    this.luchadores = [this.l1, this.l2];
+    this.escenario = TaraguiRock;
+    this.round = 1;
+    this.tiempo = 0;
+    this.pausa = false;
+    this.opcionMenu = 0;
+    this.iniciarRound(true);
+  },
+
+  iniciarRound(conEntrada) {
+    Efectos.limpiar();
+    this.entidades = [];
+    this.l1.reiniciar(150, 1);
+    this.l2.reiniciar(330, -1);
+    for (const l of this.luchadores) l.apariencia = this.aparienciaOriginal(l);
+    this.reloj = CONFIG.TIEMPO_ROUND * CONFIG.FPS;
+    this.congelar = 0;
+    this.ganadorRound = null;
+    this.controlesActivos = false;
+    if (conEntrada) {
+      this.cambiarFase('entrada');
+      for (const l of this.luchadores) {
+        l.cambiarEstado('entrada');
+        if (l.pj.entrada && l.pj.entrada.alEmpezar) l.pj.entrada.alEmpezar(l, this);
+      }
+    } else {
+      this.cambiarFase('anuncio');
+    }
+  },
+
+  aparienciaOriginal(l) {
+    const alternativo = l.jugador === 2 && this.pj1.id === this.pj2.id;
+    return Object.assign({}, l.pj.apariencia, alternativo ? l.pj.aparienciaAlternativa : {});
+  },
+
+  cambiarFase(fase) {
+    this.fase = fase;
+    this.frameFase = 0;
+  },
+
+  // Lo usan los luchadores y especiales para encontrar al otro
+  rivalDe(l) {
+    return l === this.l1 ? this.l2 : this.l1;
+  },
+
+  esRoundFinal() {
+    return this.l1.rondasGanadas === CONFIG.ROUNDS_PARA_GANAR - 1 && this.l2.rondasGanadas === CONFIG.ROUNDS_PARA_GANAR - 1;
+  },
+
+  // ----------------------------------------------------------
+  //  Cada frame
+  // ----------------------------------------------------------
+  actualizar() {
+    this.tiempo++;
+
+    // Pausa (Esc o Share del joystick)
+    if (Entrada.usarPausa() && ['pelea', 'anuncio', 'terminalo'].includes(this.fase)) {
+      this.pausa = !this.pausa;
+      this.opcionMenu = 0;
+    }
+    if (this.pausa) { this.actualizarMenuPausa(); return; }
+
+    Efectos.actualizar();
+
+    // "Hitstop": al pegar, todo se congela unos frames para que el golpe se sienta
+    if (this.congelar > 0) { this.congelar--; return; }
+
+    this.frameFase++;
+    const f = this.frameFase;
+
+    switch (this.fase) {
+      case 'entrada': this.faseEntrada(f); break;
+      case 'anuncio': this.faseAnuncio(f); break;
+      case 'pelea': this.fasePelea(); break;
+      case 'ko': this.faseKO(f); break;
+      case 'terminalo': this.faseTerminalo(f); break;
+      case 'fatality': this.faseFatality(f); break;
+      case 'victoria': this.faseVictoria(f); break;
+      case 'resultado': this.faseResultado(); break;
+    }
+  },
+
+  faseEntrada(f) {
+    let terminaron = true;
+    for (const l of this.luchadores) {
+      const entrada = l.pj.entrada;
+      if (entrada && l.frameEstado < entrada.duracion) {
+        if (entrada.cadaFrame) entrada.cadaFrame(l, l.frameEstado);
+        l.frameEstado++;
+        terminaron = false;
+      }
+    }
+    this.moverEntidades();
+    // Se puede saltear con START
+    const saltear = f > 20 && Entrada.algunoApreto('start');
+    if (terminaron || saltear) {
+      for (const l of this.luchadores) {
+        l.apariencia = this.aparienciaOriginal(l);
+        l.cambiarEstado('quieto');
+      }
+      Efectos.limpiar();
+      this.entidades = [];
+      this.cambiarFase('anuncio');
+    }
+  },
+
+  faseAnuncio(f) {
+    if (f === 1) Sonido.reproducir('anuncio');
+    if (f === 75) Sonido.reproducir('pelea');
+    this.controlesActivos = false;
+    for (const l of this.luchadores) l.actualizar(this);
+    if (f >= 110) this.cambiarFase('pelea');
+  },
+
+  fasePelea() {
+    this.controlesActivos = true;
+    for (const l of this.luchadores) l.actualizar(this);
+    this.moverEntidades();
+    this.resolverGolpes();
+    this.separarCuerpos();
+
+    if (this.reloj > 0) this.reloj--;
+
+    // ¿Terminó el round?
+    const muerto1 = this.l1.vida <= 0, muerto2 = this.l2.vida <= 0;
+    if (muerto1 || muerto2 || this.reloj <= 0) {
+      let ganador = null;
+      if (muerto1 && !muerto2) ganador = this.l2;
+      else if (muerto2 && !muerto1) ganador = this.l1;
+      else if (!muerto1 && !muerto2) {
+        // se acabó el tiempo: gana el que tiene más vida (en porcentaje)
+        const p1 = this.l1.vida / this.l1.vidaMax, p2 = this.l2.vida / this.l2.vidaMax;
+        if (p1 > p2) ganador = this.l1; else if (p2 > p1) ganador = this.l2;
+      }
+      this.terminarRound(ganador, this.reloj <= 0 && !muerto1 && !muerto2);
+    }
+  },
+
+  terminarRound(ganador, porTiempo) {
+    this.controlesActivos = false;
+    this.ganadorRound = ganador;
+    this.porTiempo = porTiempo;
+    if (ganador) ganador.rondasGanadas++;
+    const perdedor = ganador ? this.rivalDe(ganador) : null;
+    const terminaPartido = ganador && ganador.rondasGanadas >= CONFIG.ROUNDS_PARA_GANAR;
+
+    if (terminaPartido && perdedor.vida <= 0 && perdedor.pj) {
+      // Último round: el perdedor queda mareado esperando la fatality
+      perdedor.vida = 0;
+      perdedor.vx = 0;
+      perdedor.cambiarEstado('mareado');
+      perdedor.sinControl = true;
+      Sonido.reproducir('ko');
+      this.cambiarFase('terminalo');
+    } else {
+      Sonido.reproducir('ko');
+      Efectos.sacudir(5, 20);
+      this.cambiarFase('ko');
+    }
+  },
+
+  faseKO(f) {
+    // cámara lenta: actualiza 1 de cada 2 frames al principio
+    if (f < 60 && f % 2 === 0) return;
+    for (const l of this.luchadores) l.actualizar(this);
+    this.moverEntidades();
+    if (f >= 170) {
+      const ganador = this.ganadorRound;
+      if (ganador && ganador.rondasGanadas >= CONFIG.ROUNDS_PARA_GANAR) {
+        this.empezarVictoria(ganador);
+      } else {
+        this.round++;
+        this.iniciarRound(false);
+      }
+    }
+  },
+
+  faseTerminalo(f) {
+    const ganador = this.ganadorRound;
+    const perdedor = this.rivalDe(ganador);
+
+    // ¿Hizo la fatality? (Especial 1 + Especial 2 apretados a la vez)
+    const j = ganador.jugador;
+    const combinacion = Entrada.mantiene(j, 'especial1') && Entrada.mantiene(j, 'especial2');
+    if (combinacion && ganador.estaLibre() && perdedor.estado === 'mareado' && !perdedor.enAire) {
+      this.empezarFatality(ganador, perdedor);
+      return;
+    }
+
+    this.controlesActivos = true;
+    ganador.sinEspeciales = true;
+    ganador.actualizar(this);
+    perdedor.actualizar(this);
+    this.moverEntidades();
+    this.resolverGolpes();
+    this.separarCuerpos();
+    // Si le pegó normal, o se acabó el tiempo, se cae y listo
+    if (perdedor.estado !== 'mareado' || f > 300) {
+      if (perdedor.estado === 'mareado') { perdedor.vy = -3; perdedor.enAire = true; perdedor.cambiarEstado('volando'); }
+      this.cambiarFase('ko');
+      this.frameFase = 60;
+    }
+  },
+
+  empezarFatality(ganador, perdedor) {
+    this.controlesActivos = false;
+    Efectos.limpiar();
+    this.entidades = [];
+    Sonido.reproducir('fatality');
+    for (const l of [ganador, perdedor]) {
+      l.cambiarEstado('cinematica');
+      l.vx = 0; l.vy = 0;
+      l.poseForzada = null;
+      l.datosAnimacion = {};
+      l.enfriamientos = [0, 0];
+    }
+    perdedor.y = CONFIG.SUELO;
+    perdedor.poseForzada = Object.assign({}, perdedor.pj.tipo === 'perro' ? POSES_PERRO.mareado : POSES_HUMANO.mareado);
+    this.fatalityHecha = true;
+    this.cambiarFase('fatality');
+  },
+
+  faseFatality(f) {
+    const ganador = this.ganadorRound;
+    const perdedor = this.rivalDe(ganador);
+    const fatality = ganador.pj.fatality;
+    ganador.frameEstado++;
+    perdedor.frameEstado++;
+    this.moverEntidades();
+    const termino = fatality.actualizar(ganador, perdedor, f - 1, this);
+    if (termino || f > 700) {
+      this.empezarVictoria(ganador);
+    }
+  },
+
+  empezarVictoria(ganador) {
+    const perdedor = this.rivalDe(ganador);
+    this.entidades = this.entidades.filter((e) => !(e instanceof Actor));
+    if (!this.fatalityHecha && perdedor.estado !== 'ko') {
+      perdedor.cambiarEstado('ko');
+      perdedor.y = CONFIG.SUELO;
+    }
+    ganador.poseForzada = null;
+    ganador.vx = 0;
+    ganador.y = CONFIG.SUELO;
+    ganador.enAire = false;
+    ganador.datosAnimacion = {};
+    ganador.cambiarEstado('victoria');
+    if (ganador.pj.victoria && ganador.pj.victoria.alEmpezar) ganador.pj.victoria.alEmpezar(ganador, this);
+    Sonido.reproducir('festejo');
+    this.cambiarFase('victoria');
+  },
+
+  faseVictoria(f) {
+    const ganador = this.ganadorRound;
+    const v = ganador.pj.victoria;
+    if (v && v.cadaFrame && ganador.frameEstado < v.duracion) v.cadaFrame(ganador, ganador.frameEstado, this);
+    ganador.frameEstado++;
+    this.moverEntidades();
+    if (f > ((v && v.duracion) || 120) + 30 || (f > 40 && Entrada.algunoApreto('start'))) {
+      this.opcionMenu = 0;
+      this.cambiarFase('resultado');
+    }
+  },
+
+  faseResultado() {
+    const ganador = this.ganadorRound;
+    if (ganador.pj.victoria) ganador.frameEstado = Math.min(ganador.frameEstado + 1, ganador.pj.victoria.duracion - 1);
+    this.moverEntidades();
+    if (Entrada.algunoApreto('arriba') || Entrada.algunoApreto('abajo')) { this.opcionMenu = 1 - this.opcionMenu; Sonido.reproducir('mover'); }
+    if (Entrada.algunoApreto('golpe') || Entrada.algunoApreto('start')) {
+      Sonido.reproducir('elegir');
+      if (this.opcionMenu === 0) this.iniciar({ pj1: this.pj1, pj2: this.pj2 });   // revancha
+      else Juego.irA(PantallaSeleccion);
+    }
+  },
+
+  actualizarMenuPausa() {
+    if (Entrada.algunoApreto('arriba')) { this.opcionMenu = (this.opcionMenu + 2) % 3; Sonido.reproducir('mover'); }
+    if (Entrada.algunoApreto('abajo')) { this.opcionMenu = (this.opcionMenu + 1) % 3; Sonido.reproducir('mover'); }
+    if (Entrada.algunoApreto('golpe') || Entrada.algunoApreto('start')) {
+      if (this.opcionMenu === 0) this.pausa = false;
+      else if (this.opcionMenu === 1) Juego.irA(PantallaSeleccion);
+      else Juego.irA(PantallaTitulo);
+    }
+  },
+
+  // ----------------------------------------------------------
+  //  Choques
+  // ----------------------------------------------------------
+  moverEntidades() {
+    for (const e of this.entidades) e.actualizar(this);
+    this.entidades = this.entidades.filter((e) => e.vivo);
+  },
+
+  resolverGolpes() {
+    // 1) Golpes de los luchadores
+    for (const atacante of this.luchadores) {
+      const victima = this.rivalDe(atacante);
+      const hb = atacante.hitboxActiva();
+      const hurt = victima.hurtbox();
+      if (!hb || !hurt || !rectsSeTocan(hb.rect, hurt)) continue;
+
+      atacante.conecto = true;
+      if (hb.golpe.agarre) {
+        // Un agarre solo funciona si el rival está parado en el piso
+        if (!victima.enAire && !['agarrado', 'volando'].includes(victima.estado)) hb.alConectar(victima);
+        else atacante.conecto = false;
+        continue;
+      }
+      const resultado = victima.recibirGolpe(hb.golpe, atacante);
+      if (resultado !== 'nada' && hb.alConectar) hb.alConectar(victima);
+      this.efectosDeGolpe(resultado, hb.golpe, hb.rect, hurt);
+    }
+
+    // 2) Golpes de las entidades (botellas, perros)
+    for (const e of this.entidades) {
+      const caja = e.hitbox();
+      if (!caja || !e.golpe) continue;
+      const victima = this.rivalDe(e.dueno);
+      const hurt = victima.hurtbox();
+      if (!hurt || !rectsSeTocan(caja, hurt)) continue;
+      // Empuja en la dirección en la que viaja la entidad
+      const sentido = e.direccion || Math.sign(e.vx) || 1;
+      const resultado = victima.recibirGolpe(e.golpe, e.dueno, victima.x - sentido * 10);
+      e.alPegar(victima);
+      this.efectosDeGolpe(resultado, e.golpe, caja, hurt);
+    }
+  },
+
+  efectosDeGolpe(resultado, golpe, caja, hurt) {
+    if (resultado === 'nada') return;
+    // El punto del choque: el medio de la zona donde se tocan las dos cajas
+    const x = (Math.max(caja.x, hurt.x) + Math.min(caja.x + caja.w, hurt.x + hurt.w)) / 2;
+    const y = (Math.max(caja.y, hurt.y) + Math.min(caja.y + caja.h, hurt.y + hurt.h)) / 2;
+    if (resultado === 'bloqueo') {
+      Sonido.reproducir('bloqueo');
+      Efectos.chispas(x, y, '#9fd8ff', 6);
+      this.congelar = 3;
+    } else {
+      const fuerte = golpe.danio >= 60;
+      Sonido.reproducir(fuerte ? 'golpeFuerte' : 'golpe');
+      Efectos.chispas(x, y, fuerte ? '#ffcc33' : '#fff6a0', fuerte ? 14 : 8);
+      this.congelar = fuerte ? 7 : 4;
+      if (fuerte) Efectos.sacudir(3, 8);
+      if (golpe.aturde) Efectos.texto(x, y - 20, '¡MAREADO!', { tam: 20, color: '#ffe066' });
+    }
+  },
+
+  // Los cuerpos no se atraviesan: si se pisan, se empujan
+  separarCuerpos() {
+    const a = this.l1, b = this.l2;
+    const quietos = ['caido', 'ko', 'cinematica', 'agarrado', 'levantarse'];
+    if (quietos.includes(a.estado) || quietos.includes(b.estado)) return;
+    const ha = a.hurtbox(), hb = b.hurtbox();
+    if (!ha || !hb) return;
+    const seTocanEnAltura = ha.y < hb.y + hb.h && ha.y + ha.h > hb.y;
+    const distanciaMinima = (a.pj.cuerpo.ancho + b.pj.cuerpo.ancho) / 2 * 0.95;
+    const dx = b.x - a.x;
+    if (seTocanEnAltura && Math.abs(dx) < distanciaMinima) {
+      const empuje = (distanciaMinima - Math.abs(dx)) / 2;
+      const s = dx === 0 ? (a.mira === 1 ? 1 : -1) : Math.sign(dx);
+      a.x -= s * empuje;
+      b.x += s * empuje;
+      // Si uno está contra la pared, empujamos todo al otro
+      for (const [l, otro, signo] of [[a, b, -s], [b, a, s]]) {
+        if (l.x < CONFIG.BORDE_IZQ || l.x > CONFIG.BORDE_DER) {
+          const exceso = l.x < CONFIG.BORDE_IZQ ? CONFIG.BORDE_IZQ - l.x : CONFIG.BORDE_DER - l.x;
+          l.x += exceso;
+          otro.x += exceso;
+        }
+      }
+    }
+  },
+
+  // ----------------------------------------------------------
+  //  Dibujo
+  // ----------------------------------------------------------
+  dibujar(ctx) {
+    const E = CONFIG.ESCALA;
+    const temblor = Efectos.desplazamientoTemblor();
+
+    // ---- El mundo (en coordenadas de 480x270, agrandadas x2) ----
+    ctx.setTransform(E, 0, 0, E, temblor.x * E, temblor.y * E);
+    this.escenario.dibujarFondo(ctx, this.tiempo);
+
+    // El que está atacando se dibuja adelante
+    const orden = [this.l1, this.l2].sort((a, b) => (a.estado === 'ataque' || a.estado === 'especial' ? 1 : 0) - (b.estado === 'ataque' || b.estado === 'especial' ? 1 : 0));
+    for (const e of this.entidades) if (e instanceof Actor) e.dibujar(ctx);
+    for (const l of orden) {
+      if (l.x < -100 || l.x > CONFIG.ANCHO + 100) continue;
+      dibujarLuchador(ctx, l);
+    }
+    for (const e of this.entidades) if (!(e instanceof Actor)) e.dibujar(ctx);
+    Efectos.dibujarParticulas(ctx);
+    this.escenario.dibujarFrente(ctx, this.tiempo);
+    if (CONFIG.DEBUG) this.dibujarCajas(ctx);
+
+    // ---- Interfaz (en coordenadas de pantalla 960x540) ----
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    Efectos.dibujarTextos(ctx, E);
+    if (!['fatality', 'victoria', 'resultado'].includes(this.fase)) this.dibujarHUD(ctx);
+    this.dibujarAnuncios(ctx);
+    if (this.pausa) this.dibujarPausa(ctx);
+  },
+
+  dibujarHUD(ctx) {
+    const A = lienzo.width;
+    if (this.fase === 'entrada') return;
+    this.dibujarBarra(ctx, this.l1, 40, 26, 380, false);
+    this.dibujarBarra(ctx, this.l2, A - 40 - 380, 26, 380, true);
+
+    // Reloj
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    redondeado(ctx, A / 2 - 40, 14, 80, 56, 10);
+    ctx.fill();
+    const segundos = Math.ceil(this.reloj / CONFIG.FPS);
+    textoConBorde(ctx, String(segundos), A / 2, 60, 46, segundos <= 10 ? '#ff5d5d' : '#ffffff', '#000');
+  },
+
+  dibujarBarra(ctx, l, x, y, ancho, alReves) {
+    const alto = 22;
+    const pct = l.vida / l.vidaMax;
+    const pctFantasma = l.vidaMostrada / l.vidaMax;
+    // Fondo
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x - 3, y - 3, ancho + 6, alto + 6);
+    ctx.fillStyle = '#3a0d14';
+    ctx.fillRect(x, y, ancho, alto);
+    // Parte "fantasma" (lo que acaba de perder) y la vida real
+    const dibujar = (p, color) => {
+      const w = ancho * p;
+      ctx.fillStyle = color;
+      ctx.fillRect(alReves ? x + ancho - w : x, y, w, alto);
+    };
+    dibujar(pctFantasma, '#ff3b3b');
+    dibujar(pct, pct > 0.3 ? '#ffd23a' : '#ff8a2a');
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(x, y + 2, ancho, 4);
+
+    // Nombre
+    textoConBorde(ctx, l.pj.nombre.toUpperCase(), alReves ? x + ancho : x, y + 50, 26, '#fff', '#000', alReves ? 'right' : 'left');
+
+    // Rounds ganados (estrellitas)
+    for (let i = 0; i < CONFIG.ROUNDS_PARA_GANAR; i++) {
+      const cx = alReves ? x - 22 - i * 22 : x + ancho + 22 + i * 22;
+      ctx.save();
+      ctx.translate(0, 0);
+      dibujarEstrella(ctx, cx, y + 40, 9, i < l.rondasGanadas ? '#ffd23a' : 'rgba(255,255,255,0.18)');
+      ctx.restore();
+    }
+
+    // Especiales: cuánto falta para poder usarlos
+    const teclas = l.jugador === 1 ? ['R', 'T'] : ['4/I', '5/O'];
+    l.pj.especiales.forEach((esp, i) => {
+      const anchoCaja = 150;
+      const bx = alReves ? x + ancho - anchoCaja - i * (anchoCaja + 8) : x + i * (anchoCaja + 8);
+      const by = y + 60;
+      const total = esp.enfriamiento || (i === 0 ? CONFIG.ENFRIAMIENTO_1 : CONFIG.ENFRIAMIENTO_2);
+      const listo = 1 - l.enfriamientos[i] / total;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(bx, by, anchoCaja, 18);
+      ctx.fillStyle = listo >= 1 ? '#3fd17a' : '#3a6b8f';
+      ctx.fillRect(bx, by, anchoCaja * listo, 18);
+      ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(`[${teclas[i]}] ${esp.nombre}`, bx + 5, by + 13);
+    });
+  },
+
+  dibujarAnuncios(ctx) {
+    const A = lienzo.width, H = lienzo.height;
+    const f = this.frameFase;
+    if (this.fase === 'entrada') {
+      textoConBorde(ctx, `${this.pj1.nombre}  VS  ${this.pj2.nombre}`, A / 2, 60, 46, '#ffd23a', '#2a0b2e');
+      ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = '#ddd';
+      ctx.textAlign = 'center';
+      ctx.fillText('ENTER / Options para saltear', A / 2, H - 16);
+    }
+    if (this.fase === 'anuncio') {
+      if (f < 75) {
+        const texto = this.esRoundFinal() ? 'ROUND FINAL' : `ROUND ${this.round}`;
+        const escala = 1 + Math.max(0, (15 - f) / 15);
+        textoConBorde(ctx, texto, A / 2, H / 2 - 20, 90 * escala, '#ffffff', '#2a0b2e');
+      } else {
+        textoConBorde(ctx, '¡A PELEAR!', A / 2, H / 2 - 20, 100, '#ffd23a', '#c0204a');
+      }
+    }
+    if (this.fase === 'ko') {
+      const texto = this.ganadorRound ? (this.porTiempo ? '¡TIEMPO!' : 'K.O.') : 'EMPATE';
+      textoConBorde(ctx, texto, A / 2, H / 2 - 20, 130, '#ff3b3b', '#000');
+    }
+    if (this.fase === 'terminalo') {
+      if (Math.floor(f / 20) % 2 === 0) textoConBorde(ctx, '¡TERMINALO!', A / 2, H / 2 - 50, 100, '#ff3b3b', '#000');
+      const teclas = this.ganadorRound.jugador === 1 ? 'R + T' : '4 + 5  (o I + O)';
+      textoConBorde(ctx, `Fatality: ESPECIAL 1 + ESPECIAL 2 juntos  (${teclas} · Círculo + Triángulo)`, A / 2, H / 2, 24, '#fff', '#000');
+    }
+    if (this.fase === 'fatality' && f < 70) {
+      textoConBorde(ctx, 'FATALITY', A / 2, H / 2 - 40, 110, '#ff2a2a', '#000');
+    }
+    if (this.fase === 'fatality' && f >= 70) {
+      textoConBorde(ctx, this.ganadorRound.pj.fatality.nombre, A / 2, H - 40, 34, '#ff2a2a', '#000');
+    }
+    if (this.fase === 'victoria' || this.fase === 'resultado') {
+      textoConBorde(ctx, `¡GANA ${this.ganadorRound.pj.nombre.toUpperCase()}!`, A / 2, 70, 66, '#ffd23a', '#2a0b2e');
+      if (this.fatalityHecha) textoConBorde(ctx, 'con FATALITY', A / 2, 108, 30, '#ff3b3b', '#000');
+    }
+    if (this.fase === 'resultado') {
+      const opciones = ['Revancha', 'Elegir personajes'];
+      opciones.forEach((op, i) => {
+        const y = H / 2 + 60 + i * 46;
+        const elegida = this.opcionMenu === i;
+        textoConBorde(ctx, (elegida ? '► ' : '') + op, A / 2, y, elegida ? 40 : 32, elegida ? '#ffd23a' : '#aaa', '#000');
+      });
+    }
+  },
+
+  dibujarPausa(ctx) {
+    const A = lienzo.width, H = lienzo.height;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(0, 0, A, H);
+    textoConBorde(ctx, 'PAUSA', A / 2, 80, 70, '#ffd23a', '#000');
+    ['Seguir', 'Elegir personajes', 'Menú principal'].forEach((op, i) => {
+      const elegida = this.opcionMenu === i;
+      textoConBorde(ctx, (elegida ? '► ' : '') + op, A / 2, 140 + i * 38, elegida ? 34 : 28, elegida ? '#ffd23a' : '#aaa', '#000');
+    });
+    dibujarControles(ctx, A / 2, 270);
+  },
+
+  // F1: muestra hurtboxes (verde) y hitboxes (rojo)
+  dibujarCajas(ctx) {
+    ctx.lineWidth = 1;
+    for (const l of this.luchadores) {
+      const h = l.hurtbox();
+      if (h) { ctx.strokeStyle = '#3f3'; ctx.strokeRect(h.x, h.y, h.w, h.h); }
+      const hb = l.hitboxActiva();
+      if (hb) { ctx.fillStyle = 'rgba(255,0,0,0.4)'; ctx.fillRect(hb.rect.x, hb.rect.y, hb.rect.w, hb.rect.h); }
+      ctx.fillStyle = '#fff';
+      ctx.font = '6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${l.estado} ${l.frameEstado}`, l.x, l.y + 8);
+    }
+    for (const e of this.entidades) {
+      const c = e.hitbox();
+      if (c) { ctx.fillStyle = 'rgba(255,0,0,0.4)'; ctx.fillRect(c.x, c.y, c.w, c.h); }
+    }
+  },
+};
