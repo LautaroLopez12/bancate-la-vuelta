@@ -1,0 +1,298 @@
+// ============================================================
+//  METRALLETA LÓPEZ  -  el dueño del juego
+// ============================================================
+//
+//  Cada personaje es UN archivo con sus datos. El motor es el mismo para todos.
+//  Para sumar un amigo nuevo: copiá este archivo, cambiale los datos,
+//  y agregalo en index.html.
+//
+//  Partes de este archivo:
+//    1) Datos generales y stats
+//    2) Apariencia (colores, pelo, ropa)
+//    3) Golpes normales (con sus frames)
+//    4) Especiales
+//    5) Emotes, entrada, victoria y fatality
+//    6) Poses propias (cómo se ve en cada animación)
+//
+//  Recordatorio de los frames de un golpe:
+//    startup  = preparación (todavía no pega)
+//    active   = los frames en que SÍ pega
+//    recovery = lo que tarda en volver a la guardia (quedás "vendido")
+//  hitbox = rectángulo que pega, medido desde los pies, mirando a la derecha.
+//           (y negativo = para arriba)
+
+const MetralletaLopez = {
+  // ---------- 1) Datos ----------
+  id: 'metralleta',
+  nombre: 'Metralleta López',
+  apodo: 'El dueño del juego',
+  descripcion: 'Deportista, inteligente y estratégico. Boxeo de base y patadas bajas de taekwondo.',
+  tipo: 'humano',
+  stats: { vida: 4, fuerza: 3.5, velocidad: 3 },   // escala 1 a 5
+  salto: 8.2,
+  cuerpo: { ancho: 24, alto: 84, altoAgachado: 56 },   // tamaño de su hurtbox
+
+  // ---------- 2) Apariencia ----------
+  apariencia: {
+    escala: 1.17,
+    piel: '#c98d62',
+    pelo: '#16110e',
+    peloEstilo: 'rulos',
+    remera: '#18181c',
+    mangas: '#18181c',
+    mangaLarga: false,
+    pantalon: '#3f6191',        // jean
+    zapatillas: '#e8e6e0',
+    suela: '#9a9a9a',
+    ancho: 15,
+    panza: 0,
+    // Estampa chiquita en la remera (como la de la foto)
+    dibujarPecho(ctx, hombro) {
+      ctx.fillStyle = '#d8402f';
+      ctx.fillRect(hombro.x + 1, hombro.y + 4, 5, 6);
+      ctx.fillStyle = '#f2c94c';
+      ctx.fillRect(hombro.x + 2, hombro.y + 5, 3, 2);
+    },
+  },
+  // Colores si los dos eligen a Metralleta (el J2 usa estos)
+  aparienciaAlternativa: {
+    remera: '#eeeeee', mangas: '#eeeeee', pantalon: '#2b2b33',
+    dibujarPecho(ctx, hombro) { ctx.fillStyle = '#2b6fd6'; ctx.fillRect(hombro.x + 1, hombro.y + 4, 5, 6); },
+  },
+
+  // ---------- 3) Golpes normales ----------
+  ataques: {
+    // Combo de boxeo: jab -> cross -> gancho de abajo (apretando GOLPE 3 veces)
+    golpe1: {
+      startup: 4, active: 3, recovery: 9, danio: 40, hitstun: 15, blockstun: 9, empuje: 1.4, avance: 1,
+      hitbox: { x: 12, y: -72, w: 26, h: 14 }, siguiente: 'golpe2',
+      pose: { lean: 12, bF1: 92, bF2: 0, bA1: 30, bA2: 120 },
+    },
+    golpe2: {
+      startup: 5, active: 3, recovery: 11, danio: 50, hitstun: 17, blockstun: 10, empuje: 1.8, avance: 1.5,
+      hitbox: { x: 12, y: -72, w: 28, h: 14 }, siguiente: 'golpe3',
+      pose: { lean: 18, bA1: 96, bA2: 0, bF1: 30, bF2: 125, pA1: -30, pA2: 0 },
+    },
+    golpe3: {
+      startup: 7, active: 4, recovery: 20, danio: 70, hitstun: 24, blockstun: 12, empuje: 2.5, lanza: 5.5,
+      hitbox: { x: 6, y: -96, w: 24, h: 40 },
+      pose: { lean: 6, cab: -10, bF1: 150, bF2: 25, bA1: 20, bA2: 120, pF1: 25, pF2: -10 },
+    },
+    // Patada baja de taekwondo: hay que cubrirse AGACHADO
+    patada: {
+      startup: 7, active: 4, recovery: 15, danio: 60, hitstun: 18, blockstun: 10, empuje: 2, altura: 'bajo',
+      hitbox: { x: 10, y: -30, w: 38, h: 18 },
+      pose: { lean: -14, cab: 6, pF1: 78, pF2: 0, pA1: -10, pA2: -5, bF1: 40, bF2: 110, bA1: -20, bA2: 90 },
+    },
+    golpeAgachado: {
+      startup: 4, active: 3, recovery: 9, danio: 35, hitstun: 14, blockstun: 8, empuje: 1.2, agachado: true,
+      hitbox: { x: 12, y: -50, w: 26, h: 12 },
+      pose: { bF1: 95, bF2: 0, lean: 26 },
+    },
+    // Barrida: lo tira al piso
+    patadaAgachada: {
+      startup: 8, active: 4, recovery: 22, danio: 55, hitstun: 20, blockstun: 12, empuje: 1.5, lanza: 2.5, altura: 'bajo', agachado: true,
+      hitbox: { x: 8, y: -16, w: 44, h: 16 },
+      pose: { lean: -6, pF1: 92, pF2: 0, pA1: 40, pA2: -130 },
+    },
+    golpeAire: {
+      startup: 5, active: 7, recovery: 8, danio: 50, hitstun: 16, blockstun: 9, empuje: 2, altura: 'alto', aire: true,
+      hitbox: { x: 8, y: -74, w: 28, h: 22 },
+      pose: { bF1: 115, bF2: 0, lean: 10 },
+    },
+    patadaAire: {
+      startup: 6, active: 7, recovery: 10, danio: 60, hitstun: 18, blockstun: 10, empuje: 2.4, altura: 'alto', aire: true,
+      hitbox: { x: 6, y: -50, w: 32, h: 20 },
+      pose: { pF1: 100, pF2: -10, pA1: -30, pA2: -60, lean: -10 },
+    },
+  },
+
+  // ---------- 4) Especiales ----------
+  especiales: [
+    {
+      nombre: 'Estornudo Metralla',
+      descripcion: 'Un estornudo tan fuerte que deja al rival mareado hasta el próximo golpe.',
+      tipo: 'rafaga',
+      preparacion: 26, activo: 10, recuperacion: 22,
+      textoCarga: 'A... aaa...', textoSuelta: '¡ACHÍS!',
+      hitbox: { x: 8, y: -92, w: 72, h: 60 },
+      golpe: { danio: 25, aturde: 150, empuje: 1.5, blockstun: 14 },
+    },
+    {
+      nombre: 'Lluvia de Fernet',
+      descripcion: 'Revolea tres botellas en arco que cubren toda la pantalla.',
+      tipo: 'lanzamiento',
+      duracion: 40,
+      proyectiles: [
+        { frame: 12, vx: 3.2, vy: -4.5 },
+        { frame: 20, vx: 4.8, vy: -4.8 },
+        { frame: 28, vx: 6.6, vy: -5.0 },
+      ],
+      golpe: { danio: 40, hitstun: 16, blockstun: 10, empuje: 2 },
+    },
+  ],
+
+  // ---------- 5) Emotes, entrada, victoria, fatality ----------
+  emotes: [
+    {
+      nombre: 'Una birrita',
+      duracion: 110,
+      alEmpezar(l) { Efectos.globo(l.x, l.y - 104, '¡Salud!', 50); },
+      cadaFrame(l, f) { if (f === 90) Efectos.texto(l.x, l.y - 100, 'ahh...', { tam: 16, vida: 30 }); },
+    },
+    {
+      nombre: 'Festejo brazos abiertos',
+      duracion: 100,
+      alEmpezar(l) { Sonido.reproducir('festejo'); },
+    },
+  ],
+
+  entrada: {
+    duracion: 120,
+    cadaFrame(l, f) {
+      if (f === 40) {
+        Efectos.globo(l.x - l.mira * 4, l.y - 104, '¿Y este?', 75);
+        Sonido.reproducir('y-este');
+      }
+    },
+  },
+
+  victoria: {
+    duracion: 150,
+    cadaFrame(l, f) {
+      if (f === 20) Efectos.globo(l.x, l.y - 108, '¡Bancate la vuelta!', 110);
+    },
+  },
+
+  // FATALITY: "¡Dale Boca!"
+  fatality: {
+    nombre: '¡DALE BOCA!',
+    duracion: 300,
+    actualizar(g, p, f, mundo) {
+      const d = g.datosAnimacion;
+      if (f === 0) {
+        g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { mirarCamara: true, bF1: 150, bF2: 20, manoF: 'abierta' });
+        Efectos.globo(g.x, g.y - 106, '¡Rocky, dale!', 60);
+        // Aparece Rocky corriendo desde atrás de Metralleta
+        d.rocky = new Actor('rocky', g.mira === 1 ? -40 : CONFIG.ANCHO + 40, g.mira);
+        d.rocky.estado = 'caminar';
+        mundo.entidades.push(d.rocky);
+        Sonido.reproducir('ladrido');
+      }
+      // Rocky corre hacia el rival
+      if (d.rocky && !d.taclo) {
+        d.rocky.x += g.mira * 5.5;
+        d.rocky.frameEstado += 1;
+        if (Math.abs(d.rocky.x - p.x) < distanciaCuerpos(d.rocky, p)) {
+          d.taclo = f;
+          d.rocky.estado = 'quieto';
+          d.rocky.poseForzada = Object.assign({}, POSES_PERRO.parado, { incl: -12, cab: 25 });
+          Sonido.reproducir('tacle');
+          Efectos.sacudir(6, 16);
+          Efectos.chispas(p.x, p.y - 50, '#fff', 16);
+        }
+      }
+      // El rival sube y queda flotando en el aire
+      if (d.taclo && !d.cayendo) {
+        const t = f - d.taclo;
+        p.poseForzada = poseDe(p, 'volando', { rot: t * 8 });
+        p.y = mezclar(CONFIG.SUELO, p.pj.tipo === "perro" ? 160 : 125, suave(t / 30)) + (t > 30 ? Math.sin(t * 0.1) * 3 : 0);
+        p.x += g.mira * (t < 30 ? 1 : 0.1);
+      }
+      // Metralleta se cambia la ropa: azul y amarillo
+      if (d.taclo && f === d.taclo + 25) {
+        Efectos.chispas(g.x, g.y - 45, '#ffd200', 30);
+        Efectos.chispas(g.x, g.y - 45, '#1a3fa0', 30);
+        Sonido.reproducir('transformar');
+        g.apariencia = Object.assign({}, g.apariencia, {
+          remera: '#123c9c', mangas: '#123c9c', pantalon: '#123c9c',
+          dibujarPecho(ctx, hombro) {
+            ctx.save();
+            ctx.strokeStyle = '#ffd200';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(hombro.x - 4, hombro.y + 11); ctx.lineTo(hombro.x + 5, hombro.y + 11);
+            ctx.stroke();
+            ctx.restore();
+          },
+        });
+      }
+      if (d.taclo && f === d.taclo + 45) {
+        g.poseForzada = Object.assign({}, POSES_HUMANO.victoria, { cara: 'grito', mirarCamara: false, lean: -8, cab: -14 });
+        Sonido.reproducir('dale-boca');
+        Efectos.texto(CONFIG.ANCHO / 2, 70, '¡DALE BOCA!', { tam: 64, color: '#ffd200', borde: '#123c9c', vida: 130, sube: 0 });
+      }
+      if (d.taclo && f >= d.taclo + 70 && f % 20 === 0 && f < d.taclo + 170) {
+        Efectos.confeti(azar(100, 380), 40, ['#ffd200', '#123c9c', '#ffd200', '#2a5fd6'], 30);
+        Efectos.texto(azar(120, 360), azar(110, 160), 'JAMEJAMEJA', { tam: 26, color: f % 40 === 0 ? '#ffd200' : '#2a5fd6', borde: '#000', vida: 45 });
+      }
+      // Al final el rival cae
+      if (d.taclo && f >= d.taclo + 190) {
+        if (!d.cayendo) { d.cayendo = true; d.vy = 0; }
+        d.vy += 0.5;
+        p.y = Math.min(CONFIG.SUELO, p.y + d.vy);
+        if (p.y >= CONFIG.SUELO && !d.cayo) { d.cayo = true; Efectos.sacudir(5, 12); Efectos.polvo(p.x, CONFIG.SUELO, 14); Sonido.reproducir('caida'); p.poseForzada = poseDe(p, 'tumbado'); }
+      }
+      return f >= (d.taclo || 999) + 240;
+    },
+  },
+
+  // ---------- 6) Poses propias ----------
+  // Devuelve una pose para los estados "especiales" de este personaje,
+  // o null para que use la pose base del motor.
+  poseExtra(l) {
+    const f = l.frameEstado;
+    const G = POSES_HUMANO.guardia;
+
+    if (l.estado === 'especial') {
+      const def = l.especial.def;
+      if (def.tipo === 'rafaga') {
+        if (f < def.preparacion) {
+          // toma aire: se tira para atrás
+          const t = suave(f / def.preparacion);
+          return mezclarPoses(G, { lean: -18, cab: -25, bA1: 60, bA2: 90, bF1: 70, bF2: 80, cara: 'dolor' }, t);
+        }
+        return Object.assign({}, G, { lean: 28, cab: 18, bA1: -30, bA2: 30, bF1: -20, bF2: 40, cara: 'grito' });
+      }
+      if (def.tipo === 'lanzamiento') {
+        // brazo atrás con la botella -> revolea -> otra
+        const ciclo = (f % 8) / 8;
+        const atras = { lean: -6, bF1: -120, bF2: 30, manoF: 'botella' };
+        const adelante = { lean: 16, bF1: 120, bF2: 0, manoF: 'puno' };
+        return Object.assign({}, G, ciclo < 0.6 ? mezclarPoses(atras, adelante, 0) : mezclarPoses(atras, adelante, 1));
+      }
+    }
+
+    if (l.estado === 'emote') {
+      if (l.emoteIndice === 0) {
+        // tomar una birra
+        const tomando = f > 25 && f < 85;
+        return Object.assign({}, G, {
+          lean: -4, cab: tomando ? -22 : 0, bF1: tomando ? 70 : 40, bF2: tomando ? 105 : 70,
+          manoF: 'birra', cara: tomando ? 'normal' : 'contento',
+        });
+      }
+      // brazos abiertos, pecho afuera (festejo)
+      return Object.assign({}, POSES_HUMANO.guardia, {
+        lean: -10, cab: -12, bA1: -100, bA2: -5, bF1: 100, bF2: 5, manoA: 'abierta', manoF: 'abierta',
+        pA1: -14, pA2: 0, pF1: 14, pF2: 0, cara: 'contento', mirarCamara: f > 20,
+      });
+    }
+
+    if (l.estado === 'entrada') {
+      if (f < 30) return G;
+      // Mira a la cámara y señala al rival con el pulgar
+      return Object.assign({}, G, { lean: 0, bF1: 55, bF2: 25, manoF: 'pulgar', bA1: 5, bA2: 10, mirarCamara: true });
+    }
+
+    if (l.estado === 'victoria') {
+      return Object.assign({}, POSES_HUMANO.guardia, {
+        lean: -10, cab: -12, bA1: -100, bA2: -5, bF1: 100, bF2: 5, manoA: 'abierta', manoF: 'abierta',
+        pA1: -14, pA2: 0, pF1: 14, pF2: 0, cara: 'contento', mirarCamara: true,
+      });
+    }
+    return null;
+  },
+};
+
+PERSONAJES.push(MetralletaLopez);
