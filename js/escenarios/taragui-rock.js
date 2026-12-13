@@ -49,7 +49,7 @@ const TaraguiRock = {
   // ----------------------------------------------------------
   crearImagenEstatica() {
     const lienzo = document.createElement('canvas');
-    const escala = CONFIG.ESCALA * CONFIG.NITIDEZ;
+    const escala = Math.ceil(CONFIG.ESCALA * CONFIG.NITIDEZ * Camara.ZOOM);   // con zoom, más resolución
     lienzo.width = CONFIG.ANCHO * escala;
     lienzo.height = CONFIG.ALTO * escala;
     const ctx = lienzo.getContext('2d');

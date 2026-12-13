@@ -375,7 +375,7 @@ const Rocky = {
           Sonido.reproducir('golpeFuerte');
           Efectos.sacudir(9, 24);
           Efectos.chispas(p.x, p.y - 30, '#fff', 30);
-          Efectos.texto(CONFIG.ANCHO / 2, 80, '¡HOME RUN!', { tam: 60, color: '#ffe066', vida: 120, sube: 0 });
+          Efectos.texto(CONFIG.ANCHO / 2, 80, '¡HOME RUN!', { fijo: true, tam: 60, color: '#ffe066', vida: 120, sube: 0 });
           d.vx = g.mira * 9;
           d.vy = -5;
           // con dibujos: el swing. Pasa al dibujo con el brazo estirado y el hueso barre para adelante

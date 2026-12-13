@@ -126,12 +126,15 @@ const Efectos = {
     ctx.globalAlpha = 1;
   },
 
-  // Los textos se dibujan en la pantalla grande (para que se lean bien)
-  dibujarTextos(ctx, escala) {
+  // Los textos se dibujan en la pantalla grande (para que se lean bien).
+  // Si hay cámara, los textos del mundo siguen a la cámara; los "fijo" (carteles
+  // grandes como ¡HOME RUN!) quedan siempre en el mismo lugar de la pantalla.
+  dibujarTextos(ctx, escala, camara = null) {
     for (const t of this.textos) {
       const alfa = Math.min(1, t.vida / 12);
       ctx.globalAlpha = alfa;
-      const x = t.x * escala, y = t.y * escala;
+      const p = camara && !t.fijo ? camara.aPantalla(t.x, t.y) : { x: t.x * escala, y: t.y * escala };
+      const x = p.x, y = p.y;
       if (t.globo) {
         ctx.font = `bold ${t.tam}px "Trebuchet MS", sans-serif`;
         const ancho = ctx.measureText(t.texto).width + 20;
