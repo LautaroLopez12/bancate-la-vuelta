@@ -75,14 +75,14 @@ const Rocky = {
     ojo: '#000',
     largo: 70, grosor: 36, alto: 40,
     orejas: 'rosa',
-    collar: '#b3262f',          // collar rojo con chapita
+    collar: null,               // Rocky nunca usó collar
     tamCabeza: 1.18,            // cabezón, como buen pitbull
     hocico: 0.85,               // hocico corto y cuadrado
     musculoso: true,
     anteojos: true,
     escalaSombra: 0.9,
   },
-  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0', collar: '#2b6fd6' },
+  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0' },
 
   // ---------- 3) Golpes: rasguños y mordiscos ----------
   ataques: {
@@ -190,7 +190,8 @@ const Rocky = {
     duracion: 220,
     alEmpezar(l, mundo) {
       const d = l.datosAnimacion;
-      d.metra = new Actor('metralleta', l.mira === 1 ? -30 : CONFIG.ANCHO + 30, l.mira);
+      // entra por el lado al que mira Rocky, así llega de frente a su cabeza
+      d.metra = new Actor('metralleta', l.mira === 1 ? CONFIG.ANCHO + 30 : -30, -l.mira);
       d.metra.estado = 'caminar';
       mundo.entidades.push(d.metra);
     },
@@ -203,20 +204,31 @@ const Rocky = {
         l.apariencia.musculoso = t < 0.5;
         if (f === 30) l.apariencia.anteojos = false;
       }
-      // Llega Metralleta a felicitarlo
+      // Llega Metralleta, va directo a Rocky, le acaricia la cabeza y se ríe
       if (d.metra) {
-        const objetivo = l.x - l.mira * 22;
-        if (Math.abs(d.metra.x - objetivo) > 2) {
-          d.metra.x += Math.sign(objetivo - d.metra.x) * 2;
-          d.metra.mira = Math.sign(l.x - d.metra.x) || 1;
+        // la cabeza de Rocky (chiquito) está adelante: Metralleta se para enfrente, mirándolo
+        const cabezaX = l.x + l.mira * 14;
+        const objetivo = cabezaX + l.mira * 30;
+        if (!d.llego && Math.abs(d.metra.x - objetivo) > 2) {
+          d.metra.x += Math.sign(objetivo - d.metra.x) * Math.min(3.2, Math.abs(objetivo - d.metra.x));
+          d.metra.mira = Math.sign(cabezaX - d.metra.x) || 1;
           d.metra.frameEstado++;
         } else {
-          d.metra.estado = 'quieto';
+          if (!d.llego) {
+            d.llego = f;
+            d.metra.estado = 'quieto';
+            d.metra.mira = -l.mira;
+            Efectos.globo(d.metra.x, d.metra.y - 70, '¡Jajaja! ¡Buen chico, Rocky!', 110);
+          }
+          // agachado, con la mano en la cabeza de Rocky: sube y baja (lo acaricia)
+          const t = f - d.llego;
           d.metra.poseForzada = Object.assign({}, POSES_HUMANO.agachado, {
-            lean: 30, cab: 10, bF1: 70 + Math.sin(f * 0.25) * 12, bF2: 20, manoF: 'abierta', cara: 'contento',
+            lean: 30, cab: 10, bF1: 70 + Math.sin(t * 0.3) * 12, bF2: 20, manoF: 'abierta', cara: 'contento',
           });
-          if (!d.llego) { d.llego = true; Efectos.globo(d.metra.x, d.metra.y - 90, '¡Buen chico, Rocky!', 100); }
-          if (f % 18 === 0) Efectos.corazones(l.x, l.y - 40, 2);
+          d.metra.spriteForzado = 'golpeAgachado_1';      // el brazo estirado justo a la altura de la cabeza
+          d.metra.y = CONFIG.SUELO + (Math.sin(t * 0.3) > 0 ? 1 : 0);
+          if (t % 24 === 12) Efectos.texto(d.metra.x - d.metra.mira * 4, d.metra.y - 72, 'jaja', { tam: 14, color: '#ffe066', vida: 30 });
+          if (t % 14 === 0) Efectos.corazones(l.x + l.mira * 10, l.y - 34, 2);   // Rocky feliz
         }
       }
     },
@@ -250,6 +262,7 @@ const Rocky = {
           // Gancho de abajo: el rival sale para arriba
           d.lanzo = f;
           d.metra.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { bF1: 165, bF2: 10, lean: -4, cab: -15, cara: 'grito' });
+          d.metra.spriteForzado = 'golpe3_1';     // si Metralleta tiene dibujo, usa su gancho
           Efectos.sacudir(6, 14);
           Sonido.reproducir('golpeFuerte');
           Efectos.chispas(p.x, p.y - 60, '#fff2a8', 20);
@@ -364,6 +377,16 @@ const Rocky = {
     }
 
     if (l.estado === 'victoria') {
+      const d = l.datosAnimacion;
+      if (d.llego) {
+        // lo están acariciando: levanta la cabeza hacia Metralleta, lengua afuera,
+        // mueve la cola rapidísimo y le tiembla la cola hasta el cuerpo de la alegría
+        const t = f - d.llego;
+        return Object.assign({}, POSES_PERRO.parado, {
+          cola: 55 + Math.sin(t * 1.1) * 45, cab: -22 + Math.sin(t * 0.3) * 4, incl: -4,
+          cuerpoY: Math.sin(t * 1.1) > 0 ? -0.5 : 0, lengua: true, boca: 0.5,
+        });
+      }
       return Object.assign({}, POSES_PERRO.parado, { cola: 40 + Math.sin(f * 0.6) * 40, cab: -10, lengua: f > 30, boca: f > 30 ? 0.4 : 0 });
     }
     return null;

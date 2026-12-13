@@ -124,8 +124,9 @@ class Actor {
     this.direccionCaminar = 1;
     this.apariencia = Object.assign({}, this.pj.apariencia, opciones.apariencia || {});
     this.poseForzada = null;
+    this.spriteForzado = null;
     this.vivo = true;
-    this.alpha = 1;
+    this.alfa = 1;
   }
 
   actualizar() { this.frameEstado++; }
@@ -133,9 +134,7 @@ class Actor {
   hitbox() { return null; }
 
   dibujar(ctx) {
-    ctx.globalAlpha = this.alpha;
-    dibujarLuchador(ctx, this);
-    ctx.globalAlpha = 1;
+    dibujarLuchador(ctx, this);     // usa this.alfa para la transparencia
   }
 }
 

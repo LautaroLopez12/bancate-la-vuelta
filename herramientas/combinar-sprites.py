@@ -5,6 +5,7 @@
 #     python herramientas/combinar-sprites.py assets/sprites/metralleta-lopez/
 #  - golpeAgachado_1: piernas del agachado + torso y brazo del jab
 #  - volando_1 y _2: el golpeado girado (55° y 75°), como si saliera volando
+#  - patadaAgachada_1 (barrida): el agachado con la pierna de la patada girada 38° hacia el piso
 from PIL import Image
 import numpy as np, sys
 D=sys.argv[1]  # carpeta del personaje (con / al final)
@@ -29,3 +30,12 @@ fig=g.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1)).rotate(55,resample=Image.N
 c=Image.new('RGBA',(320,240)); w,h=fig.size; c.paste(fig,(160-w//2,232-h),fig); c.save(D+'volando_1.png')
 fig2=g.crop((xs.min(),ys.min(),xs.max()+1,ys.max()+1)).rotate(75,resample=Image.NEAREST,expand=True)
 c=Image.new('RGBA',(320,240)); w,h=fig2.size; c.paste(fig2,(160-w//2,232-h),fig2); c.save(D+'volando_2.png')
+
+# barrida: saco la pierna de adelante del agachado y pongo la pierna estirada de la patada,
+# girada 38° para abajo, con la cadera en (167, 175)
+pa=L('patada_1'); pa[~((xx>=166)&(yy>=131)&(yy<=162))]=0
+pierna=Image.fromarray(pa).crop((166-80,139-80,166+80,139+80)).rotate(-38,resample=Image.NEAREST,center=(80,80))
+ag=L('agachado_1')
+ag[((xx>=167)&(yy>=175))|((xx>=176)&(yy>=164))|((xx>=172)&(yy>=157)&(yy<=166))]=0
+c=Image.new('RGBA',(320,240)); c.paste(pierna,(167-80,175-80),pierna); c.alpha_composite(Image.fromarray(ag))
+c.save(D+'patadaAgachada_1.png')

@@ -103,6 +103,7 @@ const MetralletaLopez = {
       golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
+      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida (combinar-sprites.py)
       especial1:      { archivos: ['especial1_1', 'especial1_1', 'especial1_2', 'especial1_2'] },  // toma aire / ¡ACHÍS!
       especial2:      { archivos: ['especial2_1', 'especial2_2', 'especial2_1', 'especial2_2'] },  // una botella tras otra
       golpeado:       { cuadros: 1 },
