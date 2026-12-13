@@ -75,11 +75,14 @@ const Rocky = {
     ojo: '#000',
     largo: 70, grosor: 36, alto: 40,
     orejas: 'rosa',
+    collar: '#b3262f',          // collar rojo con chapita
+    tamCabeza: 1.18,            // cabezón, como buen pitbull
+    hocico: 0.85,               // hocico corto y cuadrado
     musculoso: true,
     anteojos: true,
     escalaSombra: 0.9,
   },
-  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0' },
+  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0', collar: '#2b6fd6' },
 
   // ---------- 3) Golpes: rasguños y mordiscos ----------
   ataques: {

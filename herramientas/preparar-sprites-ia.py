@@ -1,0 +1,155 @@
+# ============================================================
+#  preparar-sprites-ia.py  -  convierte dibujos de la IA en cuadros de sprite
+# ============================================================
+#  La IA nos da a Metralleta sobre un fondo MAGENTA liso. Este script:
+#    1) borra el fondo magenta (lo hace transparente)
+#    2) recorta al personaje
+#    3) lo achica al tamaño del juego (unos 168 px de alto = 2 px por unidad)
+#    4) lo pega en un cuadro de 320x240 con los PIES en (160, 232)
+#       (en x se centra el TORSO, así una piña no "corre" al personaje)
+#    5) le pone un contorno oscuro de 1 px (estilo pixel art)
+#  Uso:  python herramientas/preparar-sprites-ia.py assets/sprites/metralleta-lopez/
+#  Lee las imágenes de <carpeta>/_originales-ia/ y escribe los .png en <carpeta>.
+#  Para sumar una pose nueva: guardala en _originales-ia/ y agregala a la tabla POSES.
+import sys, os
+import numpy as np
+from PIL import Image
+
+CARPETA = sys.argv[1]
+ORIG = os.path.join(CARPETA, '_originales-ia')
+ALTO = 168            # alto del personaje parado, en píxeles del sprite
+
+# archivo original -> (nombre de salida, cómo escalarlo)
+#   'alto'  = que mida ALTO de alto (para la imagen oficial)
+#   número  = alto que tenía el personaje parado en esa tanda de imágenes
+#   ('ancho', n) = que mida n de ancho (para cuando está acostado)
+POSES = [
+    ('oficial-guardia.png', 'guardia_1', 'alto'),
+    ('caminar.png', 'caminar_1', 166),
+    ('agachado.png', 'agachado_1', 166),
+    ('salto.png', 'salto_1', 166),
+    # Tanda de Gemini (originales a la mitad: el personaje parado mide ~550 px)
+    ('golpe1_jab.png', 'golpe1_1', 550),
+    ('golpe2_cross.png', 'golpe2_1', 550),
+    ('golpe3_gancho.png', 'golpe3_1', 550),
+    ('patada_baja.png', 'patada_1', 550),
+    ('especial1_estornudo_carga.png', 'especial1_1', 550),
+    ('especial1_estornudo_suelta.png', 'especial1_2', 550),
+    ('especial2_fernet_carga.png', 'especial2_1', 550),
+    ('especial2_fernet_lanza.png', 'especial2_2', 550),
+    ('golpeado.png', 'golpeado_1', 550),
+    ('tumbado_ko.png', 'tumbado_1', ('ancho', 160)),
+    ('entrada_pulgar.png', 'entrada_1', 550),
+    ('emote1_birra.png', 'emote1_1', 550),
+    ('emote2_brazos_abiertos.png', 'emote2_1', 550),
+    ('victoria.png', 'victoria_1', 550),
+    ('bloqueo.png', 'bloqueo_1', 550),
+    ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
+]
+# Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
+BOCA = [('especial1_1', 'fatality_carga'), ('especial1_2', 'fatality_achu'), ('entrada_1', 'fatality_senia')]
+
+
+def es_fondo(a):
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (r > 140) & (b > 90) & (g < 110) & (r - g > 80) & (b - g > 40)
+
+
+def recortar(path):
+    a = np.asarray(Image.open(path).convert('RGB')).astype(int)
+    alfa = np.where(es_fondo(a), 0, 255).astype(np.uint8)
+    img = Image.fromarray(np.dstack([a.astype(np.uint8), alfa]), 'RGBA')
+    ys, xs = np.where(alfa > 0)
+    return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+
+
+def sacar_magenta(a):
+    # los bordes quedan rosados: les bajamos el rojo y el azul
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    m = (r > g + 40) & (b > g + 40)
+    a[..., 0] = np.where(m, np.minimum(r, g + 40), r)
+    a[..., 2] = np.where(m, np.minimum(b, g + 40), b)
+    return a
+
+
+def escalar(img, k):
+    w, h = img.size
+    im = img.convert('RGBa').resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS).convert('RGBA')
+    a = np.asarray(im).copy()
+    a[..., 3] = np.where(a[..., 3] >= 110, 255, 0)
+    return Image.fromarray(sacar_magenta(a), 'RGBA')
+
+
+def centro_torso(img):
+    # promedio de x de las filas del pecho (entre el 22% y el 45% del alto)
+    a = np.asarray(img)[..., 3] > 0
+    h = a.shape[0]
+    ys, xs = np.where(a[int(h * 0.22):int(h * 0.45)])
+    return int(round(xs.mean())) if len(xs) else img.size[0] // 2
+
+
+def contorno(c):
+    a = np.asarray(c).copy()
+    al = a[..., 3] > 0
+    vec = np.zeros_like(al)
+    for dy, dx in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        vec |= np.roll(np.roll(al, dy, 0), dx, 1)
+    a[vec & ~al] = [18, 12, 16, 255]
+    return Image.fromarray(a, 'RGBA')
+
+
+def poner_en_cuadro(img, cx):
+    c = Image.new('RGBA', (320, 240), (0, 0, 0, 0))
+    w, h = img.size
+    c.paste(img, (160 - cx, 232 - h), img)
+    return c
+
+
+def camiseta_boca(img):
+    # Pinta la remera negra de azul con una franja amarilla en el medio.
+    # "Remera" = píxeles oscuros y grises entre el 17% y el 52% del alto (abajo del pelo).
+    a = np.asarray(img).astype(float).copy()
+    al = a[..., 3] > 0
+    ys, xs = np.where(al)
+    arriba, alto = ys.min(), ys.max() - ys.min()
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    lum = (r + g + b) / 3
+    gris = (np.max(a[..., :3], axis=2) - np.min(a[..., :3], axis=2)) < 28
+    fila = (np.arange(a.shape[0])[:, None] - arriba) / alto
+    remera = al & gris & (lum < 70) & (fila > 0.17) & (fila < 0.50)
+    luz = np.clip(lum / 55, 0, 1)[..., None]
+    azul = np.array([18, 60, 156]) * (0.55 + 0.9 * luz)
+    amarillo = np.array([255, 210, 0]) * (0.6 + 0.6 * luz)
+    franja = (fila > 0.30) & (fila < 0.37)
+    color = np.where(franja[..., None], amarillo, azul)
+    a[..., :3] = np.where(remera[..., None], np.clip(color, 0, 255), a[..., :3])
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+hechos = {}
+for archivo, nombre, modo in POSES:
+    ruta = os.path.join(ORIG, archivo)
+    if not os.path.exists(ruta):
+        print('falta', archivo); continue
+    fig = recortar(ruta)
+    if modo == 'alto':
+        k = ALTO / fig.size[1]
+    elif isinstance(modo, tuple):
+        k = modo[1] / fig.size[0]
+    else:
+        k = ALTO / modo
+    chico = escalar(fig, k)
+    cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)
+    hechos[nombre] = (chico, cx)
+    contorno(poner_en_cuadro(chico, cx)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+    print(nombre, chico.size)
+
+# respiración de la guardia: 1 px más bajito
+if 'guardia_1' in hechos:
+    g, cx = hechos['guardia_1']
+    contorno(poner_en_cuadro(g.resize((g.size[0], g.size[1] - 1), Image.NEAREST), cx)).save(os.path.join(CARPETA, 'guardia_2.png'), optimize=True)
+for desde, nombre in BOCA:
+    if desde in hechos:
+        chico, cx = hechos[desde]
+        contorno(poner_en_cuadro(camiseta_boca(chico), cx)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+        print(nombre, '(camiseta de Boca)')

@@ -18,6 +18,8 @@ const CONFIG = {
   ANCHO: 480,            // ancho del mundo (en píxeles "retro")
   ALTO: 270,             // alto del mundo
   ESCALA: 2,             // cuánto se agranda al mostrarse (480x270 -> 960x540)
+  NITIDEZ: 2,            // píxeles reales por cada píxel de 960x540. Con 2 el lienzo es Full HD (1920x1080)
+                         // y los personajes se ven nítidos en pantalla grande. Si una compu anda lenta, poné 1.
   SUELO: 238,            // altura (y) del piso del escenario. En pantallas, y crece hacia ABAJO.
   BORDE_IZQ: 18,         // hasta dónde puede caminar un luchador
   BORDE_DER: 462,
@@ -46,6 +48,19 @@ function statAFuerza(stat) {
 
 function statAVelocidad(stat) {
   return 1.0 + 0.3 * stat;          // píxeles por frame al caminar: 3 -> 1.9,  4 -> 2.2
+}
+
+// Tamaño de la pantalla en el que se piensa la interfaz (barras de vida, textos)
+const ANCHO_PANTALLA = CONFIG.ANCHO * CONFIG.ESCALA;   // 960
+const ALTO_PANTALLA = CONFIG.ALTO * CONFIG.ESCALA;     // 540
+
+// Elige "en qué escala dibujamos" de acá en adelante.
+//   ponerEscala(ctx, CONFIG.ESCALA)  -> dibujar en el mundo de 480x270
+//   ponerEscala(ctx, 1)              -> dibujar en la pantalla de 960x540
+// Le suma la NITIDEZ, así nadie más tiene que acordarse de ella.
+function ponerEscala(ctx, escala, dx = 0, dy = 0) {
+  const n = CONFIG.NITIDEZ;
+  ctx.setTransform(escala * n, 0, 0, escala * n, dx * n, dy * n);
 }
 
 // ------------------------------------------------------------

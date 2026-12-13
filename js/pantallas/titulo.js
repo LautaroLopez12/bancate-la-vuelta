@@ -25,11 +25,11 @@ const PantallaTitulo = {
   },
 
   dibujar(ctx) {
-    const A = lienzo.width, H = lienzo.height;
+    const A = ANCHO_PANTALLA, H = ALTO_PANTALLA;
     // Fondo: el escenario, oscurecido
-    ctx.setTransform(CONFIG.ESCALA, 0, 0, CONFIG.ESCALA, 0, 0);
+    ponerEscala(ctx, CONFIG.ESCALA);
     TaraguiRock.dibujarFondo(ctx, this.frame);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ponerEscala(ctx, 1);
     ctx.fillStyle = 'rgba(5,3,12,0.62)';
     ctx.fillRect(0, 0, A, H);
 

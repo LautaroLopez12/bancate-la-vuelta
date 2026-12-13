@@ -1,15 +1,23 @@
 // ============================================================
-//  dibujo.js  -  cómo se dibujan los cuerpos (humanos y perros)
+//  dibujo.js  -  herramientas de dibujo que usan todos los cuerpos
 // ============================================================
 //
 //  No usamos imágenes: los personajes se dibujan con código, como un
-//  muñeco articulado (un "rig"). Cada parte del cuerpo tiene un ÁNGULO.
-//  Una POSE es un diccionario con esos ángulos, por ejemplo:
+//  muñeco articulado (un "rig"). Este archivo tiene las herramientas;
+//  los cuerpos están en:
+//     dibujo-humano.js  ->  Metralleta, Alca (y los amigos que vengan)
+//     dibujo-perro.js   ->  Rocky y los perros de la estampida
 //
-//     { lean: 6, bF1: 90, bF2: 0 }   ->  "inclinate un poco y estirá el brazo de adelante"
-//
-//  Para animar, el juego va mezclando de una pose a otra frame a frame.
-//  Como el mundo es de 480x270 y después se agranda x2, queda con look pixelado retro.
+//  EL ESTILO "SPRITE" (lo que hace que se vean lindos)
+//  Cada parte del cuerpo (un brazo, el torso, un zapato...) se pinta
+//  con la función pintar(), que hace 4 pasos, como un dibujante:
+//     1) CONTORNO: un borde oscuro alrededor (del mismo color, pero
+//        muy oscuro). Es lo que hace que la figura "se despegue" del fondo.
+//     2) SOMBRA: toda la parte se pinta en un tono más oscuro.
+//     3) COLOR: encima va el color normal, corrido un poquito hacia la luz.
+//        Lo que queda sin tapar, abajo y atrás, es la sombra.
+//     4) BRILLO: un filito más claro del lado de donde viene la luz.
+//  La luz viene siempre de ADELANTE y ARRIBA del personaje.
 //
 //  CONVENCIÓN DE ÁNGULOS (en grados):
 //    0   = la parte cuelga derecho hacia abajo
@@ -27,7 +35,7 @@ function segmento(x, y, anguloGrados, largo) {
   return { x: x + Math.sin(a) * largo, y: y + Math.cos(a) * largo };
 }
 
-// Dibuja una línea gruesa con puntas redondas (brazos, piernas, torso)
+// Dibuja una línea gruesa con puntas redondas
 function linea(ctx, a, b, grosor, color) {
   ctx.strokeStyle = color;
   ctx.lineWidth = grosor;
@@ -41,7 +49,7 @@ function linea(ctx, a, b, grosor, color) {
 function circulo(ctx, x, y, r, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -52,13 +60,202 @@ function elipse(ctx, x, y, rx, ry, rot, color) {
   ctx.fill();
 }
 
-// Oscurece o aclara un color "#rrggbb". factor < 1 oscurece, > 1 aclara.
-function tono(hex, factor) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = limitar(Math.round(((n >> 16) & 255) * factor), 0, 255);
-  const g = limitar(Math.round(((n >> 8) & 255) * factor), 0, 255);
-  const b = limitar(Math.round((n & 255) * factor), 0, 255);
-  return `rgb(${r},${g},${b})`;
+// ------------------------------------------------------------
+//  Colores
+// ------------------------------------------------------------
+
+// Pasa un color "#rrggbb" o "rgb(r,g,b)" a una lista [r, g, b]
+function aRGB(color) {
+  if (color[0] === '#') {
+    const n = parseInt(color.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  return color.match(/[\d.]+/g).slice(0, 3).map(Number);
+}
+
+function deRGB(r, g, b) {
+  return `rgb(${limitar(Math.round(r), 0, 255)},${limitar(Math.round(g), 0, 255)},${limitar(Math.round(b), 0, 255)})`;
+}
+
+// Oscurece o aclara un color. factor < 1 oscurece, > 1 aclara.
+function tono(color, factor) {
+  const [r, g, b] = aRGB(color);
+  return deRGB(r * factor, g * factor, b * factor);
+}
+
+// Mezcla dos colores: t=0 -> color1, t=1 -> color2 (como mezclar pintura)
+function mezclarColor(color1, color2, t) {
+  const a = aRGB(color1), b = aRGB(color2);
+  return deRGB(mezclar(a[0], b[0], t), mezclar(a[1], b[1], t), mezclar(a[2], b[2], t));
+}
+
+// Los 4 tonos de una parte del cuerpo a partir de su color
+const ESTILO = {
+  grosorContorno: 1.25,       // ancho del borde oscuro (en píxeles del mundo, antes de escalar)
+  colorTinta: '#0b0710',       // el "negro" del contorno (un violeta muy oscuro queda mejor que el negro puro)
+  colorSombra: '#1a0f2e',      // las sombras tiran a violeta, como la luz del escenario
+  colorBrillo: '#fff4e0',      // el brillo tira a cálido
+};
+
+function paleta(color) {
+  return {
+    contorno: mezclarColor(color, ESTILO.colorTinta, 0.78),
+    sombra: mezclarColor(color, ESTILO.colorSombra, 0.38),
+    base: color,
+    brillo: mezclarColor(color, ESTILO.colorBrillo, 0.28),
+    sombraProfunda: mezclarColor(color, ESTILO.colorSombra, 0.62),
+  };
+}
+
+// ------------------------------------------------------------
+//  pintar(): el corazón del estilo. Ver la explicación de arriba.
+// ------------------------------------------------------------
+//  trazar = una función que arma el CAMINO (la silueta) de la parte,
+//           sin pintarlo. pintar() la llama varias veces.
+//  op (opcional):
+//     contorno: false     -> sin borde
+//     sombra: 1.4         -> cuánto se corre el color (más = más sombra)
+//     brillo: 0.9         -> ancho del filo de brillo (0 = sin brillo)
+//     detalle(ctx, pal)   -> dibuja cosas ADENTRO de la parte (costuras, rayas...)
+//                            sin salirse del borde
+function pintar(ctx, trazar, color, op = {}) {
+  const pal = paleta(color);
+  const despSombra = op.sombra !== undefined ? op.sombra : 1.4;
+  const anchoBrillo = op.brillo !== undefined ? op.brillo : 0.9;
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // 1) contorno
+  if (op.contorno !== false) {
+    ctx.beginPath(); trazar(ctx);
+    ctx.lineWidth = ESTILO.grosorContorno * 2;
+    ctx.strokeStyle = pal.contorno;
+    ctx.stroke();
+  }
+  // 2) sombra (toda la parte)
+  ctx.beginPath(); trazar(ctx);
+  ctx.fillStyle = ESTILO.detallado ? pal.sombraProfunda : pal.sombra;
+  ctx.fill();
+  ctx.clip();   // de acá en adelante no se pinta nada fuera de la parte
+
+  // 2b) en modo detallado: la sombra va en dos escalones (profunda en el borde, media adentro),
+  //     como los sprites pintados a mano
+  if (ESTILO.detallado) {
+    ctx.save();
+    ctx.translate(despSombra * 0.35, -despSombra * 0.6);
+    ctx.beginPath(); trazar(ctx);
+    ctx.fillStyle = pal.sombra;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 3) color base corrido hacia la luz (adelante y arriba)
+  ctx.save();
+  ctx.translate(despSombra * 0.55, -despSombra);
+  ctx.beginPath(); trazar(ctx);
+  ctx.fillStyle = pal.base;
+  ctx.fill();
+  ctx.restore();
+
+  // 4) brillo: lo que queda de la parte si la corremos hacia la sombra
+  if (anchoBrillo > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-1000, -1000, 2000, 2000);
+    ctx.translate(-anchoBrillo * 0.6, anchoBrillo);
+    trazar(ctx);
+    ctx.restore();
+    ctx.save();
+    ctx.clip('evenodd');
+    ctx.beginPath(); trazar(ctx);
+    ctx.fillStyle = pal.brillo;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (op.detalle) op.detalle(ctx, pal);
+  ctx.restore();
+}
+
+// ------------------------------------------------------------
+//  Siluetas que se usan mucho
+// ------------------------------------------------------------
+
+// Un "miembro" (brazo, pierna, pata): va de a hasta b, con un grosor en
+// cada punta (ra, rb) y un bulto opcional en el medio (el músculo).
+// bultoAdelante / bultoAtras: cuánto se "infla" de cada lado.
+function caminoMiembro(a, b, ra, rb, bultoAdelante = 0, bultoAtras = 0, dondeBulto = 0.4) {
+  return (ctx) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const largo = Math.hypot(dx, dy) || 0.001;
+    const ux = dx / largo, uy = dy / largo;   // dirección del hueso
+    const nx = -uy, ny = ux;                  // perpendicular
+    const ang = Math.atan2(ny, nx);
+    const m = { x: a.x + dx * dondeBulto, y: a.y + dy * dondeBulto };
+    const rm = mezclar(ra, rb, dondeBulto);
+    // El lado "-n" es el de adelante cuando el miembro cuelga (bíceps, cuádriceps);
+    // como gira junto con el hueso, el músculo siempre queda del lado correcto.
+    const bA = bultoAtras, bB = bultoAdelante;
+    ctx.moveTo(a.x + nx * ra, a.y + ny * ra);
+    ctx.quadraticCurveTo(m.x + nx * (rm + bA) * 1.15, m.y + ny * (rm + bA) * 1.15, b.x + nx * rb, b.y + ny * rb);
+    ctx.arc(b.x, b.y, rb, ang, ang + Math.PI, true);
+    ctx.quadraticCurveTo(m.x - nx * (rm + bB) * 1.15, m.y - ny * (rm + bB) * 1.15, a.x - nx * ra, a.y - ny * ra);
+    ctx.arc(a.x, a.y, ra, ang + Math.PI, ang, true);
+    ctx.closePath();
+  };
+}
+
+function caminoCirculo(x, y, r) {
+  return (ctx) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
+}
+
+function caminoElipse(x, y, rx, ry, rot = 0) {
+  return (ctx) => {
+    ctx.moveTo(x + Math.cos(rot) * rx, y + Math.sin(rot) * rx);
+    ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2);
+  };
+}
+
+// Una figura hecha de puntos unidos con curvas suaves (para torsos, cabezas, cuerpos de perro)
+// puntos = [[x, y], [x, y], ...] en orden, dando la vuelta a la figura.
+function caminoSuave(puntos) {
+  return (ctx) => {
+    const n = puntos.length;
+    const medio = (i) => {
+      const a = puntos[i % n], b = puntos[(i + 1) % n];
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    };
+    const inicio = medio(n - 1);
+    ctx.moveTo(inicio[0], inicio[1]);
+    for (let i = 0; i < n; i++) {
+      const m = medio(i);
+      ctx.quadraticCurveTo(puntos[i][0], puntos[i][1], m[0], m[1]);
+    }
+    ctx.closePath();
+  };
+}
+
+// Como caminoSuave, pero algunos tramos se "inflan" hacia afuera formando
+// bultos (sirve para pelo con rulos, ondas o pelaje).
+// puntos = [[x, y, bulto], ...]: el bulto es cuánto se infla el tramo que LLEGA a ese punto.
+// centro = un punto de adentro de la figura (para saber cuál es "afuera").
+function caminoBultos(puntos, centro) {
+  return (ctx) => {
+    const n = puntos.length;
+    ctx.moveTo(puntos[0][0], puntos[0][1]);
+    for (let i = 1; i <= n; i++) {
+      const a = puntos[i - 1], b = puntos[i % n];
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      const bulto = b[2] || 0;
+      let ox = mx - centro.x, oy = my - centro.y;
+      const d = Math.hypot(ox, oy) || 1;
+      ox /= d; oy /= d;
+      ctx.quadraticCurveTo(mx + ox * bulto, my + oy * bulto, b[0], b[1]);
+    }
+    ctx.closePath();
+  };
 }
 
 // Mezcla dos poses: t=0 -> poseA, t=1 -> poseB.
@@ -77,508 +274,111 @@ function mezclarPoses(poseA, poseB, t) {
 }
 
 // ============================================================
-//  HUMANOS
+//  MODO PIXEL ART (estilo juegos de pelea de los 90)
 // ============================================================
+//  Si un personaje tiene  apariencia.pixelArt = true , no se dibuja directo
+//  en la pantalla. Se hace así:
+//    1) Se dibuja en un "lienzo borrador" chiquito, de baja resolución.
+//    2) Cada píxel de ese borrador se pasa al color más parecido de la
+//       PALETA del personaje (pocos colores, como las consolas viejas).
+//       Así desaparecen los bordes suaves y queda "pixelado" de verdad.
+//    3) Alrededor de la silueta se agrega un borde oscuro de 1 píxel.
+//    4) Se pega en la pantalla agrandado SIN suavizar (cada píxel = un cuadradito).
+//  Como el muñeco sigue siendo el mismo rig de ángulos, TODAS las animaciones
+//  (golpes, especiales, fatality) salen en pixel art sin dibujar cuadro por cuadro.
 
-// Medidas del cuerpo (antes de escalar)
-const CUERPO = { muslo: 14, canilla: 14, torso: 25, brazo: 12, antebrazo: 12, cabeza: 8 };
-
-// Poses base que comparten todos los humanos. Cada personaje puede pisar las que quiera.
-const POSES_HUMANO = {
-  guardia:      { lean: 6, cab: -4, bA1: 25, bA2: 125, bF1: 40, bF2: 110, pA1: -18, pA2: -4, pF1: 18, pF2: -14 },
-  salto:        { lean: 4, cab: 0, bA1: 30, bA2: 110, bF1: 50, bF2: 100, pA1: -10, pA2: -70, pF1: 55, pF2: -85, aire: true },
-  agachado:     { lean: 20, cab: -10, bA1: 40, bA2: 120, bF1: 55, bF2: 105, pA1: 50, pA2: -125, pF1: 85, pF2: -120 },
-  bloqueo:      { lean: -4, cab: 6, bA1: 60, bA2: 115, bF1: 70, bF2: 105, pA1: -22, pA2: -4, pF1: 14, pF2: -10, manoA: 'puno', cara: 'aguante' },
-  bloqueoBajo:  { lean: 12, cab: 0, bA1: 70, bA2: 105, bF1: 80, bF2: 95, pA1: 50, pA2: -125, pF1: 85, pF2: -120, cara: 'aguante' },
-  golpeado:     { lean: -22, cab: -18, bA1: -40, bA2: 50, bF1: 20, bF2: 70, pA1: -25, pA2: -2, pF1: 22, pF2: -10, cara: 'dolor' },
-  mareado:      { lean: 0, cab: 10, bA1: 8, bA2: 15, bF1: 12, bF2: 15, pA1: -10, pA2: 0, pF1: 10, pF2: 0, cara: 'mareado' },
-  volando:      { lean: -10, cab: -20, bA1: -120, bA2: 40, bF1: 150, bF2: 30, pA1: -30, pA2: -40, pF1: 40, pF2: -60, aire: true, rot: -50, cara: 'dolor' },
-  tumbado:      { lean: 0, cab: 0, bA1: -160, bA2: 10, bF1: 170, bF2: 10, pA1: -5, pA2: 0, pF1: 8, pF2: 0, tumbado: true, cara: 'mareado' },
-  victoria:     { lean: -2, cab: -6, bA1: 160, bA2: 10, bF1: 175, bF2: 5, pA1: -14, pA2: 0, pF1: 14, pF2: 0, cara: 'contento' },
+const PIXEL_ART = {
+  tamPixel: 2,        // cuántos píxeles de 960x540 mide cada "pixelito" del sprite (2 -> 4 píxeles reales en Full HD)
+  colorBorde: [16, 9, 20],
+  borrador: null,
+  paletas: new Map(),  // paletas ya armadas (para no recalcularlas cada frame)
 };
 
-// Elige la pose según lo que esté haciendo el luchador (su "estado")
-function poseHumanaBase(l) {
-  const P = Object.assign({}, POSES_HUMANO, l.pj.poses || {});
-  const f = l.frameEstado;
-  switch (l.estado) {
-    case 'quieto': {
-      const r = Math.sin(f * 0.08);
-      return Object.assign({}, P.guardia, { lean: P.guardia.lean + r * 1.5, bF1: P.guardia.bF1 + r * 4, bA1: P.guardia.bA1 - r * 3 });
+// Colores que aparecen en cualquier cara/mano y no están en la apariencia
+const COLORES_FIJOS = ['#f4ede4', '#3a2416', '#1a0f12', '#5a1620', '#ffffff', '#c8342a', '#e8e8e8', '#f2c94c',
+                       '#1f4a2a', '#e9e2c9', '#b8222c', '#d9b44a', '#121218', '#ffd200', '#d8402f'];
+
+// Arma la paleta de un personaje a partir de los colores de su apariencia:
+// cada color con sus 4 tonos (contorno, sombra, base, brillo) y su versión "de atrás".
+function paletaPixel(ap) {
+  const colores = Object.values(ap).filter((v) => typeof v === 'string' && (v[0] === '#' || v.startsWith('rgb(')));
+  const clave = colores.join('|');
+  if (PIXEL_ART.paletas.has(clave)) return PIXEL_ART.paletas.get(clave);
+  const lista = [];
+  for (const c of colores.concat(ap.coloresExtra || [], COLORES_FIJOS)) {
+    for (const base of [c, mezclarColor(c, ESTILO.colorSombra, 0.38)]) {
+      const pal = paleta(base);
+      for (const t of [pal.contorno, pal.sombraProfunda, pal.sombra, pal.base, pal.brillo]) lista.push(aRGB(t));
     }
-    case 'caminar': {
-      const s = Math.sin(f * 0.22 * l.direccionCaminar);
-      return Object.assign({}, P.guardia, {
-        pA1: -4 + s * 18, pA2: -10 - Math.max(0, s) * 20,
-        pF1: 4 - s * 18, pF2: -10 - Math.max(0, -s) * 20,
-      });
-    }
-    case 'salto': return P.salto;
-    case 'agachado': return P.agachado;
-    case 'bloqueo': return l.agachado ? P.bloqueoBajo : P.bloqueo;
-    case 'golpeado': return l.agachado ? Object.assign({}, P.agachado, { lean: 5, cara: 'dolor' }) : P.golpeado;
-    case 'aturdido':
-    case 'mareado': {
-      const s = Math.sin(f * 0.1);
-      return Object.assign({}, P.mareado, { lean: s * 10, cab: 10 - s * 8 });
-    }
-    case 'volando': return P.volando;
-    case 'agarrado': return f < 8 ? P.golpeado : Object.assign({}, P.golpeado, { lean: -14, cab: -8 });
-    case 'caido': case 'ko': return P.tumbado;
-    case 'levantarse': return mezclarPoses(P.tumbado, P.agachado, suave(f / 12));
-    case 'ataque': return poseDeAtaque(l, P);
-    default: return P.guardia;
   }
+  const resultado = { lista, cache: new Map() };
+  PIXEL_ART.paletas.set(clave, resultado);
+  return resultado;
 }
 
-// Un ataque va de la guardia a la pose del golpe (preparación), la mantiene
-// mientras pega (activo) y vuelve (recuperación).
-function poseDeAtaque(l, P) {
-  const at = l.ataque;
-  const base = at.aire ? P.salto : (at.agachado ? P.agachado : P.guardia);
-  const objetivo = Object.assign({}, base, at.pose);
-  const f = l.frameEstado;
-  if (f < at.startup) return mezclarPoses(base, objetivo, suave((f + 1) / at.startup));
-  if (f < at.startup + at.active) return objetivo;
-  return mezclarPoses(objetivo, base, suave((f - at.startup - at.active) / at.recovery));
+// El color de la paleta más parecido a (r, g, b). Guarda el resultado para no repetir la cuenta.
+function colorMasParecido(pal, r, g, b) {
+  const clave = (r << 16) | (g << 8) | b;
+  let c = pal.cache.get(clave);
+  if (c) return c;
+  let mejor = null, menor = Infinity;
+  for (const p of pal.lista) {
+    // distancia "con peso": el ojo nota más el verde que el azul
+    const d = 2 * (p[0] - r) ** 2 + 4 * (p[1] - g) ** 2 + 3 * (p[2] - b) ** 2;
+    if (d < menor) { menor = d; mejor = p; }
+  }
+  pal.cache.set(clave, mejor);
+  return mejor;
 }
 
-// Dibuja un humano. (x, y) es el punto entre los pies, en el piso.
-function dibujarHumano(ctx, x, y, mira, pose, ap) {
-  const p = Object.assign({ lean: 0, cab: 0, bA1: 0, bA2: 0, bF1: 0, bF2: 0, pA1: 0, pA2: 0, pF1: 0, pF2: 0, rot: 0 }, pose);
-  const esc = ap.escala || 1.15;
+// Dibuja algo (la función "dibujar") en modo pixel art.
+// (x, y) = los pies del personaje; ancho y alto = el espacio que puede ocupar (en unidades del mundo).
+function dibujarPixelado(ctx, x, y, ancho, alto, ap, dibujar) {
+  const m = ctx.getTransform();
+  const pxPorUnidad = Math.hypot(m.a, m.b);                      // píxeles reales por unidad del mundo
+  const R = pxPorUnidad / ((ap.tamPixel || PIXEL_ART.tamPixel) * CONFIG.NITIDEZ);  // pixelitos del sprite por unidad
+  const W = Math.ceil(ancho * R), H = Math.ceil(alto * R * 1.2);
+  if (!PIXEL_ART.borrador) PIXEL_ART.borrador = document.createElement('canvas');
+  const borrador = PIXEL_ART.borrador;
+  if (borrador.width < W || borrador.height < H) { borrador.width = Math.max(W, borrador.width); borrador.height = Math.max(H, borrador.height); }
+  const b = borrador.getContext('2d', { willReadFrequently: true });
 
+  // 1) dibujar en chiquito
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  b.clearRect(0, 0, W, H);
+  b.setTransform(R, 0, 0, R, Math.round(W / 2) - x * R, Math.round(alto * R) - y * R);
+  ESTILO.detallado = !!ap.detallado;   // sombreado en más capas y detalles finos (ver pintar)
+  dibujar(b);
+  ESTILO.detallado = false;
+
+  // 2) cada píxel al color más parecido de la paleta (y nada de semitransparencias)
+  const img = b.getImageData(0, 0, W, H);
+  const d = img.data;
+  const pal = paletaPixel(ap);
+  const lleno = new Uint8Array(W * H);
+  for (let i = 0, p = 0; p < W * H; p++, i += 4) {
+    if (d[i + 3] < 110) { d[i + 3] = 0; continue; }
+    const c = colorMasParecido(pal, d[i], d[i + 1], d[i + 2]);
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    lleno[p] = 1;
+  }
+  // 3) borde oscuro de 1 pixelito alrededor de la silueta
+  const [br, bg, bb] = PIXEL_ART.colorBorde;
+  for (let yy = 0; yy < H; yy++) {
+    for (let xx = 0; xx < W; xx++) {
+      const p = yy * W + xx;
+      if (lleno[p]) continue;
+      if ((xx > 0 && lleno[p - 1]) || (xx < W - 1 && lleno[p + 1]) || (yy > 0 && lleno[p - W]) || (yy < H - 1 && lleno[p + W])) {
+        const i = p * 4;
+        d[i] = br; d[i + 1] = bg; d[i + 2] = bb; d[i + 3] = 255;
+      }
+    }
+  }
+  b.putImageData(img, 0, 0);
+
+  // 4) pegarlo en la pantalla, agrandado sin suavizar
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(mira * esc, esc);   // mira = -1 espeja todo
-
-  // 1) Piernas (calculadas desde la cadera en 0,0)
-  const cadera = { x: 0, y: 0 };
-  const rodillaA = segmento(0, 0, p.pA1, CUERPO.muslo);
-  const pieA = segmento(rodillaA.x, rodillaA.y, p.pA1 + p.pA2, CUERPO.canilla);
-  const rodillaF = segmento(0, 0, p.pF1, CUERPO.muslo);
-  const pieF = segmento(rodillaF.x, rodillaF.y, p.pF1 + p.pF2, CUERPO.canilla);
-
-  // 2) "Apoyar en el piso": bajamos el cuerpo hasta que el pie más bajo toque el suelo
-  let alturaCadera;
-  if (p.tumbado) {
-    ctx.translate(0, -5);
-    ctx.rotate(-90 * GRADOS);
-    alturaCadera = 0;
-  } else if (p.aire) {
-    alturaCadera = -(CUERPO.muslo + CUERPO.canilla) * 0.95;
-  } else {
-    alturaCadera = -Math.max(pieA.y, pieF.y, 4);
-  }
-  if (!p.tumbado) ctx.translate(0, alturaCadera + (p.dy || 0));
-  if (p.rot) ctx.rotate(p.rot * GRADOS);
-
-  // 3) Torso, cabeza y brazos
-  const hombro = segmento(0, 0, 180 + p.lean, CUERPO.torso);
-  const centroCabeza = segmento(hombro.x, hombro.y, 180 + p.lean + p.cab, 3 + CUERPO.cabeza);
-  const codoA = segmento(hombro.x, hombro.y, p.bA1, CUERPO.brazo);
-  const manoA = segmento(codoA.x, codoA.y, p.bA1 + p.bA2, CUERPO.antebrazo);
-  const codoF = segmento(hombro.x, hombro.y, p.bF1, CUERPO.brazo);
-  const manoF = segmento(codoF.x, codoF.y, p.bF1 + p.bF2, CUERPO.antebrazo);
-
-  const oscuro = 0.72;   // las partes de atrás van un poco más oscuras (da profundidad)
-
-  // Orden de dibujo: de atrás hacia adelante
-  dibujarPierna(ctx, cadera, rodillaA, pieA, ap, oscuro);
-  dibujarBrazo(ctx, hombro, codoA, manoA, ap, oscuro, p.manoA || 'puno', p);
-  dibujarTorso(ctx, hombro, p, ap);
-  dibujarPierna(ctx, cadera, rodillaF, pieF, ap, 1);
-  dibujarCabeza(ctx, centroCabeza, p, ap);
-  dibujarBrazo(ctx, hombro, codoF, manoF, ap, 1, p.manoF || 'puno', p);
-
-  ctx.restore();
-}
-
-function dibujarPierna(ctx, cadera, rodilla, pie, ap, luz) {
-  const pantalon = tono(ap.pantalon, luz);
-  linea(ctx, cadera, rodilla, 8, pantalon);
-  linea(ctx, rodilla, pie, 7, pantalon);
-  // Zapatilla
-  ctx.fillStyle = tono(ap.zapatillas, luz);
-  ctx.beginPath();
-  ctx.ellipse(pie.x + 2.5, pie.y + 1, 5, 2.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (ap.suela) { ctx.fillStyle = tono(ap.suela, luz); ctx.fillRect(pie.x - 2.5, pie.y + 2, 10, 1.5); }
-}
-
-function dibujarBrazo(ctx, hombro, codo, mano, ap, luz, tipoMano, p) {
-  const piel = tono(ap.piel, luz);
-  if (ap.mangaLarga) {
-    linea(ctx, hombro, codo, 6.5, tono(ap.mangas, luz));
-    linea(ctx, codo, mano, 6, tono(ap.mangas, luz));
-  } else {
-    linea(ctx, hombro, codo, 6, piel);
-    linea(ctx, codo, mano, 5.5, piel);
-    // manga corta: tapa la mitad del brazo
-    const mitad = { x: mezclar(hombro.x, codo.x, 0.55), y: mezclar(hombro.y, codo.y, 0.55) };
-    linea(ctx, hombro, mitad, 7.5, tono(ap.mangas, luz));
-  }
-  dibujarMano(ctx, mano, codo, ap, luz, tipoMano);
-}
-
-function dibujarMano(ctx, mano, codo, ap, luz, tipo) {
-  const colorMano = ap.guantes ? tono(ap.guantes, luz) : tono(ap.piel, luz);
-  const radio = ap.guantes ? 4.4 : 3.4;
-  circulo(ctx, mano.x, mano.y, radio, colorMano);
-  if (ap.guantes) circulo(ctx, mano.x - 1, mano.y - 1, 1.3, 'rgba(255,255,255,0.25)');
-
-  if (tipo === 'pulgar') {
-    // pulgar estirado (para señalar al rival)
-    linea(ctx, mano, { x: mano.x + 5, y: mano.y - 1.5 }, 2.2, tono(ap.piel, luz));
-  } else if (tipo === 'birra') {
-    // latita de cerveza
-    ctx.fillStyle = '#d33b2c';
-    ctx.fillRect(mano.x - 2.5, mano.y - 7, 5, 9);
-    ctx.fillStyle = '#e8e8e8';
-    ctx.fillRect(mano.x - 2.5, mano.y - 7, 5, 1.5);
-    ctx.fillRect(mano.x - 2.5, mano.y + 0.5, 5, 1.5);
-  } else if (tipo === 'botella') {
-    dibujarBotellaFernet(ctx, mano.x, mano.y - 5, 0);
-  } else if (tipo === 'anteojos') {
-    ctx.fillStyle = '#111';
-    ctx.fillRect(mano.x - 1, mano.y - 3, 9, 3);
-  }
-}
-
-function dibujarTorso(ctx, hombro, p, ap) {
-  const cadera = { x: 0, y: 0 };
-  // Cuello
-  linea(ctx, hombro, segmento(hombro.x, hombro.y, 180 + p.lean, 4), 5, ap.piel);
-  // Cuerpo (remera / buzo)
-  linea(ctx, cadera, hombro, ap.ancho || 14, ap.remera);
-  // Panza (Alca tiene más)
-  if (ap.panza) {
-    const medio = segmento(0, 0, 180 + p.lean, CUERPO.torso * 0.35);
-    circulo(ctx, medio.x + 3, medio.y, ap.panza, ap.remera);
-  }
-  // Cinturón / borde del pantalón
-  linea(ctx, { x: -5, y: 1 }, { x: 5, y: 1 }, 4, ap.pantalon);
-  // Detalle del pecho (estampa de la remera, rayas del buzo, etc.)
-  if (ap.dibujarPecho) ap.dibujarPecho(ctx, hombro, p);
-}
-
-function dibujarCabeza(ctx, c, p, ap) {
-  const r = CUERPO.cabeza;
-  ctx.save();
-  ctx.translate(c.x, c.y);
-  ctx.rotate((p.lean + p.cab) * GRADOS * 0.5);
-
-  if (p.mirarCamara) {
-    dibujarCaraDeFrente(ctx, r, p, ap);
-    ctx.restore();
-    return;
-  }
-
-  // Oreja y cara
-  circulo(ctx, 0, 0, r, ap.piel);
-  circulo(ctx, -1.5, 1, 2, tono(ap.piel, 0.8));
-  // nariz
-  circulo(ctx, r - 0.5, 1, 1.8, ap.piel);
-
-  // Pelo
-  dibujarPelo(ctx, r, ap);
-
-  // Ojo y ceja según la cara
-  const cara = p.cara || 'normal';
-  ctx.fillStyle = '#1a1010';
-  if (cara === 'dolor' || cara === 'aguante') {
-    linea(ctx, { x: 2.3, y: -2 }, { x: 5.3, y: -0.6 }, 1.3, '#1a1010');   // ojo apretado
-  } else if (cara === 'mareado') {
-    ctx.font = 'bold 5px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('@', 4, 0);
-  } else {
-    ctx.fillRect(3.2, -2, 1.8, 2.2);
-  }
-  // ceja
-  const cejaY = cara === 'serio' || cara === 'grito' ? -3.4 : -4.2;
-  linea(ctx, { x: 1.5, y: cejaY - (cara === 'serio' ? 0.8 : 0) }, { x: 5.5, y: cejaY + (cara === 'serio' ? 0.6 : 0) }, 1.2, ap.pelo);
-
-  // Boca
-  if (cara === 'grito' || cara === 'dolor') {
-    elipse(ctx, 4.6, 4, 1.8, 2.2, 0, '#5a1a1a');
-  } else if (cara === 'contento') {
-    ctx.strokeStyle = '#5a1a1a'; ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.arc(4.2, 2.6, 2, 0.1 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-  } else {
-    linea(ctx, { x: 3.5, y: 4 }, { x: 6, y: 3.6 }, 1, '#5a1a1a');
-  }
-
-  // Anteojos de sol
-  if (p.anteojos) {
-    ctx.fillStyle = '#0d0d12';
-    ctx.fillRect(1.5, -3, 6.2, 3);
-    ctx.fillRect(-1, -2.6, 3, 1);
-    ctx.fillStyle = 'rgba(120,180,255,0.5)';
-    ctx.fillRect(4, -2.6, 2, 1);
-  }
-  ctx.restore();
-}
-
-function dibujarPelo(ctx, r, ap) {
-  ctx.fillStyle = ap.pelo;
-  // casquete de pelo (arriba y atrás), dejando libre la frente y la cara
-  ctx.beginPath();
-  ctx.arc(0, 0, r + 0.6, Math.PI * 0.85, Math.PI * 1.8);
-  ctx.lineTo(r * 0.25, -r * 0.5);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillRect(-r - 0.6, -1, 4, 5);   // nuca
-  if (ap.peloEstilo === 'rulos') {
-    // rulitos cortos
-    for (let a = 160; a <= 345; a += 22) {
-      const pto = { x: Math.cos(a * GRADOS) * (r + 0.4), y: Math.sin(a * GRADOS) * (r + 0.4) };
-      circulo(ctx, pto.x, pto.y, 2.3, ap.pelo);
-    }
-  } else if (ap.peloEstilo === 'ondulado') {
-    // pelo más largo y desordenado, con un mechón sobre la frente
-    for (let a = 150; a <= 340; a += 26) {
-      const pto = { x: Math.cos(a * GRADOS) * (r + 1.2), y: Math.sin(a * GRADOS) * (r + 1.2) };
-      circulo(ctx, pto.x, pto.y, 3, ap.pelo);
-    }
-    circulo(ctx, 4.2, -r + 1.5, 2.4, ap.pelo);
-    circulo(ctx, -r, 3, 2.6, ap.pelo);
-  }
-}
-
-// Cara mirando de frente (para romper la cuarta pared)
-function dibujarCaraDeFrente(ctx, r, p, ap) {
-  circulo(ctx, -r + 0.5, 1, 1.8, tono(ap.piel, 0.8));
-  circulo(ctx, r - 0.5, 1, 1.8, tono(ap.piel, 0.8));
-  circulo(ctx, 0, 0, r, ap.piel);
-  ctx.fillStyle = ap.pelo;
-  ctx.beginPath(); ctx.arc(0, 0, r + 0.6, Math.PI, 0); ctx.closePath(); ctx.fill();
-  for (let a = 190; a <= 350; a += 20) {
-    circulo(ctx, Math.cos(a * GRADOS) * (r + 0.5), Math.sin(a * GRADOS) * (r + 0.5) - 0.5, 2.3, ap.pelo);
-  }
-  ctx.fillStyle = '#1a1010';
-  ctx.fillRect(-3.2, -1.6, 1.7, 2);
-  ctx.fillRect(1.6, -1.6, 1.7, 2);
-  linea(ctx, { x: -4, y: -3.6 }, { x: -1.4, y: -3.2 }, 1.1, ap.pelo);
-  linea(ctx, { x: 1.4, y: -2.6 }, { x: 4, y: -3.8 }, 1.1, ap.pelo);  // una ceja levantada
-  ctx.strokeStyle = '#5a1a1a'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(-2.5, 3.6); ctx.quadraticCurveTo(0.5, 4.4, 3, 2.6); ctx.stroke(); // media sonrisa
-}
-
-// Botella de fernet (la usa Metralleta). (x, y) es el centro.
-function dibujarBotellaFernet(ctx, x, y, angulo) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angulo);
-  ctx.fillStyle = '#1d3b22';            // vidrio verde oscuro
-  ctx.fillRect(-2.5, -3, 5, 9);
-  ctx.fillRect(-1.2, -7, 2.4, 4);
-  ctx.fillStyle = '#e9e2c9';            // etiqueta
-  ctx.fillRect(-2.5, -0.5, 5, 3.5);
-  ctx.fillStyle = '#b8222c';
-  ctx.fillRect(-2.5, 0.8, 5, 1);
-  ctx.fillStyle = '#d9b44a';            // tapita
-  ctx.fillRect(-1.2, -8, 2.4, 1.3);
-  ctx.restore();
-}
-
-// ============================================================
-//  PERROS (Rocky y la estampida)
-// ============================================================
-
-const POSES_PERRO = {
-  parado:   { cuerpoY: 0, incl: 0, cab: 0, boca: 0, d1: 8, d2: -6, t1: -10, t2: 6, cola: 40 },
-  caminar:  { cuerpoY: 0, incl: 0, cab: 0, boca: 0, d1: 8, d2: -6, t1: -10, t2: 6, cola: 50 },
-  agachado: { cuerpoY: 12, incl: -4, cab: 10, boca: 0, d1: 35, d2: 25, t1: -40, t2: -30, cola: 20 },
-  salto:    { cuerpoY: 0, incl: 12, cab: -5, boca: 0.3, d1: 60, d2: 50, t1: -60, t2: -50, cola: 70, aire: true },
-  bloqueo:  { cuerpoY: 6, incl: -8, cab: 20, boca: 0, d1: 30, d2: 20, t1: -20, t2: -10, cola: 10 },
-  golpeado: { cuerpoY: 0, incl: 10, cab: -25, boca: 0.5, d1: -10, d2: -20, t1: -20, t2: 0, cola: 0 },
-  mareado:  { cuerpoY: 4, incl: 0, cab: 15, boca: 0.4, d1: 10, d2: -4, t1: -8, t2: 6, cola: 0, lengua: true },
-  volando:  { cuerpoY: 0, incl: 30, cab: -20, boca: 0.6, d1: 40, d2: -30, t1: -40, t2: 20, cola: 90, aire: true },
-  tumbado:  { cuerpoY: 30, incl: 0, cab: 10, boca: 0.3, d1: 80, d2: 80, t1: -80, t2: -80, cola: 0, tumbado: true },
-};
-
-function posePerroBase(l) {
-  const P = Object.assign({}, POSES_PERRO, l.pj.poses || {});
-  const f = l.frameEstado;
-  switch (l.estado) {
-    case 'quieto': {
-      const r = Math.sin(f * 0.08);
-      return Object.assign({}, P.parado, { cuerpoY: r * 1, cola: 40 + Math.sin(f * 0.3) * 15 });
-    }
-    case 'caminar': {
-      const s = Math.sin(f * 0.3);
-      return Object.assign({}, P.caminar, { d1: 8 + s * 22, d2: -6 - s * 22, t1: -10 - s * 20, t2: 6 + s * 20, cola: 50 + s * 15 });
-    }
-    case 'salto': return P.salto;
-    case 'agachado': return P.agachado;
-    case 'bloqueo': return P.bloqueo;
-    case 'golpeado': return P.golpeado;
-    case 'aturdido': case 'mareado': return Object.assign({}, P.mareado, { incl: Math.sin(f * 0.1) * 6 });
-    case 'volando': return P.volando;
-    case 'agarrado': return P.golpeado;
-    case 'caido': case 'ko': return P.tumbado;
-    case 'levantarse': return mezclarPoses(P.tumbado, P.parado, suave(f / 12));
-    case 'ataque': {
-      const at = l.ataque;
-      const base = at.aire ? P.salto : (at.agachado ? P.agachado : P.parado);
-      const objetivo = Object.assign({}, base, at.pose);
-      if (f < at.startup) return mezclarPoses(base, objetivo, suave((f + 1) / at.startup));
-      if (f < at.startup + at.active) return objetivo;
-      return mezclarPoses(objetivo, base, suave((f - at.startup - at.active) / at.recovery));
-    }
-    default: return P.parado;
-  }
-}
-
-// Dibuja un perro mirando a la derecha. (x, y) = el piso, debajo del centro del cuerpo.
-// ap = apariencia: { color, pecho, largo, grosor, alto, escala, orejas, peludo, manchas, ... }
-function dibujarPerro(ctx, x, y, mira, pose, ap) {
-  const p = Object.assign({ cuerpoY: 0, incl: 0, cab: 0, boca: 0, d1: 0, d2: 0, t1: 0, t2: 0, cola: 30, zarpa: 0, cabAdelante: 0 }, pose);
-  const esc = ap.escala || 1;
-  const L = ap.largo, G = ap.grosor, A = ap.alto;   // largo del cuerpo, grosor y largo de patas
-  const pata = A / 2;
-
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(mira * esc, esc);
-  if (p.tumbado) { ctx.translate(0, -G * 0.45); ctx.rotate(-12 * GRADOS); }
-  else if (p.aire) ctx.translate(0, -A * 0.4);
-  ctx.translate(0, -A - G * 0.35 + p.cuerpoY);
-  ctx.rotate(-p.incl * GRADOS);
-  if (p.rot) ctx.rotate(p.rot * GRADOS);
-
-  const colorOscuro = tono(ap.color, 0.7);
-  const anchoPata = ap.anchoPata || G * 0.22;
-
-  // Patas de atrás (las "lejanas" primero, más oscuras)
-  const hombroD = { x: L * 0.3, y: G * 0.15 };
-  const caderaT = { x: -L * 0.32, y: G * 0.1 };
-  dibujarPataPerro(ctx, caderaT, p.t2, -p.t2 * 0.3 + 10, pata, anchoPata, colorOscuro, ap, true);
-  dibujarPataPerro(ctx, hombroD, p.d2, 0, pata, anchoPata, colorOscuro, ap, false);
-
-  // Cola
-  const baseCola = { x: -L * 0.5, y: -G * 0.15 };
-  const puntaCola = segmento(baseCola.x, baseCola.y, -90 - (p.cola || 0) * 0.9 + 180 - 90, L * 0.28);
-  linea(ctx, baseCola, puntaCola, ap.peludo ? 5 : 3, ap.colaColor || ap.color);
-
-  // Cuerpo: panza + pecho grande + cadera
-  elipse(ctx, 0, 0, L * 0.5, G * 0.45, 0, ap.color);
-  circulo(ctx, L * 0.28, -G * 0.02, G * 0.55, ap.color);   // pecho
-  circulo(ctx, -L * 0.3, 0, G * 0.45, ap.color);           // cadera
-  if (ap.musculoso) {
-    circulo(ctx, L * 0.36, G * 0.05, G * 0.32, tono(ap.color, 1.35));  // hombro marcado
-    circulo(ctx, -L * 0.33, G * 0.02, G * 0.3, tono(ap.color, 1.3));   // muslo marcado
-    linea(ctx, { x: -L * 0.05, y: -G * 0.1 }, { x: L * 0.12, y: G * 0.15 }, 1.2, tono(ap.color, 1.5)); // costillas
-  }
-  if (ap.manchas) ap.manchas(ctx, L, G);
-  if (ap.peludo) {
-    for (let i = -4; i <= 4; i++) circulo(ctx, i * L * 0.1, -G * 0.38, G * 0.18, ap.color);
-    for (let i = -3; i <= 3; i++) circulo(ctx, i * L * 0.12, G * 0.38, G * 0.16, ap.color);
-  }
-
-  // Mancha blanca del pecho (la de Rocky)
-  if (ap.pecho) {
-    circulo(ctx, L * 0.49, G * 0.02, G * 0.12, ap.pecho);
-    circulo(ctx, L * 0.46, G * 0.16, G * 0.1, ap.pecho);
-  }
-
-  // Patas de adelante (las "cercanas")
-  dibujarPataPerro(ctx, { x: caderaT.x + 3, y: caderaT.y }, p.t1, -p.t1 * 0.3 + 10, pata, anchoPata, ap.color, ap, true);
-  const zarpa = p.zarpa || 0;
-  dibujarPataPerro(ctx, { x: hombroD.x + 3, y: hombroD.y }, p.d1 + zarpa * 100, -zarpa * 30, pata, anchoPata, ap.color, ap, false);
-  if (zarpa > 0.5) {
-    // marcas del rasguño
-    const garra = segmento(hombroD.x + 3, hombroD.y, p.d1 + zarpa * 100, pata * 2);
-    for (let i = 0; i < 3; i++) linea(ctx, { x: garra.x + 3, y: garra.y - 6 + i * 4 }, { x: garra.x + 10, y: garra.y - 9 + i * 4 }, 1, 'rgba(255,255,255,0.8)');
-  }
-
-  // Cabeza
-  dibujarCabezaPerro(ctx, L, G, p, ap);
-
-  ctx.restore();
-}
-
-function dibujarPataPerro(ctx, inicio, ang1, ang2, largo, ancho, color, ap, trasera) {
-  const rodilla = segmento(inicio.x, inicio.y, ang1, largo);
-  const pie = segmento(rodilla.x, rodilla.y, ang1 + ang2 + (trasera ? -8 : 0), largo);
-  linea(ctx, inicio, rodilla, ancho * (trasera ? 1.35 : 1.2), color);
-  linea(ctx, rodilla, pie, ancho, color);
-  elipse(ctx, pie.x + 1.5, pie.y, ancho * 0.75, ancho * 0.45, 0, ap.patas || color);
-}
-
-function dibujarCabezaPerro(ctx, L, G, p, ap) {
-  const cuello = { x: L * 0.42, y: -G * 0.32 };
-  const rc = G * 0.4;   // radio de la cabeza
-  ctx.save();
-  ctx.translate(cuello.x + rc * 0.6 + (p.cabAdelante || 0), cuello.y - rc * 0.35);
-  ctx.rotate(p.cab * GRADOS);
-
-  // cuello grueso
-  linea(ctx, { x: -rc * 0.8, y: rc * 0.4 }, { x: 0, y: 0 }, rc * 1.4, ap.color);
-
-  // Oreja de atrás
-  if (ap.orejas === 'caidas') elipse(ctx, -rc * 0.5, -rc * 0.2, rc * 0.35, rc * 0.6, 0.3, tono(ap.color, 0.75));
-
-  // Cráneo ancho (pitbull) + mejillas
-  circulo(ctx, 0, 0, rc, ap.color);
-  circulo(ctx, rc * 0.35, rc * 0.35, rc * 0.62, ap.color);
-
-  // Hocico (mandíbula de arriba)
-  const hoc = ap.hocico || 1;
-  ctx.fillStyle = ap.colorHocico || ap.color;
-  redondeado(ctx, rc * 0.3, -rc * 0.25, rc * 1.15 * hoc, rc * 0.62, rc * 0.25);
-  ctx.fill();
-  // Mandíbula de abajo (se abre con p.boca)
-  ctx.save();
-  ctx.translate(rc * 0.4, rc * 0.35);
-  ctx.rotate(p.boca * 35 * GRADOS);
-  if (p.boca > 0.15) {
-    ctx.fillStyle = '#6b1c25';
-    ctx.fillRect(0, -rc * 0.12, rc * 0.95 * hoc, rc * 0.18);
-  }
-  ctx.fillStyle = ap.colorHocico || ap.color;
-  redondeado(ctx, 0, 0, rc * 0.95 * hoc, rc * 0.34, rc * 0.15);
-  ctx.fill();
-  if (p.boca > 0.15) {
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(rc * 0.8 * hoc, -rc * 0.08, 1.5, 2);  // colmillo
-  }
-  if (p.lengua) elipse(ctx, rc * 0.6 * hoc, rc * 0.45, rc * 0.22, rc * 0.4, 0.2, '#e86d8a');
-  ctx.restore();
-
-  // Trufa (nariz)
-  elipse(ctx, rc * 0.3 + rc * 1.12 * hoc, -rc * 0.12, rc * 0.18, rc * 0.14, 0, ap.nariz || '#111');
-
-  // Ojo y ceja seria
-  circulo(ctx, rc * 0.35, -rc * 0.38, rc * 0.14, ap.ojo || '#2a1a0f');
-  linea(ctx, { x: rc * 0.05, y: -rc * 0.7 }, { x: rc * 0.6, y: -rc * 0.52 }, 1.2, tono(ap.color, ap.color === '#1b1b20' ? 2 : 0.6));
-
-  // Oreja de adelante
-  if (ap.orejas === 'rosa') {
-    // orejas de pitbull, chiquitas y dobladas
-    ctx.fillStyle = tono(ap.color, 0.8);
-    ctx.beginPath();
-    ctx.moveTo(-rc * 0.3, -rc * 0.7); ctx.lineTo(rc * 0.1, -rc * 1.15); ctx.lineTo(rc * 0.15, -rc * 0.6);
-    ctx.closePath(); ctx.fill();
-  } else if (ap.orejas === 'caidas') {
-    elipse(ctx, -rc * 0.15, -rc * 0.1, rc * 0.32, rc * 0.62, 0.2, tono(ap.color, 0.8));
-  } else if (ap.orejas === 'paradas') {
-    ctx.fillStyle = tono(ap.color, 0.85);
-    ctx.beginPath();
-    ctx.moveTo(-rc * 0.4, -rc * 0.6); ctx.lineTo(-rc * 0.1, -rc * 1.5); ctx.lineTo(rc * 0.2, -rc * 0.7);
-    ctx.closePath(); ctx.fill();
-  }
-
-  // Anteojos de sol (los de Rocky transformado)
-  if (p.anteojos || ap.anteojos) {
-    ctx.fillStyle = '#07070a';
-    redondeado(ctx, rc * 0.05, -rc * 0.62, rc * 0.75, rc * 0.42, 2);
-    ctx.fill();
-    ctx.fillRect(-rc * 0.6, -rc * 0.55, rc * 0.7, 1.4);
-    ctx.fillStyle = 'rgba(140,200,255,0.6)';
-    ctx.fillRect(rc * 0.2, -rc * 0.55, rc * 0.2, 1.2);
-  }
-  if (ap.detalleCabeza) ap.detalleCabeza(ctx, rc, p);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(borrador, 0, 0, W, H, x - Math.round(W / 2) / R, y - Math.round(alto * R) / R, W / R, H / R);
   ctx.restore();
 }
