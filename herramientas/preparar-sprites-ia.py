@@ -53,6 +53,9 @@ PERSONAJES = {
             ('victoria.png', 'victoria_1', 550),
             ('bloqueo.png', 'bloqueo_1', 550),
             ('barrida.png', 'patadaAgachada_1', 550),
+            ('acariciando.png', 'acariciando_1', 550),
+            ('fernet_tira_delantero.png', 'especial2_tira1', 550),
+            ('fernet_tira_trasero.png', 'especial2_tira2', 550),
             ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
             ('fatality_mega_estornudo.png', 'fatality_achu', 550),
         ],
@@ -66,15 +69,16 @@ PERSONAJES = {
         'poses': [(n + '.png', n + '_1', round(508 / AJUSTE_ROCKY.get(n, 1.0))) for n in [
             'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
             'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
-            'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos']] + [
+            'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos',
+            'batazo_cargando', 'batazo_terminado']] + [
             # Rocky común (chiquito, en 4 patas) y los perros de la estampida
             ('rocky_chico_feliz1.png', 'chico_feliz_1', ('altoFijo', 80)),
             ('rocky_chico_feliz2.png', 'chico_feliz_2', ('altoFijo', 80)),
             ('rocky_chico_caminar.png', 'chico_caminar_1', ('altoFijo', 80)),
             ('rocky_chico_comiendo.png', 'chico_comiendo_1', ('altoFijo', 71)),
-            ('perro_nala.png', 'jauria_nala', ('altoFijo', 62)),
-            ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 56)),
-            ('perro_china.png', 'jauria_china', ('altoFijo', 58)),
+            ('perro_nala.png', 'jauria_nala', ('altoFijo', 150)),   # el doble de alta que Rocky común
+            ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 66)),
+            ('perro_china.png', 'jauria_china', ('altoFijo', 88)),
             ('perro_heroi.png', 'jauria_heroi', ('altoFijo', 84)),   # Heroi es grandote
         ],
         'boca': [],

@@ -105,8 +105,9 @@ const MetralletaLopez = {
       patadaAire:     { archivos: ['patada_1'] },
       patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida (combinar-sprites.py)
       especial1:      { archivos: ['especial1_1', 'especial1_1', 'especial1_2', 'especial1_2'] },  // toma aire / ¡ACHÍS!
-      // carga, tira, carga, tira, carga, tira: cada botella sale justo en el dibujo de "tira"
-      especial2:      { archivos: ['especial2_1', 'especial2_2', 'especial2_1', 'especial2_2', 'especial2_1', 'especial2_2', 'guardia_1', 'guardia_1'] },
+      // agarra, tira con un brazo (la otra botella ya en la otra mano), tira con el otro, y otra vez:
+      // cada botella sale justo cuando cambia el dibujo (frames 4, 12 y 20)
+      especial2:      { archivos: ['especial2_1', 'especial2_tira1', 'especial2_tira1', 'especial2_tira2', 'especial2_tira2', 'especial2_tira1', 'especial2_tira1', 'guardia_1'] },
       golpeado:       { cuadros: 1 },
       mareado:        { archivos: ['golpeado_1'] },
       volando:        { cuadros: 2, fps: 6 },                       // el golpeado girado (combinar-sprites.py)
@@ -118,7 +119,8 @@ const MetralletaLopez = {
       victoria:       { cuadros: 1 },
     },
     // Imágenes sueltas para la fatality (con la camiseta de Boca)
-    extras: ['fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu'],
+    extras: ['fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu',
+             'acariciando_1'],   // acariciando a Rocky en su victoria
   },
 
   // ---------- 3) Golpes normales ----------
