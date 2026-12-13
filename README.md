@@ -28,6 +28,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - Con abajo + golpe/patada hacés los golpes agachados. En el aire, golpe y patada hacen golpes aéreos.
 - Los especiales tienen una **recarga** (las barritas debajo de la vida).
 - **Reventada** (el remate final, lo que en otros juegos sería la "fatality"): en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
+- **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 5 segundos. Hace efecto una vez cada 12 segundos.
 - `F1` muestra las cajas de golpe (modo debug): verde = donde te pueden pegar, rojo = lo que pega.
 
 ---

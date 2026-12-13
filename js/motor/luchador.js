@@ -41,7 +41,8 @@ class Luchador {
 
     // Stats convertidos a números del juego (ver config.js)
     this.vidaMax = statAVida(pj.stats.vida);
-    this.fuerza = statAFuerza(pj.stats.fuerza);
+    this.fuerzaBase = statAFuerza(pj.stats.fuerza);
+    this.fuerza = this.fuerzaBase;
     this.velocidad = statAVelocidad(pj.stats.velocidad);
 
     // Apariencia: si los dos eligen el mismo personaje, el J2 usa otros colores
@@ -59,6 +60,9 @@ class Luchador {
     this.mira = mira;
     this.vida = this.vidaMax;
     this.vidaMostrada = this.vidaMax;  // la barra roja que baja despacito
+    this.fuerza = this.fuerzaBase;     // sin boost al empezar el round
+    this.boostFuerza = 0;              // frames que le quedan de "boost de fuerza" (ej: la birra de Metralleta)
+    this.esperaBirra = 0;              // frames hasta que la birra vuelva a hacer efecto
     this.enfriamientos = [0, 0];       // frames que faltan para poder usar cada especial
     this.estado = 'quieto';
     this.frameEstado = 0;
@@ -94,9 +98,29 @@ class Luchador {
   // ------------------------------------------------------------
   //  Cada frame
   // ------------------------------------------------------------
+  // Le da un poco de vida y un boost de fuerza por un rato.
+  //   vida   = cuánta vida recupera (en puntos)
+  //   extra  = cuánto multiplica la fuerza (1.25 = pega un 25% más)
+  //   frames = cuánto dura (el juego corre a 60 frames por segundo)
+  darBoost(vida, extra, frames) {
+    this.vida = Math.min(this.vidaMax, this.vida + vida);
+    this.fuerza = this.fuerzaBase * extra;
+    this.boostFuerza = frames;
+  }
+
   actualizar(mundo) {
     const rival = mundo.rivalDe(this);
     for (let i = 0; i < 2; i++) if (this.enfriamientos[i] > 0) this.enfriamientos[i]--;
+    if (this.esperaBirra > 0) this.esperaBirra--;
+    // Boost de fuerza: mientras dura pega más fuerte y le salen chispitas naranjas
+    if (this.boostFuerza > 0) {
+      this.boostFuerza--;
+      if (this.boostFuerza % 3 === 0) {
+        Efectos.particula({ x: this.x + azar(-16, 16), y: this.y - azar(10, 80), vx: 0, vy: -azar(0.6, 1.4),
+                            vida: 26, color: azar(0, 1) < 0.5 ? '#ff8a1e' : '#ffd23a', tam: 4 });
+      }
+      if (this.boostFuerza === 0) this.fuerza = this.fuerzaBase;   // se terminó: vuelve a la normalidad
+    }
 
     if (mundo.controlesActivos && !this.sinControl) this.leerControles(rival, mundo);
     this.actualizarEstado(rival, mundo);
