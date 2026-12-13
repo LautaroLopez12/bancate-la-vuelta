@@ -41,17 +41,19 @@ const COMPLEXION_BASE = {
 };
 
 // Poses base que comparten todos los humanos. Cada personaje puede pisar las que quiera.
+// "sprite" = qué dibujo a mano usar cuando una cinemática fuerza esta pose (ver sprites.js).
+// "pajaritos" = le dan vueltas pajaritos en la cabeza (ver luchador.js).
 const POSES_HUMANO = {
-  guardia:      { lean: 6, cab: -4, bA1: 25, bA2: 125, bF1: 40, bF2: 110, pA1: -18, pA2: -4, pF1: 18, pF2: -14 },
-  salto:        { lean: 4, cab: 0, bA1: 30, bA2: 110, bF1: 50, bF2: 100, pA1: -10, pA2: -70, pF1: 55, pF2: -85, aire: true },
-  agachado:     { lean: 20, cab: -10, bA1: 40, bA2: 120, bF1: 55, bF2: 105, pA1: 50, pA2: -125, pF1: 85, pF2: -120 },
-  bloqueo:      { lean: -4, cab: 6, bA1: 60, bA2: 115, bF1: 70, bF2: 105, pA1: -22, pA2: -4, pF1: 14, pF2: -10, manoA: 'puno', cara: 'aguante' },
-  bloqueoBajo:  { lean: 12, cab: 0, bA1: 70, bA2: 105, bF1: 80, bF2: 95, pA1: 50, pA2: -125, pF1: 85, pF2: -120, cara: 'aguante' },
-  golpeado:     { lean: -22, cab: -18, bA1: -40, bA2: 50, bF1: 20, bF2: 70, pA1: -25, pA2: -2, pF1: 22, pF2: -10, cara: 'dolor' },
-  mareado:      { lean: 0, cab: 10, bA1: 8, bA2: 15, bF1: 12, bF2: 15, pA1: -10, pA2: 0, pF1: 10, pF2: 0, cara: 'mareado' },
-  volando:      { lean: -10, cab: -20, bA1: -120, bA2: 40, bF1: 150, bF2: 30, pA1: -30, pA2: -40, pF1: 40, pF2: -60, aire: true, rot: -50, cara: 'dolor' },
-  tumbado:      { lean: 0, cab: 0, bA1: -160, bA2: 10, bF1: 170, bF2: 10, pA1: -5, pA2: 0, pF1: 8, pF2: 0, tumbado: true, cara: 'mareado' },
-  victoria:     { lean: -2, cab: -6, bA1: 160, bA2: 10, bF1: 175, bF2: 5, pA1: -14, pA2: 0, pF1: 14, pF2: 0, cara: 'contento' },
+  guardia:      { sprite: 'guardia', lean: 6, cab: -4, bA1: 25, bA2: 125, bF1: 40, bF2: 110, pA1: -18, pA2: -4, pF1: 18, pF2: -14 },
+  salto:        { sprite: 'salto', lean: 4, cab: 0, bA1: 30, bA2: 110, bF1: 50, bF2: 100, pA1: -10, pA2: -70, pF1: 55, pF2: -85, aire: true },
+  agachado:     { sprite: 'agachado', lean: 20, cab: -10, bA1: 40, bA2: 120, bF1: 55, bF2: 105, pA1: 50, pA2: -125, pF1: 85, pF2: -120 },
+  bloqueo:      { sprite: 'bloqueo', lean: -4, cab: 6, bA1: 60, bA2: 115, bF1: 70, bF2: 105, pA1: -22, pA2: -4, pF1: 14, pF2: -10, manoA: 'puno', cara: 'aguante' },
+  bloqueoBajo:  { sprite: 'bloqueoBajo', lean: 12, cab: 0, bA1: 70, bA2: 105, bF1: 80, bF2: 95, pA1: 50, pA2: -125, pF1: 85, pF2: -120, cara: 'aguante' },
+  golpeado:     { sprite: 'golpeado', lean: -22, cab: -18, bA1: -40, bA2: 50, bF1: 20, bF2: 70, pA1: -25, pA2: -2, pF1: 22, pF2: -10, cara: 'dolor' },
+  mareado:      { sprite: 'mareado', lean: 0, cab: -16, bA1: 8, bA2: 15, bF1: 12, bF2: 15, pA1: -10, pA2: 0, pF1: 10, pF2: 0, cara: 'mareado', pajaritos: true },
+  volando:      { sprite: 'volando', lean: -10, cab: -20, bA1: -120, bA2: 40, bF1: 150, bF2: 30, pA1: -30, pA2: -40, pF1: 40, pF2: -60, aire: true, rot: -50, cara: 'dolor' },
+  tumbado:      { sprite: 'tumbado', lean: 0, cab: 0, bA1: -160, bA2: 10, bF1: 170, bF2: 10, pA1: -5, pA2: 0, pF1: 8, pF2: 0, tumbado: true, cara: 'mareado' },
+  victoria:     { sprite: 'victoria', lean: -2, cab: -6, bA1: 160, bA2: 10, bF1: 175, bF2: 5, pA1: -14, pA2: 0, pF1: 14, pF2: 0, cara: 'contento' },
 };
 
 // Elige la pose según lo que esté haciendo el luchador (su "estado")
@@ -77,7 +79,8 @@ function poseHumanaBase(l) {
     case 'aturdido':
     case 'mareado': {
       const s = Math.sin(f * 0.1);
-      return Object.assign({}, P.mareado, { lean: s * 10, cab: 10 - s * 8 });
+      // se bambolea mirando al cielo (y le dan vueltas los pajaritos, ver luchador.js)
+      return Object.assign({}, P.mareado, { lean: s * 12, cab: -16 - Math.cos(f * 0.1) * 8 });
     }
     case 'volando': return P.volando;
     case 'agarrado': return f < 8 ? P.golpeado : Object.assign({}, P.golpeado, { lean: -14, cab: -8 });

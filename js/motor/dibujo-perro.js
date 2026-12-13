@@ -20,7 +20,7 @@ const POSES_PERRO = {
   salto:    { cuerpoY: 0, incl: 12, cab: -5, boca: 0.3, d1: 60, d2: 50, t1: -60, t2: -50, cola: 70, aire: true },
   bloqueo:  { cuerpoY: 6, incl: -8, cab: 20, boca: 0, d1: 30, d2: 20, t1: -20, t2: -10, cola: 10 },
   golpeado: { cuerpoY: 0, incl: 10, cab: -25, boca: 0.5, d1: -10, d2: -20, t1: -20, t2: 0, cola: 0 },
-  mareado:  { cuerpoY: 4, incl: 0, cab: 15, boca: 0.4, d1: 10, d2: -4, t1: -8, t2: 6, cola: 0, lengua: true },
+  mareado:  { cuerpoY: 4, incl: 0, cab: 15, boca: 0.4, d1: 10, d2: -4, t1: -8, t2: 6, cola: 0, lengua: true, pajaritos: true },
   volando:  { cuerpoY: 0, incl: 30, cab: -20, boca: 0.6, d1: 40, d2: -30, t1: -40, t2: 20, cola: 90, aire: true },
   tumbado:  { cuerpoY: 30, incl: 0, cab: 10, boca: 0.3, d1: 80, d2: 80, t1: -80, t2: -80, cola: 0, tumbado: true },
 };

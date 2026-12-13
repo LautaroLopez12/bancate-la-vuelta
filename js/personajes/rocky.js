@@ -250,6 +250,7 @@ const Rocky = {
           // Gancho de abajo: el rival sale para arriba
           d.lanzo = f;
           d.metra.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { bF1: 165, bF2: 10, lean: -4, cab: -15, cara: 'grito' });
+          d.metra.spriteForzado = 'golpe3_1';     // si Metralleta tiene dibujo, usa su gancho
           Efectos.sacudir(6, 14);
           Sonido.reproducir('golpeFuerte');
           Efectos.chispas(p.x, p.y - 60, '#fff2a8', 20);

@@ -95,14 +95,17 @@ const Sprites = {
   },
 
   // Dibuja una imagen ya cargada con los pies en (l.x, l.y). false si no está.
-  dibujarImagen(ctx, l, archivo) {
+  // giro = grados para rotarla, alrededor de un punto "alturaGiro" unidades arriba de los pies.
+  dibujarImagen(ctx, l, archivo, giro = 0, alturaGiro = 0) {
     const sp = l.pj.sprites;
     const img = this.imagenes.get(`${sp.carpeta}${archivo}.png`);
     if (!img || !img.complete || !img.naturalWidth) return false;
     const escala = 1 / (sp.pixelesPorUnidad || 1);
     ctx.save();
     ctx.imageSmoothingEnabled = false;               // pixel art: sin suavizar
-    ctx.translate(l.x, l.y);
+    ctx.translate(l.x, l.y - alturaGiro);
+    if (giro) ctx.rotate(giro * GRADOS * l.mira);
+    ctx.translate(0, alturaGiro);
     ctx.scale(l.mira * escala, escala);
     ctx.drawImage(img, -sp.ancla.x, -sp.ancla.y);
     ctx.restore();
@@ -126,8 +129,12 @@ const Sprites = {
       case 'levantarse': return { nombre: 'levantarse', progreso: progreso(14) };
       case 'ataque': {
         // preparación -> primer cuadro(s), "pega" -> cuadro del medio, vuelta -> últimos
+        // La preparación (startup) ocupa siempre el primer cuarto de los cuadros,
+        // así el cuadro que "pega" aparece justo cuando el golpe empieza a pegar.
         const at = l.ataque;
-        return { nombre: at.nombre, progreso: progreso(at.startup + at.active + at.recovery) };
+        const p = f < at.startup ? (f / at.startup) * 0.25
+                                 : 0.25 + 0.75 * (f - at.startup) / Math.max(1, at.active + at.recovery);
+        return { nombre: at.nombre, progreso: limitar(p, 0, 0.999) };
       }
       case 'especial': {
         const def = l.especial.def;
@@ -146,7 +153,17 @@ const Sprites = {
     const sp = l.pj.sprites;
     if (!sp) return false;
     if (l.spriteForzado) return this.dibujarImagen(ctx, l, l.spriteForzado);   // cinemáticas
-    if (l.poseForzada) return false;                 // cinemática sin dibujo: sigue el muñeco
+    if (l.poseForzada) {
+      // Cinemática: si la pose dice qué dibujo usar (sprite: 'volando', etc.), lo usamos
+      const nombre = l.poseForzada.sprite;
+      const anim = nombre && sp.animaciones[nombre];
+      if (!anim) return false;                       // si no, sigue el muñeco
+      const archivos = this.archivosDe(nombre, anim);
+      const archivo = archivos[Math.floor(l.frameEstado / 10) % archivos.length];
+      if (nombre === 'volando' && l.poseForzada.rot) return this.dibujarImagen(ctx, l, archivo, l.poseForzada.rot + 50, 40);
+      if (nombre === 'mareado') return this.dibujarImagen(ctx, l, archivo, Math.sin(l.frameEstado * 0.1) * 6);
+      return this.dibujarImagen(ctx, l, archivo);
+    }
     const que = this.queMostrar(l);
     if (!que) return false;
     const anim = sp.animaciones[que.nombre];
@@ -159,6 +176,8 @@ const Sprites = {
     if (que.tiempo !== undefined && repite) cuadro = Math.floor(que.tiempo * fps / 60) % archivos.length;
     else cuadro = Math.min(archivos.length - 1, Math.floor((que.progreso || 0) * archivos.length));
     if (que.alReves) cuadro = archivos.length - 1 - cuadro;
-    return this.dibujarImagen(ctx, l, archivos[cuadro]);
+    // mareado: se bambolea de un lado al otro (gira un poquito desde los pies)
+    const giro = que.nombre === 'mareado' ? Math.sin(l.frameEstado * 0.1) * 6 : 0;
+    return this.dibujarImagen(ctx, l, archivos[cuadro], giro);
   },
 };

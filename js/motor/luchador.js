@@ -437,4 +437,60 @@ function dibujarLuchador(ctx, l) {
   // 3) Cosas extra del personaje (plato de comida, etc.)
   if (pj.dibujarExtra) pj.dibujarExtra(ctx, l, pose);
   ctx.globalAlpha = 1;
+
+  // 4) Mareado: pajaritos pitogüé dando vueltas sobre la cabeza
+  if (pose.pajaritos) dibujarPajaritos(ctx, l);
+}
+
+// ------------------------------------------------------------
+//  Pajaritos del mareo: tres pitogüés (benteveos) que dan vueltas
+// ------------------------------------------------------------
+function dibujarPajaritos(ctx, l) {
+  const pj = l.pj;
+  const esPerro = pj.tipo === 'perro';
+  // centro de la cabeza (el perro tiene la cabeza adelante, no arriba del centro)
+  const cx = l.x + (esPerro ? l.mira * pj.cuerpo.ancho * 0.38 : l.mira * 3);
+  const cy = l.y - pj.cuerpo.alto * (esPerro ? 1.05 : 1) - 6;
+  const t = (l.frameEstado || 0) * 0.07;
+  // primero los de atrás (más chiquitos), después los de adelante
+  const pajaros = [0, 1, 2].map((i) => {
+    const ang = t + i * (Math.PI * 2 / 3);
+    return { x: cx + Math.cos(ang) * 18, y: cy + Math.sin(ang) * 5, adelante: Math.sin(ang), dir: -Math.sin(ang) >= 0 ? 1 : -1 };
+  }).sort((a, b) => a.adelante - b.adelante);
+  for (const p of pajaros) dibujarPitogue(ctx, p.x, p.y, p.dir, 1.4 + p.adelante * 0.25, (l.frameEstado || 0) + p.x);
+}
+
+// Un pitogüé: panza amarilla, lomo marrón, cabeza negra con la ceja blanca.
+// dir = 1 vuela a la derecha, -1 a la izquierda. aleteo cambia con el tiempo.
+function dibujarPitogue(ctx, x, y, dir, tam, tiempo) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(dir * tam, tam);
+  const ala = Math.sin(tiempo * 0.6) > 0;          // ala arriba / abajo
+  const tinta = '#1a120c';
+  // cola
+  ctx.fillStyle = '#7a4a22';
+  ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(-7, -1.5); ctx.lineTo(-7, 1.5); ctx.closePath(); ctx.fill();
+  // cuerpo: lomo marrón arriba, panza amarilla abajo
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.6, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#ffd21f';
+  ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.6, 0, 0, Math.PI); ctx.fill();
+  // cabeza: negra, con la ceja blanca y la garganta blanca
+  ctx.fillStyle = tinta;
+  ctx.beginPath(); ctx.arc(3.6, -1.8, 2.1, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(2.2, -2.4, 3.2, 0.7);                 // ceja blanca
+  ctx.fillRect(3.4, -0.6, 1.6, 0.8);                 // garganta blanca
+  // pico
+  ctx.fillStyle = tinta;
+  ctx.beginPath(); ctx.moveTo(5.4, -2); ctx.lineTo(7.4, -1.6); ctx.lineTo(5.4, -1.1); ctx.closePath(); ctx.fill();
+  // ala (marrón rojiza) que aletea
+  ctx.fillStyle = '#a0642c';
+  ctx.beginPath();
+  ctx.moveTo(-1.5, -0.5);
+  ctx.lineTo(1.5, -0.5);
+  ctx.lineTo(-0.5, ala ? -4.5 : 2.5);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
 }
