@@ -190,7 +190,8 @@ const Rocky = {
     duracion: 220,
     alEmpezar(l, mundo) {
       const d = l.datosAnimacion;
-      d.metra = new Actor('metralleta', l.mira === 1 ? -30 : CONFIG.ANCHO + 30, l.mira);
+      // entra por el lado al que mira Rocky, así llega de frente a su cabeza
+      d.metra = new Actor('metralleta', l.mira === 1 ? CONFIG.ANCHO + 30 : -30, -l.mira);
       d.metra.estado = 'caminar';
       mundo.entidades.push(d.metra);
     },
@@ -203,20 +204,31 @@ const Rocky = {
         l.apariencia.musculoso = t < 0.5;
         if (f === 30) l.apariencia.anteojos = false;
       }
-      // Llega Metralleta a felicitarlo
+      // Llega Metralleta, va directo a Rocky, le acaricia la cabeza y se ríe
       if (d.metra) {
-        const objetivo = l.x - l.mira * 22;
-        if (Math.abs(d.metra.x - objetivo) > 2) {
-          d.metra.x += Math.sign(objetivo - d.metra.x) * 2;
-          d.metra.mira = Math.sign(l.x - d.metra.x) || 1;
+        // la cabeza de Rocky (chiquito) está adelante: Metralleta se para enfrente, mirándolo
+        const cabezaX = l.x + l.mira * 14;
+        const objetivo = cabezaX + l.mira * 30;
+        if (!d.llego && Math.abs(d.metra.x - objetivo) > 2) {
+          d.metra.x += Math.sign(objetivo - d.metra.x) * Math.min(3.2, Math.abs(objetivo - d.metra.x));
+          d.metra.mira = Math.sign(cabezaX - d.metra.x) || 1;
           d.metra.frameEstado++;
         } else {
-          d.metra.estado = 'quieto';
+          if (!d.llego) {
+            d.llego = f;
+            d.metra.estado = 'quieto';
+            d.metra.mira = -l.mira;
+            Efectos.globo(d.metra.x, d.metra.y - 70, '¡Jajaja! ¡Buen chico, Rocky!', 110);
+          }
+          // agachado, con la mano en la cabeza de Rocky: sube y baja (lo acaricia)
+          const t = f - d.llego;
           d.metra.poseForzada = Object.assign({}, POSES_HUMANO.agachado, {
-            lean: 30, cab: 10, bF1: 70 + Math.sin(f * 0.25) * 12, bF2: 20, manoF: 'abierta', cara: 'contento',
+            lean: 30, cab: 10, bF1: 70 + Math.sin(t * 0.3) * 12, bF2: 20, manoF: 'abierta', cara: 'contento',
           });
-          if (!d.llego) { d.llego = true; Efectos.globo(d.metra.x, d.metra.y - 90, '¡Buen chico, Rocky!', 100); }
-          if (f % 18 === 0) Efectos.corazones(l.x, l.y - 40, 2);
+          d.metra.spriteForzado = 'golpeAgachado_1';      // el brazo estirado justo a la altura de la cabeza
+          d.metra.y = CONFIG.SUELO + (Math.sin(t * 0.3) > 0 ? 1 : 0);
+          if (t % 24 === 12) Efectos.texto(d.metra.x - d.metra.mira * 4, d.metra.y - 72, 'jaja', { tam: 14, color: '#ffe066', vida: 30 });
+          if (t % 18 === 0) Efectos.corazones(l.x, l.y - 40, 2);
         }
       }
     },
