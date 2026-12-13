@@ -64,7 +64,7 @@ const Rocky = {
   // ---------- 1) Datos ----------
   id: 'rocky',
   nombre: 'Rocky',
-  apodo: 'El tanque',
+  apodo: 'Angelito de cuatro patas',
   descripcion: 'Pitbull de pura cepa. Cara de serio, corazón enorme. Te pega un tacle y no la contás.',
   tipo: 'perro',
   stats: { vida: 5, fuerza: 4, velocidad: 4 },
