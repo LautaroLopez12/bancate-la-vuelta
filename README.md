@@ -37,7 +37,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 
 | | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Reventada |
 |---|---|---|---|---|---|---|
-| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡ACHÚ! (rayo que desintegra) |
+| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡¡CHAQUE!! ¡ACHÁ! (rayo que desintegra) |
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
 
@@ -123,6 +123,5 @@ Ya están previstos: `y-este` (entrada de Metralleta), `dale-boca` (fatality), `
 
 - Audios propios (los lugares ya están preparados).
 - Emotes de Alca: inventados ("Sombra" y "Sin aire").
-- "Jamejameja" en la fatality de Metralleta: por ahora es texto azul y amarillo + papelitos.
 - Banda tocando en el fondo del escenario.
 - Modo contra la computadora.

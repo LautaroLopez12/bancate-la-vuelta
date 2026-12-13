@@ -38,9 +38,9 @@ const PERROS_ESTAMPIDA = [
     },
   },
   {
-    nombre: 'Nala',   // tipo galgo, blanca con manchas marrones (el doble de alta que Rocky común)
+    nombre: 'Nala',   // tipo galgo, blanca con manchas marrones (apenas más alta que la China, pero más flaca)
     apariencia: {
-      sprite: 'jauria_nala', altoDibujo: 87,   // su dibujo (sprites de Rocky)
+      sprite: 'jauria_nala', altoDibujo: 60,   // su dibujo (sprites de Rocky)
       color: '#f3efe6', largo: 62, grosor: 22, alto: 38, escala: 0.62, orejas: 'caidas', hocico: 1.45,
       colaColor: '#f3efe6', anchoPata: 5, velocidad: 6.5, nariz: '#5a3a2a',
       manchas(ctx, L, G) {
@@ -117,6 +117,15 @@ const Rocky = {
       emote2:         { archivos: ['jueguitos_1'] },
     },
     // Imágenes sueltas para entrada, victoria y fatality (las elige el código de abajo)
+    // Jueguitos: toca con la rodilla (dibujo con la pelota en la rodilla), baja el pie
+    // (guardia) y la pelota sube y baja dibujada por código. 3 toques de 30 frames.
+    elegir(l) {
+      if (l.estado === 'emote' && l.emoteIndice === 1 && Sprites.tiene(Rocky, 'jueguitos_1')) {
+        const t = l.frameEstado;
+        return t < 90 && t % 30 < 8 ? 'jueguitos_1' : 'guardia_1';
+      }
+      return null;
+    },
     extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
              'jauria_nala', 'jauria_shulei', 'jauria_china'],
@@ -191,7 +200,7 @@ const Rocky = {
   emotes: [
     { nombre: 'Perreo', duracion: 110, alEmpezar(l) { Efectos.texto(l.x, l.y - 100, '♪ ♫', { tam: 22, vida: 90 }); } },
     {
-      nombre: 'Jueguitos', duracion: 150,
+      nombre: 'Jueguitos', duracion: 110,   // 3 toques y listo (si dura mucho, le pegan)
       alEmpezar(l) { Efectos.texto(l.x, l.y - 110, '¡Ole!', { tam: 18, vida: 40 }); },
     },
   ],
@@ -395,6 +404,19 @@ const Rocky = {
       elipse(ctx, x, CONFIG.SUELO - 2, 10, 3, 0, '#c0392b');
       elipse(ctx, x, CONFIG.SUELO - 4, 8, 2, 0, '#8a5a2b');
     }
+    if (l.estado === 'emote' && l.emoteIndice === 1 && Sprites.tiene(Rocky, 'jueguitos_1')) {
+      // la pelota: sube desde la rodilla y vuelve a caer justo para el próximo toque
+      const t = l.frameEstado, enCiclo = t % 30;
+      let px = 22, py = -52;                                   // posición de la rodilla (como en el dibujo)
+      if (t >= 90) {                                           // después del 3er toque cae al piso y rueda
+        const k = t - 90;
+        px = 22 + k * 1.6;
+        py = Math.min(-6, -52 - 30 * Math.sin(Math.PI * Math.min(1, k / 16)) + k * k * 0.12);
+      } else if (enCiclo >= 8) {
+        py = -52 - 42 * Math.sin(Math.PI * (enCiclo - 8) / 22);   // sube y baja
+      } else return;                                           // en el toque, la pelota ya viene en el dibujo
+      dibujarPelota(ctx, l.x + l.mira * px, l.y + py, t);
+    }
     if (l.estado === 'emote' && l.emoteIndice === 1 && !Sprites.tiene(Rocky, 'jueguitos_1')) {
       const f = l.frameEstado;
       const altura = Math.abs(Math.sin(f * 0.12)) * 26;
@@ -525,5 +547,23 @@ function dibujarHuesoPintado(ctx) {
   ctx.save();                                   // brillo en la mitad de arriba
   ctx.beginPath(); ctx.rect(-20, -12, 80, 11.5); ctx.clip();
   ctx.fillStyle = claro; forma(5, -0.6);
+  ctx.restore();
+}
+
+// Pelota de fútbol (blanca con parches negros y contorno), girando de a poquito
+function dibujarPelota(ctx, x, y, t) {
+  const r = 6.5;
+  circulo(ctx, x, y, r + 1, '#1a1a1a');
+  circulo(ctx, x, y, r, '#f4f4f4');
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+  const giro = t * 0.25;
+  circulo(ctx, x, y, 2.2, '#1a1a1a');
+  for (let i = 0; i < 5; i++) {
+    const a = giro + i * Math.PI * 2 / 5;
+    circulo(ctx, x + Math.cos(a) * 6.2, y + Math.sin(a) * 6.2, 1.9, '#1a1a1a');
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';                     // sombrita abajo
+  ctx.beginPath(); ctx.arc(x + 2, y + 3, r, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }

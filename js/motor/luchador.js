@@ -141,6 +141,13 @@ class Luchador {
     if (this.estado === 'salto') {
       if (Entrada.apreto(j, 'golpe')) this.iniciarAtaque('golpeAire');
       else if (Entrada.apreto(j, 'patada')) this.iniciarAtaque('patadaAire');
+      // algunos especiales también se pueden hacer en el aire (ej: la palomita de Alca)
+      else if (!this.sinEspeciales) {
+        for (const i of [0, 1]) {
+          const def = this.pj.especiales[i];
+          if (def && def.enElAire && Entrada.apreto(j, 'especial' + (i + 1))) { this.iniciarEspecial(i, mundo); break; }
+        }
+      }
       return;
     }
 

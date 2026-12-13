@@ -73,15 +73,19 @@ const TIPOS_ESPECIAL = {
 
   // ---------------------------------------------------------- EMBESTIDA
   embestida: {
-    iniciar(l) { l.especial.datos.pego = false; },
+    iniciar(l) {
+      l.especial.datos.pego = false;
+      l.especial.datos.desdeAire = l.enAire;     // si arrancó en el aire, casi no se prepara
+    },
     actualizar(l, def, f) {
       const d = l.especial.datos;
       l.golpeEspecial = null;
-      const finCarrera = def.preparacion + def.carrera;
+      const preparacion = d.desdeAire ? Math.min(4, def.preparacion) : def.preparacion;
+      const finCarrera = preparacion + def.carrera;
 
-      if (f < def.preparacion) {
-        l.vx = -l.mira * 0.4;                     // toma impulso para atrás
-      } else if (f === def.preparacion) {
+      if (f < preparacion) {
+        l.vx = d.desdeAire ? l.vx * 0.8 : -l.mira * 0.4;   // toma impulso para atrás (en el aire: frena)
+      } else if (f === preparacion) {
         Sonido.reproducir(def.sonido || 'tacle');
         l.vx = l.mira * def.velocidad;
         if (def.salto) { l.vy = -def.salto; l.enAire = true; }
