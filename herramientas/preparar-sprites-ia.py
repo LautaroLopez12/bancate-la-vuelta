@@ -79,7 +79,6 @@ PERSONAJES = {
             ('perro_nala.png', 'jauria_nala', ('altoFijo', 150)),   # el doble de alta que Rocky común
             ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 66)),
             ('perro_china.png', 'jauria_china', ('altoFijo', 88)),
-            ('perro_heroi.png', 'jauria_heroi', ('altoFijo', 84)),   # Heroi es grandote
         ],
         'boca': [],
     },

@@ -15,7 +15,7 @@
 
 // ---------- Los perros de la estampida ----------
 const PERROS_ESTAMPIDA = [
-  // salen en este orden: Shulei, la China, Nala y al final Heroi
+  // salen en este orden: Shulei, la China y Nala
   {
     nombre: 'Shulei',  // peludito casi negro, cara de sabio (más chico y flaco que Rocky común)
     apariencia: {
@@ -49,14 +49,6 @@ const PERROS_ESTAMPIDA = [
         elipse(ctx, -L * 0.38, 0, L * 0.08, G * 0.25, 0, '#a8652f');
       },
       detalleCabeza(ctx, rc) { elipse(ctx, -rc * 0.1, -rc * 0.1, rc * 0.5, rc * 0.6, 0, '#a8652f'); },
-    },
-  },
-  {
-    nombre: 'Heroi',  // grandote tipo caballo, crema
-    apariencia: {
-      sprite: 'jauria_heroi', altoDibujo: 54,   // su dibujo (sprites de Rocky)
-      color: '#e3c99a', pecho: '#f6ecd8', largo: 84, grosor: 34, alto: 46, escala: 0.74, orejas: 'caidas',
-      hocico: 1.3, velocidad: 5.0, nariz: '#5a4030',
     },
   },
 ];
@@ -127,7 +119,7 @@ const Rocky = {
     // Imágenes sueltas para entrada, victoria y fatality (las elige el código de abajo)
     extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
-             'jauria_nala', 'jauria_shulei', 'jauria_china', 'jauria_heroi'],
+             'jauria_nala', 'jauria_shulei', 'jauria_china'],
   },
 
   // ---------- 3) Golpes: rasguños y mordiscos ----------
@@ -186,7 +178,7 @@ const Rocky = {
     },
     {
       nombre: 'Estampida',
-      descripcion: 'Llama a Nala, Shulei, la China y Heroi, que entran corriendo por detrás del rival.',
+      descripcion: 'Llama a Shulei, la China y Nala, que entran corriendo por detrás del rival.',
       tipo: 'estampida',
       duracion: 46,
       grito: '¡GUAU!',

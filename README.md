@@ -38,7 +38,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 | | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Reventada |
 |---|---|---|---|---|---|---|
 | **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡ACHÚ! (rayo que desintegra) |
-| **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China, Nala y Heroi) | Home run de hueso |
+| **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
 
 Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria.
