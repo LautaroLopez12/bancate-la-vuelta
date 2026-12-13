@@ -100,12 +100,14 @@ const MetralletaLopez = {
       golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },
       golpe3:         { archivos: ['guardia_1', 'golpe3_1', 'golpe3_1', 'golpe3_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
+      golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
       especial1:      { archivos: ['especial1_1', 'especial1_1', 'especial1_2', 'especial1_2'] },  // toma aire / ¡ACHÍS!
       especial2:      { archivos: ['especial2_1', 'especial2_2', 'especial2_1', 'especial2_2'] },  // una botella tras otra
       golpeado:       { cuadros: 1 },
       mareado:        { archivos: ['golpeado_1'] },
+      volando:        { cuadros: 2, fps: 6 },                       // el golpeado girado (combinar-sprites.py)
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
       emote1:         { cuadros: 1 },
