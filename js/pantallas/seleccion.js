@@ -72,8 +72,10 @@ const PantallaSeleccion = {
       const r = this.retratos[i];
       ctx.save();
       ctx.beginPath(); ctx.rect(x, y0, anchoTarjeta, altoTarjeta); ctx.clip();
-      const escalaRetrato = pj.tipo === 'perro' ? 1.25 : 1.62;
-      ctx.translate(x + anchoTarjeta / 2 - (pj.tipo === 'perro' ? 12 : 0), y0 + altoTarjeta - 50);
+      // con dibujos, el tamaño depende de su altura (Rocky es más alto que Metralleta)
+      const perroMuñeco = pj.tipo === 'perro' && !pj.sprites;
+      const escalaRetrato = pj.sprites ? 1.62 * 84 / pj.cuerpo.alto : (perroMuñeco ? 1.25 : 1.62);
+      ctx.translate(x + anchoTarjeta / 2 - (perroMuñeco ? 12 : 0), y0 + altoTarjeta - 50);
       ctx.scale(escalaRetrato, escalaRetrato);
       r.x = 0; r.y = 0;
       r.estado = (elegido1 && this.listo[1]) || (elegido2 && this.listo[2]) ? 'victoria' : 'quieto';

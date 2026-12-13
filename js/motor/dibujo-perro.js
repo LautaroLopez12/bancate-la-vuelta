@@ -13,16 +13,17 @@
 //  La "apariencia" de un perro: color, pecho (mancha), largo, grosor, alto,
 //  escala, orejas ('rosa', 'caidas', 'paradas'), hocico, peludo, manchas...
 
+// "sprite" = qué dibujo a mano usar cuando una cinemática fuerza esta pose (ver sprites.js).
 const POSES_PERRO = {
-  parado:   { cuerpoY: 0, incl: 0, cab: 0, boca: 0, d1: 8, d2: -6, t1: -10, t2: 6, cola: 40 },
+  parado:   { sprite: 'guardia', cuerpoY: 0, incl: 0, cab: 0, boca: 0, d1: 8, d2: -6, t1: -10, t2: 6, cola: 40 },
   caminar:  { cuerpoY: 0, incl: 0, cab: 0, boca: 0, d1: 8, d2: -6, t1: -10, t2: 6, cola: 50 },
-  agachado: { cuerpoY: 12, incl: -4, cab: 10, boca: 0, d1: 35, d2: 25, t1: -40, t2: -30, cola: 20 },
-  salto:    { cuerpoY: 0, incl: 12, cab: -5, boca: 0.3, d1: 60, d2: 50, t1: -60, t2: -50, cola: 70, aire: true },
-  bloqueo:  { cuerpoY: 6, incl: -8, cab: 20, boca: 0, d1: 30, d2: 20, t1: -20, t2: -10, cola: 10 },
-  golpeado: { cuerpoY: 0, incl: 10, cab: -25, boca: 0.5, d1: -10, d2: -20, t1: -20, t2: 0, cola: 0 },
-  mareado:  { cuerpoY: 4, incl: 0, cab: 15, boca: 0.4, d1: 10, d2: -4, t1: -8, t2: 6, cola: 0, lengua: true, pajaritos: true },
-  volando:  { cuerpoY: 0, incl: 30, cab: -20, boca: 0.6, d1: 40, d2: -30, t1: -40, t2: 20, cola: 90, aire: true },
-  tumbado:  { cuerpoY: 30, incl: 0, cab: 10, boca: 0.3, d1: 80, d2: 80, t1: -80, t2: -80, cola: 0, tumbado: true },
+  agachado: { sprite: 'agachado', cuerpoY: 12, incl: -4, cab: 10, boca: 0, d1: 35, d2: 25, t1: -40, t2: -30, cola: 20 },
+  salto:    { sprite: 'salto', cuerpoY: 0, incl: 12, cab: -5, boca: 0.3, d1: 60, d2: 50, t1: -60, t2: -50, cola: 70, aire: true },
+  bloqueo:  { sprite: 'bloqueo', cuerpoY: 6, incl: -8, cab: 20, boca: 0, d1: 30, d2: 20, t1: -20, t2: -10, cola: 10 },
+  golpeado: { sprite: 'golpeado', cuerpoY: 0, incl: 10, cab: -25, boca: 0.5, d1: -10, d2: -20, t1: -20, t2: 0, cola: 0 },
+  mareado:  { sprite: 'mareado', cuerpoY: 4, incl: 0, cab: 15, boca: 0.4, d1: 10, d2: -4, t1: -8, t2: 6, cola: 0, lengua: true, pajaritos: true },
+  volando:  { sprite: 'volando', cuerpoY: 0, incl: 30, cab: -20, boca: 0.6, d1: 40, d2: -30, t1: -40, t2: 20, cola: 90, aire: true },
+  tumbado:  { sprite: 'tumbado', cuerpoY: 30, incl: 0, cab: 10, boca: 0.3, d1: 80, d2: 80, t1: -80, t2: -80, cola: 0, tumbado: true },
 };
 
 function posePerroBase(l) {

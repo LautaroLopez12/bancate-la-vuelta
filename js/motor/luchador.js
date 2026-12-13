@@ -84,6 +84,8 @@ class Luchador {
   cambiarEstado(nuevo, duracion = 0) {
     this.estado = nuevo;
     this.frameEstado = 0;
+    this.spriteForzado = null;         // las imágenes forzadas son de un estado (entrada, victoria...)
+    this.escalaSprite = 1; this.giroSprite = 0;
     this.duracionEstado = duracion;
     if (nuevo !== 'ataque') this.ataque = null;
     if (nuevo !== 'especial') { this.especial = null; this.golpeEspecial = null; }
@@ -447,7 +449,7 @@ function dibujarLuchador(ctx, l) {
 // ------------------------------------------------------------
 function dibujarPajaritos(ctx, l) {
   const pj = l.pj;
-  const esPerro = pj.tipo === 'perro';
+  const esPerro = pj.tipo === 'perro' && !pj.sprites;   // Rocky con dibujos está parado en 2 patas
   // centro de la cabeza (el perro tiene la cabeza adelante, no arriba del centro)
   const cx = l.x + (esPerro ? l.mira * pj.cuerpo.ancho * 0.38 : l.mira * 3);
   const cy = l.y - pj.cuerpo.alto * (esPerro ? 1.05 : 1) - 6;
