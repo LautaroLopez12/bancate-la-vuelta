@@ -260,3 +260,111 @@ function mezclarPoses(poseA, poseB, t) {
   }
   return resultado;
 }
+
+// ============================================================
+//  MODO PIXEL ART (estilo juegos de pelea de los 90)
+// ============================================================
+//  Si un personaje tiene  apariencia.pixelArt = true , no se dibuja directo
+//  en la pantalla. Se hace así:
+//    1) Se dibuja en un "lienzo borrador" chiquito, de baja resolución.
+//    2) Cada píxel de ese borrador se pasa al color más parecido de la
+//       PALETA del personaje (pocos colores, como las consolas viejas).
+//       Así desaparecen los bordes suaves y queda "pixelado" de verdad.
+//    3) Alrededor de la silueta se agrega un borde oscuro de 1 píxel.
+//    4) Se pega en la pantalla agrandado SIN suavizar (cada píxel = un cuadradito).
+//  Como el muñeco sigue siendo el mismo rig de ángulos, TODAS las animaciones
+//  (golpes, especiales, fatality) salen en pixel art sin dibujar cuadro por cuadro.
+
+const PIXEL_ART = {
+  tamPixel: 2,        // cuántos píxeles de 960x540 mide cada "pixelito" del sprite (2 -> 4 píxeles reales en Full HD)
+  colorBorde: [16, 9, 20],
+  borrador: null,
+  paletas: new Map(),  // paletas ya armadas (para no recalcularlas cada frame)
+};
+
+// Colores que aparecen en cualquier cara/mano y no están en la apariencia
+const COLORES_FIJOS = ['#f4ede4', '#3a2416', '#1a0f12', '#5a1620', '#ffffff', '#c8342a', '#e8e8e8', '#f2c94c',
+                       '#1f4a2a', '#e9e2c9', '#b8222c', '#d9b44a', '#121218', '#ffd200', '#d8402f'];
+
+// Arma la paleta de un personaje a partir de los colores de su apariencia:
+// cada color con sus 4 tonos (contorno, sombra, base, brillo) y su versión "de atrás".
+function paletaPixel(ap) {
+  const colores = Object.values(ap).filter((v) => typeof v === 'string' && (v[0] === '#' || v.startsWith('rgb(')));
+  const clave = colores.join('|');
+  if (PIXEL_ART.paletas.has(clave)) return PIXEL_ART.paletas.get(clave);
+  const lista = [];
+  for (const c of colores.concat(ap.coloresExtra || [], COLORES_FIJOS)) {
+    for (const base of [c, mezclarColor(c, ESTILO.colorSombra, 0.38)]) {
+      const pal = paleta(base);
+      for (const t of [pal.contorno, pal.sombra, pal.base, pal.brillo]) lista.push(aRGB(t));
+    }
+  }
+  const resultado = { lista, cache: new Map() };
+  PIXEL_ART.paletas.set(clave, resultado);
+  return resultado;
+}
+
+// El color de la paleta más parecido a (r, g, b). Guarda el resultado para no repetir la cuenta.
+function colorMasParecido(pal, r, g, b) {
+  const clave = (r << 16) | (g << 8) | b;
+  let c = pal.cache.get(clave);
+  if (c) return c;
+  let mejor = null, menor = Infinity;
+  for (const p of pal.lista) {
+    // distancia "con peso": el ojo nota más el verde que el azul
+    const d = 2 * (p[0] - r) ** 2 + 4 * (p[1] - g) ** 2 + 3 * (p[2] - b) ** 2;
+    if (d < menor) { menor = d; mejor = p; }
+  }
+  pal.cache.set(clave, mejor);
+  return mejor;
+}
+
+// Dibuja algo (la función "dibujar") en modo pixel art.
+// (x, y) = los pies del personaje; ancho y alto = el espacio que puede ocupar (en unidades del mundo).
+function dibujarPixelado(ctx, x, y, ancho, alto, ap, dibujar) {
+  const m = ctx.getTransform();
+  const pxPorUnidad = Math.hypot(m.a, m.b);                      // píxeles reales por unidad del mundo
+  const R = pxPorUnidad / (PIXEL_ART.tamPixel * CONFIG.NITIDEZ);  // pixelitos del sprite por unidad
+  const W = Math.ceil(ancho * R), H = Math.ceil(alto * R * 1.2);
+  if (!PIXEL_ART.borrador) PIXEL_ART.borrador = document.createElement('canvas');
+  const borrador = PIXEL_ART.borrador;
+  if (borrador.width < W || borrador.height < H) { borrador.width = Math.max(W, borrador.width); borrador.height = Math.max(H, borrador.height); }
+  const b = borrador.getContext('2d', { willReadFrequently: true });
+
+  // 1) dibujar en chiquito
+  b.setTransform(1, 0, 0, 1, 0, 0);
+  b.clearRect(0, 0, W, H);
+  b.setTransform(R, 0, 0, R, Math.round(W / 2) - x * R, Math.round(alto * R) - y * R);
+  dibujar(b);
+
+  // 2) cada píxel al color más parecido de la paleta (y nada de semitransparencias)
+  const img = b.getImageData(0, 0, W, H);
+  const d = img.data;
+  const pal = paletaPixel(ap);
+  const lleno = new Uint8Array(W * H);
+  for (let i = 0, p = 0; p < W * H; p++, i += 4) {
+    if (d[i + 3] < 110) { d[i + 3] = 0; continue; }
+    const c = colorMasParecido(pal, d[i], d[i + 1], d[i + 2]);
+    d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+    lleno[p] = 1;
+  }
+  // 3) borde oscuro de 1 pixelito alrededor de la silueta
+  const [br, bg, bb] = PIXEL_ART.colorBorde;
+  for (let yy = 0; yy < H; yy++) {
+    for (let xx = 0; xx < W; xx++) {
+      const p = yy * W + xx;
+      if (lleno[p]) continue;
+      if ((xx > 0 && lleno[p - 1]) || (xx < W - 1 && lleno[p + 1]) || (yy > 0 && lleno[p - W]) || (yy < H - 1 && lleno[p + W])) {
+        const i = p * 4;
+        d[i] = br; d[i + 1] = bg; d[i + 2] = bb; d[i + 3] = 255;
+      }
+    }
+  }
+  b.putImageData(img, 0, 0);
+
+  // 4) pegarlo en la pantalla, agrandado sin suavizar
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(borrador, 0, 0, W, H, x - Math.round(W / 2) / R, y - Math.round(alto * R) / R, W / R, H / R);
+  ctx.restore();
+}

@@ -151,8 +151,12 @@ const PantallaSeleccion = {
 function dibujarLuchadorEnRetrato(ctx, r) {
   let pose = r.pj.poseExtra ? r.pj.poseExtra(r) : null;
   if (!pose) pose = r.pj.tipo === 'perro' ? posePerroBase(r) : poseHumanaBase(r);
-  if (r.pj.tipo === 'perro') dibujarPerro(ctx, 0, 0, 1, pose, r.apariencia);
-  else dibujarHumano(ctx, 0, 0, 1, pose, r.apariencia);
+  const dibujarCuerpo = (c) => {
+    if (r.pj.tipo === 'perro') dibujarPerro(c, 0, 0, 1, pose, r.apariencia);
+    else dibujarHumano(c, 0, 0, 1, pose, r.apariencia);
+  };
+  if (r.apariencia.pixelArt) dibujarPixelado(ctx, 0, 0, 140, 130, r.apariencia, dibujarCuerpo);
+  else dibujarCuerpo(ctx);
 }
 
 // Escribe un texto largo en varias líneas (corta por palabras)

@@ -421,8 +421,12 @@ function dibujarLuchador(ctx, l) {
 
   // 2) Dibujar con su rig
   const ap = l.apariencia;
-  if (pj.tipo === 'perro') dibujarPerro(ctx, l.x, l.y, l.mira, pose, ap);
-  else dibujarHumano(ctx, l.x, l.y, l.mira, pose, ap);
+  const dibujarCuerpo = (c) => {
+    if (pj.tipo === 'perro') dibujarPerro(c, l.x, l.y, l.mira, pose, ap);
+    else dibujarHumano(c, l.x, l.y, l.mira, pose, ap);
+  };
+  if (ap.pixelArt) dibujarPixelado(ctx, l.x, l.y, 200, 150, ap, dibujarCuerpo);   // ver "MODO PIXEL ART" en dibujo.js
+  else dibujarCuerpo(ctx);
 
   // 3) Cosas extra del personaje (plato de comida, etc.)
   if (pj.dibujarExtra) pj.dibujarExtra(ctx, l, pose);

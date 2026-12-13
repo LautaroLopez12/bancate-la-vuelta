@@ -34,6 +34,7 @@ const MetralletaLopez = {
 
   // ---------- 2) Apariencia ----------
   apariencia: {
+    pixelArt: true,               // se dibuja en pixel art (ver "MODO PIXEL ART" en motor/dibujo.js)
     escala: 1.17,
     piel: '#c68a5e',
     pelo: '#1c1511',
@@ -42,16 +43,20 @@ const MetralletaLopez = {
     remera: '#26262c',            // remera negra
     mangas: '#26262c',
     mangaLarga: false,
-    pantalon: '#3d669c',          // jean
+    pantalon: '#5b7fae',          // jean clarito, como el de la foto
     zapatillas: '#ecebe6',        // zapatillas blancas
     suela: '#b9b9b9',
     detalleZapatillas: '#c0392b',
+    coloresExtra: ['#9a6644', '#7a4c32'],   // tonos de piel con barba (para el pixel art)
     musculos: true,               // se le marcan los pectorales
     // Robusto y deportista: hombros anchos, brazos gruesos, sin panza
     complexion: { hombros: 8.8, pecho: 8.4, cintura: 6.6, cadera: 6.8, brazo: 3.3, antebrazo: 2.8, muslo: 4.9, canilla: 3.5, musculo: 0.9 },
     // Estampa chiquita en la remera (como la de la foto). Se dibuja con el torso
     // "derecho": los hombros están en (hombro.x, hombro.y) y adelante es +x.
     dibujarPecho(ctx, hombro) {
+      // Correa del bolsito cruzado (sale del hombro de atrás y baja hasta la cadera)
+      linea(ctx, { x: hombro.x - 6, y: hombro.y + 0.5 }, { x: hombro.x + 9, y: hombro.y + 19 }, 2, '#0c0c0f');
+      linea(ctx, { x: hombro.x - 5.6, y: hombro.y - 0.2 }, { x: hombro.x + 9.4, y: hombro.y + 18.2 }, 0.6, '#4a4a52');
       pintar(ctx, (c) => c.rect(hombro.x + 1.5, hombro.y + 5, 5, 6), '#d8402f', {
         brillo: 0, sombra: 0.6,
         detalle(ctx) {
