@@ -25,6 +25,9 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #             (así todas las poses de la tanda quedan a la misma escala)
 #   ('ancho', n) = que mida n de ancho (para cuando está acostado)
 #   ('altoFijo', n) = que mida n de alto (para los perros chicos)
+AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
+                'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05}
+
 PERSONAJES = {
     'metralleta-lopez': {
         'alto': 168,      # alto del personaje parado, en píxeles del sprite
@@ -58,7 +61,9 @@ PERSONAJES = {
     },
     'rocky': {
         'alto': 192,      # un 15% más alto que Metralleta
-        'poses': [(n + '.png', n + '_1', 508) for n in [
+        # Gemini dibujó algunas poses con el cuerpo más chico: las agrandamos para que
+        # Rocky tenga el mismo tamaño en todos los movimientos (1.0 = igual que la guardia)
+        'poses': [(n + '.png', n + '_1', round(508 / AJUSTE_ROCKY.get(n, 1.0))) for n in [
             'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
             'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
             'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos']] + [

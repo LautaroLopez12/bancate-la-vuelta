@@ -105,7 +105,8 @@ const MetralletaLopez = {
       patadaAire:     { archivos: ['patada_1'] },
       patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida (combinar-sprites.py)
       especial1:      { archivos: ['especial1_1', 'especial1_1', 'especial1_2', 'especial1_2'] },  // toma aire / ¡ACHÍS!
-      especial2:      { archivos: ['especial2_1', 'especial2_2', 'especial2_1', 'especial2_2'] },  // una botella tras otra
+      // carga, tira, carga, tira, carga, tira: cada botella sale justo en el dibujo de "tira"
+      especial2:      { archivos: ['especial2_1', 'especial2_2', 'especial2_1', 'especial2_2', 'especial2_1', 'especial2_2', 'guardia_1', 'guardia_1'] },
       golpeado:       { cuadros: 1 },
       mareado:        { archivos: ['golpeado_1'] },
       volando:        { cuadros: 2, fps: 6 },                       // el golpeado girado (combinar-sprites.py)
@@ -182,11 +183,11 @@ const MetralletaLopez = {
       nombre: 'Lluvia de Fernet',
       descripcion: 'Revolea tres botellas de fernet que salen derecho hacia el rival.',
       tipo: 'lanzamiento',
-      duracion: 40,
+      duracion: 32,                         // 8 dibujos de 4 frames cada uno
       proyectiles: [
-        { frame: 12, vx: 6.5, alto: 74 },   // altura de la cara
-        { frame: 20, vx: 6.5, alto: 62 },   // altura del pecho
-        { frame: 28, vx: 6.5, alto: 74 },
+        { frame: 4, vx: 6.5, alto: 74 },    // altura de la cara
+        { frame: 12, vx: 6.5, alto: 62 },   // altura del pecho
+        { frame: 20, vx: 6.5, alto: 74 },
       ],
       golpe: { danio: 40, hitstun: 16, blockstun: 10, empuje: 2 },
     },

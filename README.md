@@ -27,14 +27,14 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 
 - Con abajo + golpe/patada hacés los golpes agachados. En el aire, golpe y patada hacen golpes aéreos.
 - Los especiales tienen una **recarga** (las barritas debajo de la vida).
-- **Fatality:** en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
+- **Reventada** (el remate final, lo que en otros juegos sería la "fatality"): en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
 - `F1` muestra las cajas de golpe (modo debug): verde = donde te pueden pegar, rojo = lo que pega.
 
 ---
 
 ## 👊 Los luchadores
 
-| | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Fatality |
+| | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Reventada |
 |---|---|---|---|---|---|---|
 | **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡ACHÚ! (rayo que desintegra) |
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Nala, Shulei, la China y Heroi) | Home run de hueso |

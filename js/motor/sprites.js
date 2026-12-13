@@ -144,7 +144,7 @@ const Sprites = {
       }
       case 'especial': {
         const def = l.especial.def;
-        const total = def.duracion || ((def.preparacion || 0) + (def.activo || 0) + (def.recuperacion || 0)) || 60;
+        const total = def.duracion || ((def.preparacion || 0) + (def.activo || 0) + (def.carrera || 0) + (def.recuperacion || 0)) || 60;
         return { nombre: 'especial' + (l.especial.indice + 1), progreso: progreso(total) };
       }
       case 'emote': return { nombre: 'emote' + (l.emoteIndice + 1), progreso: progreso(l.duracionEstado) };

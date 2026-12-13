@@ -105,14 +105,15 @@ const Rocky = {
       bloqueoBajo:    { archivos: ['agachado_1'] },
       golpe1:         { archivos: ['guardia_1', 'rasguno1_1', 'rasguno1_1', 'rasguno1_1'] },
       golpe2:         { archivos: ['guardia_1', 'rasguno2_1', 'rasguno2_1', 'rasguno2_1'] },
-      golpe3:         { archivos: ['guardia_1', 'rasguno_arriba_1', 'rasguno_arriba_1', 'rasguno_arriba_1'] },
+      // 3er golpe: zarpazo de abajo para arriba (arranca agachado y termina con la garra arriba)
+      golpe3:         { archivos: ['agachado_rasguno_1', 'rasguno_arriba_1', 'rasguno_arriba_1', 'rasguno_arriba_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
       golpeAgachado:  { archivos: ['agachado_1', 'agachado_rasguno_1', 'agachado_rasguno_1', 'agachado_rasguno_1'] },
       patadaAgachada: { archivos: ['agachado_1', 'barrida_1', 'barrida_1', 'barrida_1'] },
       golpeAire:      { archivos: ['rasguno1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
       // tacle: se agacha para tomar impulso, carga con el hombro y vuelve a la guardia
-      especial1:      { archivos: ['agachado_1', 'agachado_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'guardia_1', 'guardia_1'] },
+      especial1:      { archivos: ['agachado_1', 'agachado_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'guardia_1'] },
       especial2:      { archivos: ['aullido_1'] },                    // aúlla para llamar a la jauría
       golpeado:       { archivos: ['golpeado_1'] },
       mareado:        { archivos: ['golpeado_1'] },
@@ -140,9 +141,9 @@ const Rocky = {
       hitbox: { x: 14, y: -82, w: 36, h: 24 }, siguiente: 'golpe3',
       pose: { zarpa: 1, incl: 22, d2: 40, cab: -4 },
     },
-    golpe3: {  // zarpazo para arriba (mordiscón en el muñeco)
+    golpe3: {  // zarpazo de abajo para arriba (mordiscón en el muñeco)
       startup: 9, active: 4, recovery: 20, danio: 75, hitstun: 22, blockstun: 12, empuje: 4.5, avance: 2,
-      hitbox: { x: 8, y: -112, w: 32, h: 54 },
+      hitbox: { x: 8, y: -112, w: 34, h: 90 },
       pose: { cabAdelante: 10, boca: 1, cab: -10, incl: 6, d1: 30, t1: -30 },
     },
     patada: {  // patada (mordisco rápido en el muñeco)
@@ -176,11 +177,11 @@ const Rocky = {
   especiales: [
     {
       nombre: 'Tacle de Hombro',
-      descripcion: 'Agarra carrera y lo saca volando lejos.',
+      descripcion: 'Corre medio escenario con el hombro adelante; si choca, lo empuja lejos y lo deja mareado.',
       tipo: 'embestida',
-      preparacion: 14, carrera: 18, velocidad: 6.5, recuperacion: 18, recuperacionFalla: 26,
+      preparacion: 14, carrera: 30, velocidad: 8, recuperacion: 18, recuperacionFalla: 26,   // 30 x 8 = medio escenario
       hitbox: { x: 8, y: -92, w: 38, h: 82 },
-      golpe: { danio: 85, empuje: 7, lanza: 4, blockstun: 16 },
+      golpe: { danio: 85, empuje: 9, aturde: 80, blockstun: 16 },
     },
     {
       nombre: 'Estampida',
@@ -353,6 +354,8 @@ const Rocky = {
         p.poseForzada = poseDe(p, 'volando', { rot: (f - d.lanzo) * 10 });
         g.poseForzada = Object.assign({}, POSES_PERRO.parado, { incl: 40, d1: 70, d2: 60, cab: -10, cola: 80 });
         d.anguloHueso = -2.2;
+        // con dibujos: lleva el hueso para atrás (se inclina hacia atrás, cargando el batazo)
+        g.giroSprite = -Math.min(10, (f - d.lanzo) * 0.8);
         if (d.vy > 0 && p.y >= CONFIG.SUELO - 90) {
           d.bateo = f;
           Sonido.reproducir('golpeFuerte');
@@ -361,11 +364,18 @@ const Rocky = {
           Efectos.texto(CONFIG.ANCHO / 2, 80, '¡HOME RUN!', { tam: 60, color: '#ffe066', vida: 120, sube: 0 });
           d.vx = g.mira * 9;
           d.vy = -5;
+          // con dibujos: el swing. Pasa al dibujo con el brazo estirado y el hueso barre para adelante
+          if (Sprites.tiene(Rocky, 'rasguno1_1')) {
+            g.spriteForzado = 'rasguno1_1';
+            g.giroSprite = 6;
+            d.anguloHueso = -1.9;          // el hueso arranca bien atrás y arriba...
+          }
         }
       }
       // 3) Sale volando de la pantalla
       if (d.bateo) {
-        d.anguloHueso = Math.min(1.4, d.anguloHueso + 0.5);
+        d.anguloHueso = Math.min(g.spriteForzado === 'rasguno1_1' ? 0.5 : 1.4, d.anguloHueso + 0.5);   // ...y barre para adelante
+        g.giroSprite = Math.max(0, (g.giroSprite || 0) - 0.5);
         p.x += d.vx;
         p.y += d.vy;
         d.vy += 0.05;
@@ -374,7 +384,7 @@ const Rocky = {
           d.estrella = true;
           Efectos.particula({ x: limitar(p.x, 20, 460), y: Math.max(30, p.y), vida: 60, color: '#fff', tam: 6, forma: 'estrella' });
         }
-        if (f === d.bateo + 30) { Efectos.globo(g.x, g.y - 116, '...', 60); g.spriteForzado = 'victoria_1'; }
+        if (f === d.bateo + 30) { Efectos.globo(g.x, g.y - 116, '...', 60); g.spriteForzado = 'victoria_1'; g.giroSprite = 0; }
       }
       return d.bateo && f >= d.bateo + 110;
     },
@@ -399,8 +409,26 @@ const Rocky = {
     }
     const d = l.datosAnimacion;
     if (l.estado === 'cinematica' && d.hueso && l.spriteForzado !== 'bateo_1' && l.spriteForzado !== 'victoria_1') {
-      // hueso-churro gigante
+      // hueso-churro gigante (con dibujos: en la mano estirada del swing)
+      const enMano = l.spriteForzado === 'rasguno1_1';
       ctx.save();
+      if (enMano) {
+        // estela del batazo
+        const t = l.frameEstado - (d.bateo || 0);
+        if (t < 10) {
+          ctx.strokeStyle = `rgba(255,255,255,${0.7 - t * 0.07})`;
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.arc(l.x + l.mira * 26, l.y - 70, 64, l.mira > 0 ? -2.0 : Math.PI - 0.6, l.mira > 0 ? 0.6 : Math.PI + 2.0);
+          ctx.stroke();
+        }
+        ctx.translate(l.x + l.mira * 34, l.y - 71);
+        ctx.scale(l.mira, 1);
+        ctx.rotate(d.anguloHueso || 0);
+        dibujarHuesoPintado(ctx);
+        ctx.restore();
+        return;
+      }
       ctx.translate(l.x + l.mira * 30, l.y - 92);
       ctx.scale(l.mira, 1);
       ctx.rotate(d.anguloHueso || -2.2);
@@ -470,3 +498,21 @@ const Rocky = {
 };
 
 PERSONAJES.push(Rocky);
+
+// Hueso gigante con contorno y sombra, del tamaño del que trae el dibujo del batazo.
+// Se dibuja acostado sobre el eje x: la mano agarra en x = 0 y la punta queda en x = 44.
+function dibujarHuesoPintado(ctx) {
+  const borde = '#2a1d12', claro = '#f3e6c8', sombra = '#c9ad7f';
+  const forma = (ancho, extra) => {
+    ctx.fillRect(-8 - extra, -ancho / 2, 52 + extra * 2, ancho);
+    for (const [x, y] of [[-9, -3.5], [-9, 3.5], [45, -3.5], [45, 3.5]]) {
+      ctx.beginPath(); ctx.arc(x, y, 4.6 + extra, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  ctx.fillStyle = borde; forma(6.5, 1.2);      // contorno oscuro
+  ctx.fillStyle = sombra; forma(6.5, 0);       // base (sombra)
+  ctx.save();                                   // brillo en la mitad de arriba
+  ctx.beginPath(); ctx.rect(-20, -12, 80, 11.5); ctx.clip();
+  ctx.fillStyle = claro; forma(5, -0.6);
+  ctx.restore();
+}
