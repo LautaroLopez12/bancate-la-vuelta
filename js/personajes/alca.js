@@ -22,26 +22,31 @@ const Alca = {
   // ---------- 2) Apariencia (buzo negro con mangas celestes, guantes negros) ----------
   apariencia: {
     escala: 1.15,
-    piel: '#d6a27c',
-    pelo: '#1a1412',
-    peloEstilo: 'ondulado',
-    remera: '#141417',
-    mangas: '#7fc6ea',
+    piel: '#ddb08a',              // más clarito que Metralleta
+    pelo: '#1d1714',
+    peloEstilo: 'ondulado',       // pelo con volumen y flequillo
+    remera: '#1c1c21',            // buzo de entrenamiento negro...
+    mangas: '#86c9ec',            // ...con mangas celestes
+    punos: '#1c1c21',
     mangaLarga: true,
-    pantalon: '#131316',
-    zapatillas: '#202024',
-    suela: '#e0e0e0',
-    guantes: '#0e0e10',
-    ancho: 16,
-    panza: 6.5,
-    // Detalle del buzo de entrenamiento: unas letras blancas en el pecho
+    pantalon: '#18181c',
+    rayaPantalon: '#86c9ec',      // rayita celeste al costado del pantalón
+    zapatillas: '#24242a',
+    suela: '#e4e4e4',
+    detalleZapatillas: '#86c9ec',
+    guantes: '#141417',           // guantes de box negros
+    // Un poco gordito: cintura ancha y pancita
+    complexion: { hombros: 7.8, pecho: 7.4, cintura: 7.4, cadera: 7.4, panza: 3.4, brazo: 3.2, antebrazo: 2.8, muslo: 5.1, canilla: 3.6, musculo: 0.3 },
+    // Detalle del buzo: letras blancas en el pecho (diseño propio)
     dibujarPecho(ctx, hombro) {
       ctx.fillStyle = '#e8e8e8';
-      ctx.fillRect(hombro.x - 2, hombro.y + 5, 9, 2);
-      ctx.fillRect(hombro.x, hombro.y + 9, 6, 1);
+      ctx.fillRect(hombro.x - 1, hombro.y + 5, 9, 2.2);
+      ctx.fillRect(hombro.x + 0.5, hombro.y + 8.4, 7, 1);
+      ctx.fillStyle = '#86c9ec';
+      ctx.fillRect(hombro.x + 2, hombro.y + 10.2, 4, 0.8);
     },
   },
-  aparienciaAlternativa: { remera: '#7a1d1d', mangas: '#f0c040', guantes: '#7a1d1d' },
+  aparienciaAlternativa: { remera: '#7a1d1d', mangas: '#f0c040', punos: '#7a1d1d', guantes: '#7a1d1d', rayaPantalon: '#f0c040', detalleZapatillas: '#f0c040' },
 
   // ---------- 3) Golpes (malísimos, pero pegan) ----------
   ataques: {

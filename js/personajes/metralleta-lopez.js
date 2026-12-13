@@ -35,29 +35,37 @@ const MetralletaLopez = {
   // ---------- 2) Apariencia ----------
   apariencia: {
     escala: 1.17,
-    piel: '#c98d62',
-    pelo: '#16110e',
-    peloEstilo: 'rulos',
-    remera: '#18181c',
-    mangas: '#18181c',
+    piel: '#c68a5e',
+    pelo: '#1c1511',
+    peloEstilo: 'rulos',          // rulos cortos
+    barba: 'rgba(40,24,18,0.22)', // sombrita de barba
+    remera: '#26262c',            // remera negra
+    mangas: '#26262c',
     mangaLarga: false,
-    pantalon: '#3f6191',        // jean
-    zapatillas: '#e8e6e0',
-    suela: '#9a9a9a',
-    ancho: 15,
-    panza: 0,
-    // Estampa chiquita en la remera (como la de la foto)
+    pantalon: '#3d669c',          // jean
+    zapatillas: '#ecebe6',        // zapatillas blancas
+    suela: '#b9b9b9',
+    detalleZapatillas: '#c0392b',
+    musculos: true,               // se le marcan los pectorales
+    // Robusto y deportista: hombros anchos, brazos gruesos, sin panza
+    complexion: { hombros: 8.8, pecho: 8.4, cintura: 6.6, cadera: 6.8, brazo: 3.3, antebrazo: 2.8, muslo: 4.9, canilla: 3.5, musculo: 0.9 },
+    // Estampa chiquita en la remera (como la de la foto). Se dibuja con el torso
+    // "derecho": los hombros están en (hombro.x, hombro.y) y adelante es +x.
     dibujarPecho(ctx, hombro) {
-      ctx.fillStyle = '#d8402f';
-      ctx.fillRect(hombro.x + 1, hombro.y + 4, 5, 6);
-      ctx.fillStyle = '#f2c94c';
-      ctx.fillRect(hombro.x + 2, hombro.y + 5, 3, 2);
+      pintar(ctx, (c) => c.rect(hombro.x + 1.5, hombro.y + 5, 5, 6), '#d8402f', {
+        brillo: 0, sombra: 0.6,
+        detalle(ctx) {
+          ctx.fillStyle = '#f2c94c';
+          ctx.fillRect(hombro.x + 2.5, hombro.y + 6.2, 3, 2);
+          ctx.fillRect(hombro.x + 3.2, hombro.y + 8.6, 1.6, 1.2);
+        },
+      });
     },
   },
   // Colores si los dos eligen a Metralleta (el J2 usa estos)
   aparienciaAlternativa: {
-    remera: '#eeeeee', mangas: '#eeeeee', pantalon: '#2b2b33',
-    dibujarPecho(ctx, hombro) { ctx.fillStyle = '#2b6fd6'; ctx.fillRect(hombro.x + 1, hombro.y + 4, 5, 6); },
+    remera: '#e6e6e6', mangas: '#e6e6e6', pantalon: '#2b2b33', zapatillas: '#2b2b33', suela: '#e6e6e6', detalleZapatillas: '#2b6fd6',
+    dibujarPecho(ctx, hombro) { pintar(ctx, (c) => c.rect(hombro.x + 1.5, hombro.y + 5, 5, 6), '#2b6fd6', { brillo: 0 }); },
   },
 
   // ---------- 3) Golpes normales ----------
@@ -206,14 +214,10 @@ const MetralletaLopez = {
         Sonido.reproducir('transformar');
         g.apariencia = Object.assign({}, g.apariencia, {
           remera: '#123c9c', mangas: '#123c9c', pantalon: '#123c9c',
+          // la franja amarilla de la camiseta, de lado a lado
           dibujarPecho(ctx, hombro) {
-            ctx.save();
-            ctx.strokeStyle = '#ffd200';
-            ctx.lineWidth = 6;
-            ctx.beginPath();
-            ctx.moveTo(hombro.x - 4, hombro.y + 11); ctx.lineTo(hombro.x + 5, hombro.y + 11);
-            ctx.stroke();
-            ctx.restore();
+            ctx.fillStyle = '#ffd200';
+            ctx.fillRect(hombro.x - 15, hombro.y + 8, 30, 6);
           },
         });
       }

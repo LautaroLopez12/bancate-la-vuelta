@@ -17,6 +17,9 @@
 //  siempre a 60 FPS exactos, aunque el monitor sea de 144 Hz.
 
 const lienzo = document.getElementById('pantalla');
+// El lienzo tiene más píxeles que 960x540 (ver CONFIG.NITIDEZ) para que se vea nítido
+lienzo.width = ANCHO_PANTALLA * CONFIG.NITIDEZ;
+lienzo.height = ALTO_PANTALLA * CONFIG.NITIDEZ;
 const ctx = lienzo.getContext('2d');
 
 // El "director": sabe en qué pantalla estamos (título, selección o pelea)

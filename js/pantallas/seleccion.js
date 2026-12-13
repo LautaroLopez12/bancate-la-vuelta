@@ -38,10 +38,10 @@ const PantallaSeleccion = {
   },
 
   dibujar(ctx) {
-    const A = lienzo.width, H = lienzo.height;
-    ctx.setTransform(CONFIG.ESCALA, 0, 0, CONFIG.ESCALA, 0, 0);
+    const A = ANCHO_PANTALLA, H = ALTO_PANTALLA;
+    ponerEscala(ctx, CONFIG.ESCALA);
     TaraguiRock.dibujarFondo(ctx, this.frame);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ponerEscala(ctx, 1);
     ctx.fillStyle = 'rgba(5,3,12,0.7)';
     ctx.fillRect(0, 0, A, H);
 
@@ -72,8 +72,8 @@ const PantallaSeleccion = {
       const r = this.retratos[i];
       ctx.save();
       ctx.beginPath(); ctx.rect(x, y0, anchoTarjeta, altoTarjeta); ctx.clip();
-      const escalaRetrato = pj.tipo === 'perro' ? 1.5 : 1.8;
-      ctx.translate(x + anchoTarjeta / 2, y0 + altoTarjeta - 50);
+      const escalaRetrato = pj.tipo === 'perro' ? 1.25 : 1.62;
+      ctx.translate(x + anchoTarjeta / 2 - (pj.tipo === 'perro' ? 12 : 0), y0 + altoTarjeta - 50);
       ctx.scale(escalaRetrato, escalaRetrato);
       r.x = 0; r.y = 0;
       r.estado = (elegido1 && this.listo[1]) || (elegido2 && this.listo[2]) ? 'victoria' : 'quieto';

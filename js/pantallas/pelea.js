@@ -411,7 +411,7 @@ const PantallaPelea = {
     const temblor = Efectos.desplazamientoTemblor();
 
     // ---- El mundo (en coordenadas de 480x270, agrandadas x2) ----
-    ctx.setTransform(E, 0, 0, E, temblor.x * E, temblor.y * E);
+    ponerEscala(ctx, E, temblor.x * E, temblor.y * E);
     this.escenario.dibujarFondo(ctx, this.tiempo);
 
     // El que está atacando se dibuja adelante
@@ -427,7 +427,7 @@ const PantallaPelea = {
     if (CONFIG.DEBUG) this.dibujarCajas(ctx);
 
     // ---- Interfaz (en coordenadas de pantalla 960x540) ----
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ponerEscala(ctx, 1);
     Efectos.dibujarTextos(ctx, E);
     if (!['fatality', 'victoria', 'resultado'].includes(this.fase)) this.dibujarHUD(ctx);
     this.dibujarAnuncios(ctx);
@@ -435,7 +435,7 @@ const PantallaPelea = {
   },
 
   dibujarHUD(ctx) {
-    const A = lienzo.width;
+    const A = ANCHO_PANTALLA;
     if (this.fase === 'entrada') return;
     this.dibujarBarra(ctx, this.l1, 40, 26, 380, false);
     this.dibujarBarra(ctx, this.l2, A - 40 - 380, 26, 380, true);
@@ -500,7 +500,7 @@ const PantallaPelea = {
   },
 
   dibujarAnuncios(ctx) {
-    const A = lienzo.width, H = lienzo.height;
+    const A = ANCHO_PANTALLA, H = ALTO_PANTALLA;
     const f = this.frameFase;
     if (this.fase === 'entrada') {
       textoConBorde(ctx, `${this.pj1.nombre}  VS  ${this.pj2.nombre}`, A / 2, 60, 46, '#ffd23a', '#2a0b2e');
@@ -548,7 +548,7 @@ const PantallaPelea = {
   },
 
   dibujarPausa(ctx) {
-    const A = lienzo.width, H = lienzo.height;
+    const A = ANCHO_PANTALLA, H = ALTO_PANTALLA;
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.fillRect(0, 0, A, H);
     textoConBorde(ctx, 'PAUSA', A / 2, 80, 70, '#ffd23a', '#000');

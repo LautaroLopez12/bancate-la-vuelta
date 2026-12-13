@@ -45,14 +45,15 @@ const TaraguiRock = {
   },
 
   // ----------------------------------------------------------
-  //  Parte estática (se dibuja una vez, en una imagen de 960x540 para que quede nítida)
+  //  Parte estática (se dibuja una vez, en una imagen grande para que quede nítida)
   // ----------------------------------------------------------
   crearImagenEstatica() {
     const lienzo = document.createElement('canvas');
-    lienzo.width = CONFIG.ANCHO * CONFIG.ESCALA;
-    lienzo.height = CONFIG.ALTO * CONFIG.ESCALA;
+    const escala = CONFIG.ESCALA * CONFIG.NITIDEZ;
+    lienzo.width = CONFIG.ANCHO * escala;
+    lienzo.height = CONFIG.ALTO * escala;
     const ctx = lienzo.getContext('2d');
-    ctx.scale(CONFIG.ESCALA, CONFIG.ESCALA);
+    ctx.scale(escala, escala);
 
     this.dibujarCielo(ctx);
     this.dibujarEstadio(ctx);

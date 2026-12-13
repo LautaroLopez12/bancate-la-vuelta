@@ -57,7 +57,9 @@ bancate-la-vuelta/
     │   ├── entrada.js         ← teclado + joysticks → "acciones" (golpe, patada, ...)
     │   ├── sonido.js          ← efectos de sonido (y dónde enchufar audios propios)
     │   ├── efectos.js         ← chispas, papelitos, textos flotantes, temblor de pantalla
-    │   ├── dibujo.js          ← el "muñeco articulado" de humanos y perros, y las poses base
+    │   ├── dibujo.js          ← herramientas de dibujo: colores, contorno, sombras (el "estilo sprite")
+    │   ├── dibujo-humano.js   ← el muñeco articulado de los humanos: cuerpo, ropa, cara, pelo y poses base
+    │   ├── dibujo-perro.js    ← el muñeco articulado de los perros (Rocky y la estampida)
     │   ├── entidades.js       ← botellas, perros de la estampida, actores de las animaciones
     │   ├── especiales.js      ← los TIPOS de especial (ráfaga, lanzamiento, embestida, ...)
     │   └── luchador.js        ← el luchador: máquina de estados, física, hitbox/hurtbox
@@ -82,7 +84,8 @@ bancate-la-vuelta/
 4. `motor/luchador.js` → la **máquina de estados** y cómo se decide si un golpe pega.
 5. `personajes/metralleta-lopez.js` → cómo se describe un personaje con datos.
 6. `pantallas/pelea.js` → cómo se arma una pelea completa.
-7. `motor/dibujo.js` → cómo se dibujan los cuerpos con ángulos (es el más "matemático").
+7. `motor/dibujo.js` → la función `pintar()`: contorno + sombra + color + brillo (el truco del "look sprite").
+8. `motor/dibujo-humano.js` y `motor/dibujo-perro.js` → cómo se arman los cuerpos con ángulos (es lo más "matemático").
 
 ### Ideas clave
 
@@ -91,13 +94,15 @@ bancate-la-vuelta/
 - **Máquina de estados:** el luchador siempre está en un estado (`quieto`, `caminar`, `ataque`, `golpeado`, ...) y eso decide qué puede hacer.
 - **Personajes como datos:** el motor es uno solo; cada personaje es un archivo con números, poses y animaciones.
 - **Sin imágenes:** los personajes y el escenario se dibujan con código (formas y ángulos), así que todo se puede tocar desde el código.
+- **Look de sprite:** cada parte del cuerpo se pinta con borde oscuro, sombra abajo/atrás y brillo arriba/adelante (la luz viene siempre de adelante). La forma de cada uno sale de su `complexion` (hombros, panza, brazos...), así el mismo código hace a Metralleta robusto y a Alca con pancita.
+- **Nitidez:** el juego piensa en 960x540 pero el lienzo real es Full HD (`CONFIG.NITIDEZ = 2`). Si en alguna compu anda lento, se pone en 1.
 
 ---
 
 ## ➕ Sumar un amigo nuevo
 
 1. Copiá `js/personajes/alca.js` como `js/personajes/nombre.js`.
-2. Cambiá `id`, `nombre`, `stats`, `apariencia` (colores, pelo, ropa), golpes y especiales.
+2. Cambiá `id`, `nombre`, `stats`, `apariencia` (colores de piel, pelo y ropa, `peloEstilo` y `complexion`: qué tan ancho, musculoso o panzón es), golpes y especiales.
    Para los especiales elegí un `tipo` de los que hay en `motor/especiales.js`.
 3. Agregá `<script src="js/personajes/nombre.js"></script>` en `index.html`, debajo de los otros personajes.
 4. Listo: aparece solo en la selección.
