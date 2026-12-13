@@ -299,19 +299,19 @@ const MetralletaLopez = {
       }
       if (d.taclo && f >= d.taclo + 70 && f % 20 === 0 && f < d.taclo + 150) {
         Efectos.confeti(azar(100, 380), 40, ['#ffd200', '#123c9c', '#ffd200', '#2a5fd6'], 30);
-        Efectos.texto(azar(120, 360), azar(110, 160), 'JAMEJAMEJA', { tam: 26, color: f % 40 === 0 ? '#ffd200' : '#2a5fd6', borde: '#000', vida: 45 });
       }
 
       // ---- El final: el estornudo-rayo que desintegra al rival ----
       // Línea de tiempo (frames contados desde el tacle de Rocky):
-      //   +160  "A... aaa..." -> toma aire, se le junta energía en la cara
-      //   +200  "¡ACHÚ!"      -> sale el rayo azul y amarillo hacia el rival
+      //   +160  "¡¡CHAQUE!!"  -> toma aire, se le junta energía en la cara
+      //   +200  "¡ACHÁ!"      -> sale el rayo azul y amarillo hacia el rival
       //   +200..+255          -> el rival se va desarmando en partículas
       //   +255                -> el rival desaparece
       //   +290                -> se apaga el rayo, termina
       const T = d.taclo ? f - d.taclo : -1;
       if (T === 160) {
-        Efectos.globo(g.x, g.y - 106, 'A... aaa...', 40);
+        Efectos.globo(g.x, g.y - 106, '¡¡CHAQUE!!', 40);
+        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡¡CHAQUE!!', { tam: 56, color: '#ffd200', borde: '#123c9c', vida: 40, sube: 0 });
         g.spriteForzado = 'fatality_carga';
         Sonido.reproducir('cargar');
       }
@@ -332,9 +332,9 @@ const MetralletaLopez = {
       if (T === 200) {
         g.poseForzada = Object.assign({}, POSES_HUMANO.guardia,
           { lean: 26, cab: -14, bA1: -40, bA2: 20, bF1: -30, bF2: 30, manoA: 'abierta', manoF: 'abierta', cara: 'grito' });
-        Efectos.globo(g.x, g.y - 106, '¡ACHÚ!', 50);
+        Efectos.globo(g.x, g.y - 106, '¡ACHÁ!', 50);
         g.spriteForzado = 'fatality_achu';
-        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡ACHÚ!', { tam: 72, color: '#ffffff', borde: '#123c9c', vida: 70, sube: 0 });
+        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡ACHÁ!', { tam: 72, color: '#ffffff', borde: '#123c9c', vida: 70, sube: 0 });
         Sonido.reproducir('estornudo');
         Sonido.reproducir('rayo');
         Efectos.sacudir(9, 60);

@@ -86,7 +86,10 @@ const Alca = {
       const f = l.frameEstado;
       if (l.estado === 'especial') {
         const def = l.especial.def;
-        if (def.tipo === 'embestida') return f < def.preparacion ? 'agachado_1' : 'especial1_1';   // palomita
+        if (def.tipo === 'embestida') {   // palomita: se prepara (agachado, o directo si viene saltando) y se tira de boca
+          const prep = l.especial.datos.desdeAire ? 4 : def.preparacion;
+          return f < prep ? (l.especial.datos.desdeAire ? 'salto_1' : 'agachado_1') : 'especial1_1';
+        }
         const d = l.especial.datos;
         if (!d.victima) return 'golpe1_1';                                // estira el brazo para agarrarlo
         if (d.ultimaPinia === 4) return 'especial2_2';                    // el cross final
@@ -154,6 +157,7 @@ const Alca = {
       nombre: 'Palomita de Boca',
       descripcion: 'Se tira de cabeza contra el rival. Si falla, queda tirado de jeta un buen rato.',
       tipo: 'embestida',
+      enElAire: true,   // también se puede tirar de palomita mientras salta
       preparacion: 12, carrera: 26, velocidad: 6, salto: 3.6,
       recuperacion: 22, recuperacionFalla: 50, textoFalla: '¡mi jeta!',
       hitbox: { x: -4, y: -56, w: 52, h: 34 },
@@ -181,7 +185,7 @@ const Alca = {
     {
       nombre: 'Sombra',   // boxeo de sombra, malísimo
       duracion: 100,
-      alEmpezar(l) { Efectos.texto(l.x, l.y - 104, '¡fiu fiu fiu!', { tam: 16, vida: 60 }); },
+      alEmpezar(l) { Efectos.texto(l.x, l.y - 104, 'USH', { tam: 22, vida: 60, color: '#ffe066' }); },
     },
     {
       nombre: 'Sin aire',  // se cansa (está fuera de forma)

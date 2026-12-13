@@ -76,7 +76,7 @@ PERSONAJES = {
             ('rocky_chico_feliz2.png', 'chico_feliz_2', ('altoFijo', 80)),
             ('rocky_chico_caminar.png', 'chico_caminar_1', ('altoFijo', 80)),
             ('rocky_chico_comiendo.png', 'chico_comiendo_1', ('altoFijo', 71)),
-            ('perro_nala.png', 'jauria_nala', ('altoFijo', 150)),   # el doble de alta que Rocky común
+            ('perro_nala.png', 'jauria_nala', ('altoFijo', 96, 0.9)),   # apenas más alta que la China y más flaca
             ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 66)),
             ('perro_china.png', 'jauria_china', ('altoFijo', 88)),
         ],
@@ -202,6 +202,8 @@ for archivo, nombre, modo in POSES:
     else:
         k = ALTO / modo
     chico = escalar(fig, k)
+    if isinstance(modo, tuple) and len(modo) > 2:   # 3er valor: estirar/achicar solo el ancho (ej: Nala más flaca)
+        chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)
     cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)   # acostados y perros: al medio
     hechos[nombre] = (chico, cx)
     contorno(poner_en_cuadro(chico, cx)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
