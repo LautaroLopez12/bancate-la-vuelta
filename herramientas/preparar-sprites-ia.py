@@ -25,6 +25,9 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #             (así todas las poses de la tanda quedan a la misma escala)
 #   ('ancho', n) = que mida n de ancho (para cuando está acostado)
 #   ('altoFijo', n) = que mida n de alto (para los perros chicos)
+AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
+                'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05}
+
 PERSONAJES = {
     'metralleta-lopez': {
         'alto': 168,      # alto del personaje parado, en píxeles del sprite
@@ -50,6 +53,9 @@ PERSONAJES = {
             ('victoria.png', 'victoria_1', 550),
             ('bloqueo.png', 'bloqueo_1', 550),
             ('barrida.png', 'patadaAgachada_1', 550),
+            ('acariciando.png', 'acariciando_1', 550),
+            ('fernet_tira_delantero.png', 'especial2_tira1', 550),
+            ('fernet_tira_trasero.png', 'especial2_tira2', 550),
             ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
             ('fatality_mega_estornudo.png', 'fatality_achu', 550),
         ],
@@ -58,19 +64,43 @@ PERSONAJES = {
     },
     'rocky': {
         'alto': 192,      # un 15% más alto que Metralleta
-        'poses': [(n + '.png', n + '_1', 508) for n in [
+        # Gemini dibujó algunas poses con el cuerpo más chico: las agrandamos para que
+        # Rocky tenga el mismo tamaño en todos los movimientos (1.0 = igual que la guardia)
+        'poses': [(n + '.png', n + '_1', round(508 / AJUSTE_ROCKY.get(n, 1.0))) for n in [
             'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
             'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
-            'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos']] + [
+            'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos',
+            'batazo_cargando', 'batazo_terminado']] + [
             # Rocky común (chiquito, en 4 patas) y los perros de la estampida
             ('rocky_chico_feliz1.png', 'chico_feliz_1', ('altoFijo', 80)),
             ('rocky_chico_feliz2.png', 'chico_feliz_2', ('altoFijo', 80)),
             ('rocky_chico_caminar.png', 'chico_caminar_1', ('altoFijo', 80)),
             ('rocky_chico_comiendo.png', 'chico_comiendo_1', ('altoFijo', 71)),
-            ('perro_nala.png', 'jauria_nala', ('altoFijo', 62)),
-            ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 56)),
-            ('perro_china.png', 'jauria_china', ('altoFijo', 58)),
-            ('perro_heroi.png', 'jauria_heroi', ('altoFijo', 84)),   # Heroi es grandote
+            ('perro_nala.png', 'jauria_nala', ('altoFijo', 150)),   # el doble de alta que Rocky común
+            ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 66)),
+            ('perro_china.png', 'jauria_china', ('altoFijo', 88)),
+        ],
+        'boca': [],
+    },
+    'alca': {
+        'alto': 164,      # un poquito más bajo que Metralleta (y menos atlético)
+        'poses': [
+            ('guardia.png', 'guardia_1', 'alto'),
+        ] + [(archivo + '.png', nombre, 507) for archivo, nombre in [
+            ('caminar', 'caminar_1'), ('agachado', 'agachado_1'), ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'),
+            ('golpe1_jab', 'golpe1_1'), ('golpe2_revoleo', 'golpe2_1'), ('golpe3_gancho', 'golpe3_1'),
+            ('patada', 'patada_1'), ('golpe_agachado', 'golpeAgachado_1'), ('golpeado', 'golpeado_1'),
+            ('especial2_agarre_gancho', 'especial2_1'), ('especial2_cross_final', 'especial2_2'),
+            ('entrada_rascandose', 'entrada_1'), ('victoria_ahi_tenes', 'victoria_1'),
+            # reventada: caña con ruda, se transforma y saca el machete
+            ('fatality_toma_cana', 'fatality_cana'), ('fatality_tira_botella', 'fatality_tira'),
+            ('fatality_transformado_machete', 'fatality_machete'), ('fatality_machetazo1', 'fatality_corte1'),
+            ('fatality_machetazo2', 'fatality_corte2'), ('fatality_pina_final', 'fatality_pina'),
+            ('fatality_ahi_tenes', 'fatality_ahi_tenes'),
+        ]] + [
+            ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
+            ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
+            ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
         ],
         'boca': [],
     },

@@ -27,18 +27,19 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 
 - Con abajo + golpe/patada hacés los golpes agachados. En el aire, golpe y patada hacen golpes aéreos.
 - Los especiales tienen una **recarga** (las barritas debajo de la vida).
-- **Fatality:** en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
+- **Reventada** (el remate final, lo que en otros juegos sería la "fatality"): en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
+- **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 5 segundos. Hace efecto una vez cada 12 segundos.
 - `F1` muestra las cajas de golpe (modo debug): verde = donde te pueden pegar, rojo = lo que pega.
 
 ---
 
 ## 👊 Los luchadores
 
-| | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Fatality |
+| | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Reventada |
 |---|---|---|---|---|---|---|
 | **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡ACHÚ! (rayo que desintegra) |
-| **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Nala, Shulei, la China y Heroi) | Home run de hueso |
-| **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | Ráfaga eterna *(provisoria)* |
+| **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
+| **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
 
 Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria.
 
@@ -97,7 +98,7 @@ bancate-la-vuelta/
 - **Personajes como datos:** el motor es uno solo; cada personaje es un archivo con números, poses y animaciones.
 - **Sin imágenes:** los personajes y el escenario se dibujan con código (formas y ángulos), así que todo se puede tocar desde el código.
 - **Look de sprite:** cada parte del cuerpo se pinta con borde oscuro, sombra abajo/atrás y brillo arriba/adelante (la luz viene siempre de adelante). La forma de cada uno sale de su `complexion` (hombros, panza, brazos...), así el mismo código hace a Metralleta robusto y a Alca con pancita.
-- **Dibujos hechos con IA:** Metralleta ya tiene su dibujo oficial (hecho con IA a partir de sus fotos) en casi todos sus movimientos, y en la fatality aparece con la camiseta de Boca. Los originales están en `assets/sprites/metralleta-lopez/_originales-ia/` y `herramientas/preparar-sprites-ia.py` les borra el fondo magenta y los deja del tamaño justo. Los movimientos que todavía no tienen dibujo usan el muñeco de código.
+- **Dibujos hechos con IA:** los tres (Metralleta, Rocky y Alca) tienen dibujos hechos con IA a partir de sus fotos en todos sus movimientos. Los originales están en `assets/sprites/<personaje>/_originales-ia/` y `herramientas/preparar-sprites-ia.py` les borra el fondo magenta y los deja del tamaño justo. Si a un personaje le falta un dibujo para algo, usa el muñeco de código. En `sprites.elegir(l)` cada personaje puede decidir qué dibujo usar en sus especiales, emotes, entrada y victoria (ver Alca).
 - **Pixel art:** si un personaje tiene `pixelArt: true` en su apariencia, se dibuja en chiquito, cada píxel se pasa al color más parecido de su paleta y se agranda sin suavizar (ver "MODO PIXEL ART" en `motor/dibujo.js`). Así todas sus animaciones salen pixeladas sin dibujar cuadro por cuadro. Por ahora lo tiene Metralleta.
 - **Nitidez:** el juego piensa en 960x540 pero el lienzo real es Full HD (`CONFIG.NITIDEZ = 2`). Si en alguna compu anda lento, se pone en 1.
 
@@ -121,7 +122,6 @@ Ya están previstos: `y-este` (entrada de Metralleta), `dale-boca` (fatality), `
 ## 📝 Pendiente / para charlar
 
 - Audios propios (los lugares ya están preparados).
-- Fatality de Alca: la inventé ("Ráfaga eterna"), hay que definir la real.
 - Emotes de Alca: inventados ("Sombra" y "Sin aire").
 - "Jamejameja" en la fatality de Metralleta: por ahora es texto azul y amarillo + papelitos.
 - Banda tocando en el fondo del escenario.

@@ -528,17 +528,17 @@ const PantallaPelea = {
     if (this.fase === 'terminalo') {
       if (Math.floor(f / 20) % 2 === 0) textoConBorde(ctx, '¡TERMINALO!', A / 2, H / 2 - 50, 100, '#ff3b3b', '#000');
       const teclas = this.ganadorRound.jugador === 1 ? 'R + T' : '4 + 5  (o I + O)';
-      textoConBorde(ctx, `Fatality: ESPECIAL 1 + ESPECIAL 2 juntos  (${teclas} · Círculo + Triángulo)`, A / 2, H / 2, 24, '#fff', '#000');
+      textoConBorde(ctx, `Reventada: ESPECIAL 1 + ESPECIAL 2 juntos  (${teclas} · Círculo + Triángulo)`, A / 2, H / 2, 24, '#fff', '#000');
     }
     if (this.fase === 'fatality' && f < 70) {
-      textoConBorde(ctx, 'FATALITY', A / 2, H / 2 - 40, 110, '#ff2a2a', '#000');
+      textoConBorde(ctx, 'REVENTADA', A / 2, H / 2 - 40, 100, '#ff2a2a', '#000');
     }
     if (this.fase === 'fatality' && f >= 70) {
       textoConBorde(ctx, this.ganadorRound.pj.fatality.nombre, A / 2, H - 40, 34, '#ff2a2a', '#000');
     }
     if (this.fase === 'victoria' || this.fase === 'resultado') {
       textoConBorde(ctx, `¡GANA ${this.ganadorRound.pj.nombre.toUpperCase()}!`, A / 2, 70, 66, '#ffd23a', '#2a0b2e');
-      if (this.fatalityHecha) textoConBorde(ctx, 'con FATALITY', A / 2, 108, 30, '#ff3b3b', '#000');
+      if (this.fatalityHecha) textoConBorde(ctx, 'con REVENTADA', A / 2, 108, 30, '#ff3b3b', '#000');
     }
     if (this.fase === 'resultado') {
       const opciones = ['Revancha', 'Elegir personajes'];

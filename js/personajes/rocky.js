@@ -15,24 +15,11 @@
 
 // ---------- Los perros de la estampida ----------
 const PERROS_ESTAMPIDA = [
+  // salen en este orden: Shulei, la China y Nala
   {
-    nombre: 'Nala',   // tipo galgo, blanca con manchas marrones
+    nombre: 'Shulei',  // peludito casi negro, cara de sabio (más chico y flaco que Rocky común)
     apariencia: {
-      sprite: 'jauria_nala', altoDibujo: 43,   // su dibujo (sprites de Rocky)
-      color: '#f3efe6', largo: 62, grosor: 22, alto: 38, escala: 0.62, orejas: 'caidas', hocico: 1.45,
-      colaColor: '#f3efe6', anchoPata: 5, velocidad: 6.5, nariz: '#5a3a2a',
-      manchas(ctx, L, G) {
-        elipse(ctx, -L * 0.15, -G * 0.15, L * 0.16, G * 0.3, 0.3, '#a8652f');
-        elipse(ctx, L * 0.2, G * 0.05, L * 0.1, G * 0.22, 0, '#a8652f');
-        elipse(ctx, -L * 0.38, 0, L * 0.08, G * 0.25, 0, '#a8652f');
-      },
-      detalleCabeza(ctx, rc) { elipse(ctx, -rc * 0.1, -rc * 0.1, rc * 0.5, rc * 0.6, 0, '#a8652f'); },
-    },
-  },
-  {
-    nombre: 'Shulei',  // peludito casi negro, cara de sabio
-    apariencia: {
-      sprite: 'jauria_shulei', altoDibujo: 40,   // su dibujo (sprites de Rocky)
+      sprite: 'jauria_shulei', altoDibujo: 45,   // su dibujo (sprites de Rocky)
       color: '#27221f', largo: 46, grosor: 30, alto: 18, escala: 0.62, orejas: 'caidas', peludo: true,
       hocico: 0.8, velocidad: 4.6, nariz: '#000',
       detalleCabeza(ctx, rc) {
@@ -43,19 +30,25 @@ const PERROS_ESTAMPIDA = [
     },
   },
   {
-    nombre: 'la China',  // pitbull marroncita
+    nombre: 'la China',  // pitbull marroncita (un poco más grande y ancha que Rocky común)
     apariencia: {
-      sprite: 'jauria_china', altoDibujo: 41,   // su dibujo (sprites de Rocky)
+      sprite: 'jauria_china', altoDibujo: 56,   // su dibujo (sprites de Rocky)
       color: '#c9905a', pecho: '#f1dcc0', largo: 56, grosor: 32, alto: 26, escala: 0.64, orejas: 'rosa',
       colorHocico: '#d7a578', velocidad: 5.6, nariz: '#6d4a3a',
     },
   },
   {
-    nombre: 'Heroi',  // grandote tipo caballo, crema
+    nombre: 'Nala',   // tipo galgo, blanca con manchas marrones (el doble de alta que Rocky común)
     apariencia: {
-      sprite: 'jauria_heroi', altoDibujo: 54,   // su dibujo (sprites de Rocky)
-      color: '#e3c99a', pecho: '#f6ecd8', largo: 84, grosor: 34, alto: 46, escala: 0.74, orejas: 'caidas',
-      hocico: 1.3, velocidad: 5.0, nariz: '#5a4030',
+      sprite: 'jauria_nala', altoDibujo: 87,   // su dibujo (sprites de Rocky)
+      color: '#f3efe6', largo: 62, grosor: 22, alto: 38, escala: 0.62, orejas: 'caidas', hocico: 1.45,
+      colaColor: '#f3efe6', anchoPata: 5, velocidad: 6.5, nariz: '#5a3a2a',
+      manchas(ctx, L, G) {
+        elipse(ctx, -L * 0.15, -G * 0.15, L * 0.16, G * 0.3, 0.3, '#a8652f');
+        elipse(ctx, L * 0.2, G * 0.05, L * 0.1, G * 0.22, 0, '#a8652f');
+        elipse(ctx, -L * 0.38, 0, L * 0.08, G * 0.25, 0, '#a8652f');
+      },
+      detalleCabeza(ctx, rc) { elipse(ctx, -rc * 0.1, -rc * 0.1, rc * 0.5, rc * 0.6, 0, '#a8652f'); },
     },
   },
 ];
@@ -105,14 +98,15 @@ const Rocky = {
       bloqueoBajo:    { archivos: ['agachado_1'] },
       golpe1:         { archivos: ['guardia_1', 'rasguno1_1', 'rasguno1_1', 'rasguno1_1'] },
       golpe2:         { archivos: ['guardia_1', 'rasguno2_1', 'rasguno2_1', 'rasguno2_1'] },
-      golpe3:         { archivos: ['guardia_1', 'rasguno_arriba_1', 'rasguno_arriba_1', 'rasguno_arriba_1'] },
+      // 3er golpe: zarpazo de abajo para arriba (arranca agachado y termina con la garra arriba)
+      golpe3:         { archivos: ['agachado_rasguno_1', 'rasguno_arriba_1', 'rasguno_arriba_1', 'rasguno_arriba_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
       golpeAgachado:  { archivos: ['agachado_1', 'agachado_rasguno_1', 'agachado_rasguno_1', 'agachado_rasguno_1'] },
       patadaAgachada: { archivos: ['agachado_1', 'barrida_1', 'barrida_1', 'barrida_1'] },
       golpeAire:      { archivos: ['rasguno1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
       // tacle: se agacha para tomar impulso, carga con el hombro y vuelve a la guardia
-      especial1:      { archivos: ['agachado_1', 'agachado_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'guardia_1', 'guardia_1'] },
+      especial1:      { archivos: ['agachado_1', 'agachado_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'guardia_1'] },
       especial2:      { archivos: ['aullido_1'] },                    // aúlla para llamar a la jauría
       golpeado:       { archivos: ['golpeado_1'] },
       mareado:        { archivos: ['golpeado_1'] },
@@ -123,9 +117,9 @@ const Rocky = {
       emote2:         { archivos: ['jueguitos_1'] },
     },
     // Imágenes sueltas para entrada, victoria y fatality (las elige el código de abajo)
-    extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1',
+    extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
-             'jauria_nala', 'jauria_shulei', 'jauria_china', 'jauria_heroi'],
+             'jauria_nala', 'jauria_shulei', 'jauria_china'],
   },
 
   // ---------- 3) Golpes: rasguños y mordiscos ----------
@@ -140,9 +134,9 @@ const Rocky = {
       hitbox: { x: 14, y: -82, w: 36, h: 24 }, siguiente: 'golpe3',
       pose: { zarpa: 1, incl: 22, d2: 40, cab: -4 },
     },
-    golpe3: {  // zarpazo para arriba (mordiscón en el muñeco)
+    golpe3: {  // zarpazo de abajo para arriba (mordiscón en el muñeco)
       startup: 9, active: 4, recovery: 20, danio: 75, hitstun: 22, blockstun: 12, empuje: 4.5, avance: 2,
-      hitbox: { x: 8, y: -112, w: 32, h: 54 },
+      hitbox: { x: 8, y: -112, w: 34, h: 90 },
       pose: { cabAdelante: 10, boca: 1, cab: -10, incl: 6, d1: 30, t1: -30 },
     },
     patada: {  // patada (mordisco rápido en el muñeco)
@@ -176,15 +170,15 @@ const Rocky = {
   especiales: [
     {
       nombre: 'Tacle de Hombro',
-      descripcion: 'Agarra carrera y lo saca volando lejos.',
+      descripcion: 'Corre medio escenario con el hombro adelante; si choca, lo empuja lejos y lo deja mareado.',
       tipo: 'embestida',
-      preparacion: 14, carrera: 18, velocidad: 6.5, recuperacion: 18, recuperacionFalla: 26,
+      preparacion: 14, carrera: 30, velocidad: 8, recuperacion: 18, recuperacionFalla: 26,   // 30 x 8 = medio escenario
       hitbox: { x: 8, y: -92, w: 38, h: 82 },
-      golpe: { danio: 85, empuje: 7, lanza: 4, blockstun: 16 },
+      golpe: { danio: 85, empuje: 9, aturde: 80, blockstun: 16 },
     },
     {
       nombre: 'Estampida',
-      descripcion: 'Llama a Nala, Shulei, la China y Heroi, que entran corriendo por detrás del rival.',
+      descripcion: 'Llama a Shulei, la China y Nala, que entran corriendo por detrás del rival.',
       tipo: 'estampida',
       duracion: 46,
       grito: '¡GUAU!',
@@ -279,7 +273,7 @@ const Rocky = {
       if (d.metra) {
         // la cabeza de Rocky (chiquito) está adelante: Metralleta se para enfrente, mirándolo
         const cabezaX = l.x + l.mira * (conDibujos ? 16 : 14);
-        const objetivo = cabezaX + l.mira * 24;
+        const objetivo = cabezaX + l.mira * (Sprites.tiene(MetralletaLopez, 'acariciando_1') ? 32 : 24);
         if (!d.llego && Math.abs(d.metra.x - objetivo) > 2) {
           d.metra.x += Math.sign(objetivo - d.metra.x) * Math.min(3.2, Math.abs(objetivo - d.metra.x));
           d.metra.mira = Math.sign(cabezaX - d.metra.x) || 1;
@@ -296,8 +290,13 @@ const Rocky = {
           d.metra.poseForzada = Object.assign({}, POSES_HUMANO.agachado, {
             lean: 30, cab: 10, bF1: 70 + Math.sin(t * 0.3) * 12, bF2: 20, manoF: 'abierta', cara: 'contento',
           });
-          d.metra.spriteForzado = 'golpeAgachado_1';      // el brazo estirado justo a la altura de la cabeza
-          d.metra.giroSprite = 14 + Math.sin(t * 0.3) * 3;   // se inclina hacia Rocky para llegarle a la cabeza
+          if (Sprites.tiene(MetralletaLopez, 'acariciando_1')) {
+            d.metra.spriteForzado = 'acariciando_1';     // arrodillado, con la mano abierta en la cabeza de Rocky
+            d.metra.giroSprite = Math.sin(t * 0.3) * 2;  // la mano va y viene: lo acaricia
+          } else {
+            d.metra.spriteForzado = 'golpeAgachado_1';
+            d.metra.giroSprite = 14 + Math.sin(t * 0.3) * 3;
+          }
           d.metra.y = CONFIG.SUELO + (Math.sin(t * 0.3) > 0 ? 1 : 0);
           if (t % 24 === 12) Efectos.texto(d.metra.x - d.metra.mira * 4, d.metra.y - 72, 'jaja', { tam: 14, color: '#ffe066', vida: 30 });
           if (t % 14 === 0) Efectos.corazones(l.x + l.mira * 10, l.y - 34, 2);   // Rocky feliz
@@ -343,7 +342,7 @@ const Rocky = {
           d.vy = -8.5;
           // Rocky agarra el hueso gigante (el dibujo ya lo trae; el muñeco lo dibuja aparte)
           d.hueso = true;
-          g.spriteForzado = 'bateo_1';
+          g.spriteForzado = Sprites.tiene(Rocky, 'batazo_cargando_1') ? 'batazo_cargando_1' : 'bateo_1';
         }
       }
       // 2) El rival sube y baja; cuando pasa a la altura justa, Rocky batea
@@ -353,6 +352,8 @@ const Rocky = {
         p.poseForzada = poseDe(p, 'volando', { rot: (f - d.lanzo) * 10 });
         g.poseForzada = Object.assign({}, POSES_PERRO.parado, { incl: 40, d1: 70, d2: 60, cab: -10, cola: 80 });
         d.anguloHueso = -2.2;
+        // con dibujos: lleva el hueso para atrás (se inclina hacia atrás, cargando el batazo)
+        g.giroSprite = -Math.min(10, (f - d.lanzo) * 0.8);
         if (d.vy > 0 && p.y >= CONFIG.SUELO - 90) {
           d.bateo = f;
           Sonido.reproducir('golpeFuerte');
@@ -361,11 +362,17 @@ const Rocky = {
           Efectos.texto(CONFIG.ANCHO / 2, 80, '¡HOME RUN!', { tam: 60, color: '#ffe066', vida: 120, sube: 0 });
           d.vx = g.mira * 9;
           d.vy = -5;
+          // con dibujos: el swing. Pasa al dibujo con el brazo estirado y el hueso barre para adelante
+          if (Sprites.tiene(Rocky, 'batazo_terminado_1')) {
+            g.spriteForzado = 'batazo_terminado_1';   // el swing terminado, con el hueso adelante
+            g.giroSprite = 6;
+          }
         }
       }
       // 3) Sale volando de la pantalla
       if (d.bateo) {
-        d.anguloHueso = Math.min(1.4, d.anguloHueso + 0.5);
+        d.anguloHueso = Math.min(g.spriteForzado === 'rasguno1_1' ? 0.5 : 1.4, d.anguloHueso + 0.5);   // ...y barre para adelante
+        g.giroSprite = Math.max(0, (g.giroSprite || 0) - 0.5);
         p.x += d.vx;
         p.y += d.vy;
         d.vy += 0.05;
@@ -374,7 +381,7 @@ const Rocky = {
           d.estrella = true;
           Efectos.particula({ x: limitar(p.x, 20, 460), y: Math.max(30, p.y), vida: 60, color: '#fff', tam: 6, forma: 'estrella' });
         }
-        if (f === d.bateo + 30) { Efectos.globo(g.x, g.y - 116, '...', 60); g.spriteForzado = 'victoria_1'; }
+        if (f === d.bateo + 30) { Efectos.globo(g.x, g.y - 116, '...', 60); g.spriteForzado = 'victoria_1'; g.giroSprite = 0; }
       }
       return d.bateo && f >= d.bateo + 110;
     },
@@ -398,9 +405,41 @@ const Rocky = {
       circulo(ctx, x - 2.5, y + 2, 1.2, '#222');
     }
     const d = l.datosAnimacion;
-    if (l.estado === 'cinematica' && d.hueso && l.spriteForzado !== 'bateo_1' && l.spriteForzado !== 'victoria_1') {
-      // hueso-churro gigante
+    if (l.estado === 'cinematica' && d.hueso && l.spriteForzado === 'batazo_terminado_1') {
+      // estela del batazo (el hueso ya viene en el dibujo)
+      const t = l.frameEstado - (d.bateo || 0);
+      if (t < 10) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,255,255,${0.7 - t * 0.07})`;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(l.x + l.mira * 10, l.y - 70, 60, l.mira > 0 ? -2.0 : Math.PI - 0.6, l.mira > 0 ? 0.6 : Math.PI + 2.0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    const conDibujoDeHueso = ['bateo_1', 'victoria_1', 'batazo_cargando_1', 'batazo_terminado_1'].includes(l.spriteForzado);
+    if (l.estado === 'cinematica' && d.hueso && !conDibujoDeHueso) {
+      // hueso-churro gigante (con dibujos: en la mano estirada del swing)
+      const enMano = l.spriteForzado === 'rasguno1_1';
       ctx.save();
+      if (enMano) {
+        // estela del batazo
+        const t = l.frameEstado - (d.bateo || 0);
+        if (t < 10) {
+          ctx.strokeStyle = `rgba(255,255,255,${0.7 - t * 0.07})`;
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.arc(l.x + l.mira * 26, l.y - 70, 64, l.mira > 0 ? -2.0 : Math.PI - 0.6, l.mira > 0 ? 0.6 : Math.PI + 2.0);
+          ctx.stroke();
+        }
+        ctx.translate(l.x + l.mira * 34, l.y - 71);
+        ctx.scale(l.mira, 1);
+        ctx.rotate(d.anguloHueso || 0);
+        dibujarHuesoPintado(ctx);
+        ctx.restore();
+        return;
+      }
       ctx.translate(l.x + l.mira * 30, l.y - 92);
       ctx.scale(l.mira, 1);
       ctx.rotate(d.anguloHueso || -2.2);
@@ -470,3 +509,21 @@ const Rocky = {
 };
 
 PERSONAJES.push(Rocky);
+
+// Hueso gigante con contorno y sombra, del tamaño del que trae el dibujo del batazo.
+// Se dibuja acostado sobre el eje x: la mano agarra en x = 0 y la punta queda en x = 44.
+function dibujarHuesoPintado(ctx) {
+  const borde = '#2a1d12', claro = '#f3e6c8', sombra = '#c9ad7f';
+  const forma = (ancho, extra) => {
+    ctx.fillRect(-8 - extra, -ancho / 2, 52 + extra * 2, ancho);
+    for (const [x, y] of [[-9, -3.5], [-9, 3.5], [45, -3.5], [45, 3.5]]) {
+      ctx.beginPath(); ctx.arc(x, y, 4.6 + extra, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  ctx.fillStyle = borde; forma(6.5, 1.2);      // contorno oscuro
+  ctx.fillStyle = sombra; forma(6.5, 0);       // base (sombra)
+  ctx.save();                                   // brillo en la mitad de arriba
+  ctx.beginPath(); ctx.rect(-20, -12, 80, 11.5); ctx.clip();
+  ctx.fillStyle = claro; forma(5, -0.6);
+  ctx.restore();
+}
