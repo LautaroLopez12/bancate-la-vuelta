@@ -113,20 +113,27 @@ const Rocky = {
       volando:        { archivos: ['golpeado_1'], giro: -40, giroExtra: 0 },
       tumbado:        { archivos: ['tumbado_1'] },
       levantarse:     { archivos: ['agachado_1'] },
-      emote1:         { archivos: ['perreo_1'], balanceo: 7, velocidad: 0.45 },   // ¡perreo!
+      emote1:         { archivos: ['perreo_1'], balanceo: 7, velocidad: 0.45 },   // ¡perreo! (con los 2 dibujos lo elige elegir())
       emote2:         { archivos: ['jueguitos_1'] },
     },
     // Imágenes sueltas para entrada, victoria y fatality (las elige el código de abajo)
     // Jueguitos: toca con la rodilla (dibujo con la pelota en la rodilla), baja el pie
     // (guardia) y la pelota sube y baja dibujada por código. 3 toques de 30 frames.
     elegir(l) {
+      // Perreo: saca cola (perreo_1) y mete pelvis (perreo2_1), 1-2, 1-2
+      if (l.estado === 'emote' && l.emoteIndice === 0 && Sprites.tiene(Rocky, 'perreo2_1')) {
+        return Math.floor(l.frameEstado / 8) % 2 ? 'perreo2_1' : 'perreo_1';
+      }
       if (l.estado === 'emote' && l.emoteIndice === 1 && Sprites.tiene(Rocky, 'jueguitos_1')) {
         const t = l.frameEstado;
-        return t < 90 && t % 30 < 8 ? 'jueguitos_1' : 'guardia_1';
+        const conPies = Sprites.tiene(Rocky, 'jueguitos_rodilla_1');   // dibujos sin pelota (la pone el código)
+        if (t < 90 && t % 30 < 8) return conPies ? 'jueguitos_rodilla_1' : 'jueguitos_1';
+        return conPies ? 'jueguitos_pies_1' : 'guardia_1';
       }
       return null;
     },
     extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
+             'jueguitos_pies_1', 'jueguitos_rodilla_1', 'perreo2_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
              'jauria_nala', 'jauria_shulei', 'jauria_china'],
   },
@@ -407,14 +414,14 @@ const Rocky = {
     if (l.estado === 'emote' && l.emoteIndice === 1 && Sprites.tiene(Rocky, 'jueguitos_1')) {
       // la pelota: sube desde la rodilla y vuelve a caer justo para el próximo toque
       const t = l.frameEstado, enCiclo = t % 30;
-      let px = 22, py = -52;                                   // posición de la rodilla (como en el dibujo)
+      let px = 18, py = -52;                                   // arriba de la rodilla levantada
       if (t >= 90) {                                           // después del 3er toque cae al piso y rueda
         const k = t - 90;
-        px = 22 + k * 1.6;
+        px = 18 + k * 1.6;
         py = Math.min(-6, -52 - 30 * Math.sin(Math.PI * Math.min(1, k / 16)) + k * k * 0.12);
       } else if (enCiclo >= 8) {
         py = -52 - 42 * Math.sin(Math.PI * (enCiclo - 8) / 22);   // sube y baja
-      } else return;                                           // en el toque, la pelota ya viene en el dibujo
+      } else if (!Sprites.tiene(Rocky, 'jueguitos_rodilla_1')) return;   // el dibujo viejo ya trae la pelota en la rodilla
       dibujarPelota(ctx, l.x + l.mira * px, l.y + py, t);
     }
     if (l.estado === 'emote' && l.emoteIndice === 1 && !Sprites.tiene(Rocky, 'jueguitos_1')) {
