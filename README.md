@@ -51,6 +51,7 @@ bancate-la-vuelta/
 ├── index.html                 ← la página: el lienzo y la lista de archivos JS (en orden)
 ├── css/estilo.css             ← cómo se ve la página alrededor del juego
 ├── assets/sonidos/            ← acá van los audios cuando los tengamos
+├── assets/sprites/            ← dibujos a mano de cada personaje + guías para dibujar (ver su LEEME.md)
 └── js/
     ├── config.js              ← números generales (tamaño, gravedad, tiempo) y fórmulas de stats
     ├── motor/                 ← lo que comparten TODOS los personajes
@@ -60,6 +61,7 @@ bancate-la-vuelta/
     │   ├── dibujo.js          ← herramientas de dibujo: colores, contorno, sombras (el "estilo sprite")
     │   ├── dibujo-humano.js   ← el muñeco articulado de los humanos: cuerpo, ropa, cara, pelo y poses base
     │   ├── dibujo-perro.js    ← el muñeco articulado de los perros (Rocky y la estampida)
+    │   ├── sprites.js         ← personajes dibujados a mano cuadro por cuadro (si no hay dibujo, usa el muñeco)
     │   ├── entidades.js       ← botellas, perros de la estampida, actores de las animaciones
     │   ├── especiales.js      ← los TIPOS de especial (ráfaga, lanzamiento, embestida, ...)
     │   └── luchador.js        ← el luchador: máquina de estados, física, hitbox/hurtbox

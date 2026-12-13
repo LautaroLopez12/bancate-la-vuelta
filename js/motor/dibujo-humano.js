@@ -100,6 +100,22 @@ function poseDeAtaque(l, P) {
   return mezclarPoses(objetivo, base, suave((f - at.startup - at.active) / at.recovery));
 }
 
+// Dibuja una curvita a lo largo de un hueso: t0/t1 = de dónde a dónde (0 = inicio, 1 = fin),
+// lado = cuánto se corre hacia un costado (+ = atrás cuando cuelga), curva = cuánto se dobla.
+// Sirve para marcar músculos y pliegues de la ropa.
+function trazoEnHueso(ctx, a, b, t0, t1, lado, curva, grosor, color) {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const largo = Math.hypot(dx, dy) || 1;
+  const nx = -dy / largo, ny = dx / largo;
+  const p0 = { x: a.x + dx * t0 + nx * lado, y: a.y + dy * t0 + ny * lado };
+  const p1 = { x: a.x + dx * t1 + nx * lado, y: a.y + dy * t1 + ny * lado };
+  const tm = (t0 + t1) / 2;
+  ctx.strokeStyle = color; ctx.lineWidth = grosor; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(p0.x, p0.y);
+  ctx.quadraticCurveTo(a.x + dx * tm + nx * (lado + curva), a.y + dy * tm + ny * (lado + curva), p1.x, p1.y);
+  ctx.stroke();
+}
+
 // Las partes de ATRÁS (brazo y pierna lejanos) van más oscuras: da profundidad.
 function aparienciaDeAtras(ap) {
   const r = Object.assign({}, ap);
@@ -183,6 +199,13 @@ function dibujarPierna(ctx, cadera, rodilla, pie, anguloCanilla, ap, cx, pisando
       const largo = Math.hypot(dir.x, dir.y) || 1;
       const borde = { x: pie.x - dir.x / largo * 1.6, y: pie.y - dir.y / largo * 1.6 };
       linea(ctx, { x: borde.x - 4, y: borde.y }, { x: borde.x + 4, y: borde.y }, 0.8, pal.contorno);
+      if (ESTILO.detallado) {
+        // el jean se "amontona" arriba de la zapatilla y se arruga en la rodilla
+        trazoEnHueso(ctx, rodilla, pie, 0.72, 0.86, -1.5, 1.2, 0.7, pal.sombraProfunda);
+        trazoEnHueso(ctx, rodilla, pie, 0.55, 0.7, 1.2, -1, 0.6, pal.sombraProfunda);
+        trazoEnHueso(ctx, rodilla, pie, 0.05, 0.3, -2, 0.6, 0.6, pal.sombra);
+        trazoEnHueso(ctx, rodilla, pie, 0.15, 0.6, -0.4, 0.3, 0.7, pal.brillo);
+      }
     },
   });
   pintar(ctx, caminoMiembro(cadera, rodilla, cx.muslo, radioRodilla, cx.musculo * 0.6, 0.3), ap.pantalon, {
@@ -191,6 +214,13 @@ function dibujarPierna(ctx, cadera, rodilla, pie, anguloCanilla, ap, cx, pisando
       circulo(ctx, rodilla.x + 1.2, rodilla.y - 1.2, 0.8, pal.sombra);
       if (ap.rayaPantalon) linea(ctx, { x: cadera.x - 2.6, y: cadera.y }, { x: rodilla.x - 2.2, y: rodilla.y }, 0.9, ap.rayaPantalon);
       else linea(ctx, { x: cadera.x - 1.5, y: cadera.y + 1 }, { x: rodilla.x - 1.6, y: rodilla.y }, 0.5, pal.sombra);
+      if (ESTILO.detallado) {
+        // pliegues del pantalón: entrepierna, mitad del muslo y arriba de la rodilla
+        trazoEnHueso(ctx, cadera, rodilla, 0.15, 0.4, 1.8, -1.4, 0.7, pal.sombraProfunda);
+        trazoEnHueso(ctx, cadera, rodilla, 0.5, 0.75, -2.2, 1, 0.6, pal.sombraProfunda);
+        trazoEnHueso(ctx, cadera, rodilla, 0.78, 0.95, 1.6, -0.8, 0.6, pal.sombra);
+        trazoEnHueso(ctx, cadera, rodilla, 0.2, 0.8, -1.2, 0.5, 0.8, pal.brillo);
+      }
     },
   });
   dibujarZapatilla(ctx, pie, anguloCanilla, ap, pisando);
@@ -262,6 +292,16 @@ function dibujarTorso(ctx, p, ap, cx) {
       ctx.beginPath(); ctx.moveTo(-ci * 0.4, -T * 0.25); ctx.quadraticCurveTo(0, -T * 0.18, ci * 0.6, -T * 0.3); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-ci * 0.2, -T * 0.08); ctx.quadraticCurveTo(ci * 0.3, -T * 0.02, ci * 0.8 + pz * 0.5, -T * 0.12); ctx.stroke();
       linea(ctx, { x: -ca - 1, y: 0.4 }, { x: ca + pz * 0.5 + 1, y: 0.6 }, 0.9, pal.contorno);
+      if (ESTILO.detallado) {
+        // más pliegues: debajo del pecho, la espalda y tirones de la tela hacia la cadera
+        ctx.strokeStyle = pal.sombraProfunda; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(-hb * 0.6, -T * 0.55); ctx.quadraticCurveTo(-hb * 0.2, -T * 0.42, -ci * 0.1, -T * 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pe * 0.2, -T * 0.52); ctx.quadraticCurveTo(pe * 0.5, -T * 0.4, pe * 0.95, -T * 0.45); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-ci * 0.7, -T * 0.12); ctx.lineTo(-ci * 0.2, -T * 0.32); ctx.stroke();
+        ctx.strokeStyle = pal.brillo; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(hb * 0.3, -T * 0.88); ctx.quadraticCurveTo(pe * 0.8, -T * 0.82, pe * 0.9, -T * 0.66); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-hb * 0.75, -T * 0.7); ctx.lineTo(-hb * 0.8, -T * 0.4); ctx.stroke();
+      }
       // Estampa, letras, rayas... (lo define cada personaje)
       if (ap.dibujarPecho) ap.dibujarPecho(ctx, { x: 0, y: -T }, p);
     },
@@ -286,11 +326,33 @@ function dibujarBrazo(ctx, hombro, codo, mano, ap, cx, tipoMano) {
       },
     });
   } else {
-    pintar(ctx, caminoMiembro(hombro, codo, cx.brazo, radioCodo, cx.musculo, cx.musculo * 0.5), ap.piel);
-    pintar(ctx, caminoMiembro(codo, mano, radioCodo, cx.antebrazo * 0.72, cx.musculo * 0.7, 0.2, 0.3), ap.piel);
+    pintar(ctx, caminoMiembro(hombro, codo, cx.brazo, radioCodo, cx.musculo, cx.musculo * 0.5), ap.piel, {
+      detalle(ctx, pal) {
+        if (!ESTILO.detallado) return;
+        // separación entre bíceps y tríceps, y el bíceps con brillo
+        trazoEnHueso(ctx, hombro, codo, 0.45, 0.95, 0.3, 0.4, 0.6, pal.sombraProfunda);
+        trazoEnHueso(ctx, hombro, codo, 0.5, 0.85, -cx.brazo * 0.55, -0.4, 0.8, pal.brillo);
+      },
+    });
+    pintar(ctx, caminoMiembro(codo, mano, radioCodo, cx.antebrazo * 0.72, cx.musculo * 0.7, 0.2, 0.3), ap.piel, {
+      detalle(ctx, pal) {
+        if (!ESTILO.detallado) return;
+        // músculo del antebrazo y el hueso de la muñeca
+        trazoEnHueso(ctx, codo, mano, 0.1, 0.6, -0.4, -0.8, 0.6, pal.sombraProfunda);
+        trazoEnHueso(ctx, codo, mano, 0.15, 0.5, -cx.antebrazo * 0.5, -0.3, 0.7, pal.brillo);
+        trazoEnHueso(ctx, codo, mano, 0.02, 0.12, 0.6, 0.3, 0.6, pal.sombraProfunda);   // pliegue del codo
+      },
+    });
     // Manga corta: tapa la mitad de arriba del brazo
     const mitad = { x: mezclar(hombro.x, codo.x, 0.5), y: mezclar(hombro.y, codo.y, 0.5) };
-    pintar(ctx, caminoMiembro(hombro, mitad, cx.brazo + 1.3, cx.brazo + 1.0), ap.mangas, { sombra: 1.2 });
+    pintar(ctx, caminoMiembro(hombro, mitad, cx.brazo + 1.3, cx.brazo + 1.0), ap.mangas, {
+      sombra: 1.2,
+      detalle(ctx, pal) {
+        if (!ESTILO.detallado) return;
+        trazoEnHueso(ctx, hombro, mitad, 0.35, 0.8, 1, -0.6, 0.7, pal.sombraProfunda);
+        trazoEnHueso(ctx, hombro, mitad, 0.2, 0.7, -1.4, 0.4, 0.8, pal.brillo);
+      },
+    });
   }
   dibujarMano(ctx, mano, codo, ap, tipoMano);
 }
@@ -390,6 +452,18 @@ function dibujarCabeza(ctx, c, p, ap) {
       // Pómulo
       ctx.fillStyle = 'rgba(200,80,70,0.18)';
       ctx.beginPath(); ctx.ellipse(0.55 * r, 0.35 * r, 0.25 * r, 0.16 * r, 0, 0, Math.PI * 2); ctx.fill();
+      if (ESTILO.detallado) {
+        // sombra debajo de la ceja, aleta de la nariz, surco de la sonrisa y la mandíbula
+        ctx.fillStyle = pal.sombra;
+        ctx.beginPath(); ctx.ellipse(0.62 * r, -0.28 * r, 0.32 * r, 0.12 * r, 0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.sombraProfunda; ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.moveTo(1.0 * r, 0.08 * r); ctx.quadraticCurveTo(0.9 * r, 0.3 * r, 1.08 * r, 0.32 * r); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0.82 * r, 0.32 * r); ctx.quadraticCurveTo(0.72 * r, 0.52 * r, 0.8 * r, 0.7 * r); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-0.2 * r, 0.75 * r); ctx.quadraticCurveTo(0.3 * r, 1.05 * r, 0.8 * r, 1.0 * r); ctx.stroke();
+        ctx.strokeStyle = pal.brillo; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(0.85 * r, -0.7 * r); ctx.quadraticCurveTo(1.0 * r, -0.45 * r, 0.98 * r, -0.25 * r); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0.45 * r, 0.15 * r); ctx.lineTo(0.7 * r, 0.12 * r); ctx.stroke();
+      }
       dibujarGesto(ctx, r, p.cara || 'normal', ap, pal);
     },
   });
@@ -446,7 +520,7 @@ function dibujarGesto(ctx, r, cara, ap, pal) {
     linea(ctx, { x: ojo.x - 1.4, y: ojo.y - 0.6 }, { x: ojo.x + 1.4, y: ojo.y - 0.7 }, 0.7, tinta);
     // ceja: enojada si está serio o gritando
     const enojado = cara === 'serio' || cara === 'grito';
-    linea(ctx, { x: 0.28 * r, y: -0.5 * r }, { x: 0.95 * r, y: (enojado ? -0.3 : -0.45) * r }, 1.3, ceja);
+    linea(ctx, { x: 0.28 * r, y: -0.5 * r }, { x: 0.95 * r, y: (enojado ? -0.3 : -0.45) * r }, ap.cejasGruesas ? 1.8 : 1.3, ceja);
   }
 
   // Boca (de perfil, cerca del borde de la cara)

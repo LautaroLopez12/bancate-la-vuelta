@@ -35,6 +35,9 @@ const MetralletaLopez = {
   // ---------- 2) Apariencia ----------
   apariencia: {
     pixelArt: true,               // se dibuja en pixel art (ver "MODO PIXEL ART" en motor/dibujo.js)
+    tamPixel: 1,                  // pixelitos más chicos = más detalle
+    detallado: true,              // sombras en más capas, músculos y pliegues marcados
+    cejasGruesas: true,
     escala: 1.17,
     piel: '#c68a5e',
     pelo: '#1c1511',
@@ -71,6 +74,21 @@ const MetralletaLopez = {
   aparienciaAlternativa: {
     remera: '#e6e6e6', mangas: '#e6e6e6', pantalon: '#2b2b33', zapatillas: '#2b2b33', suela: '#e6e6e6', detalleZapatillas: '#2b6fd6',
     dibujarPecho(ctx, hombro) { pintar(ctx, (c) => c.rect(hombro.x + 1.5, hombro.y + 5, 5, 6), '#2b6fd6', { brillo: 0 }); },
+  },
+
+  // ---------- 2b) Dibujos a mano (pixel art cuadro por cuadro) ----------
+  // Las imágenes van en esta carpeta con nombres tipo guardia_1.png, golpe1_2.png...
+  // Cada imagen: 320 x 240 píxeles, mirando a la derecha, con los pies en el ancla.
+  // Mientras falte una animación, se usa el muñeco de código. Guías para dibujar
+  // encima: assets/sprites/metralleta-lopez/_guias/
+  sprites: {
+    carpeta: 'assets/sprites/metralleta-lopez/',
+    ancla: { x: 160, y: 232 },
+    pixelesPorUnidad: 2,
+    // Cada animación que ya esté dibujada se anota acá, con cuántos cuadros tiene.
+    // Ejemplo:  guardia: { cuadros: 4 },  golpe1: { cuadros: 3 },
+    // (la lista de todas las posibles está en ANIMACIONES_SPRITE, en motor/sprites.js)
+    animaciones: {},
   },
 
   // ---------- 3) Golpes normales ----------

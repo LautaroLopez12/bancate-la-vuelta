@@ -103,6 +103,7 @@ function paleta(color) {
     sombra: mezclarColor(color, ESTILO.colorSombra, 0.38),
     base: color,
     brillo: mezclarColor(color, ESTILO.colorBrillo, 0.28),
+    sombraProfunda: mezclarColor(color, ESTILO.colorSombra, 0.62),
   };
 }
 
@@ -135,9 +136,20 @@ function pintar(ctx, trazar, color, op = {}) {
   }
   // 2) sombra (toda la parte)
   ctx.beginPath(); trazar(ctx);
-  ctx.fillStyle = pal.sombra;
+  ctx.fillStyle = ESTILO.detallado ? pal.sombraProfunda : pal.sombra;
   ctx.fill();
   ctx.clip();   // de acá en adelante no se pinta nada fuera de la parte
+
+  // 2b) en modo detallado: la sombra va en dos escalones (profunda en el borde, media adentro),
+  //     como los sprites pintados a mano
+  if (ESTILO.detallado) {
+    ctx.save();
+    ctx.translate(despSombra * 0.35, -despSombra * 0.6);
+    ctx.beginPath(); trazar(ctx);
+    ctx.fillStyle = pal.sombra;
+    ctx.fill();
+    ctx.restore();
+  }
 
   // 3) color base corrido hacia la luz (adelante y arriba)
   ctx.save();
@@ -296,7 +308,7 @@ function paletaPixel(ap) {
   for (const c of colores.concat(ap.coloresExtra || [], COLORES_FIJOS)) {
     for (const base of [c, mezclarColor(c, ESTILO.colorSombra, 0.38)]) {
       const pal = paleta(base);
-      for (const t of [pal.contorno, pal.sombra, pal.base, pal.brillo]) lista.push(aRGB(t));
+      for (const t of [pal.contorno, pal.sombraProfunda, pal.sombra, pal.base, pal.brillo]) lista.push(aRGB(t));
     }
   }
   const resultado = { lista, cache: new Map() };
@@ -324,7 +336,7 @@ function colorMasParecido(pal, r, g, b) {
 function dibujarPixelado(ctx, x, y, ancho, alto, ap, dibujar) {
   const m = ctx.getTransform();
   const pxPorUnidad = Math.hypot(m.a, m.b);                      // píxeles reales por unidad del mundo
-  const R = pxPorUnidad / (PIXEL_ART.tamPixel * CONFIG.NITIDEZ);  // pixelitos del sprite por unidad
+  const R = pxPorUnidad / ((ap.tamPixel || PIXEL_ART.tamPixel) * CONFIG.NITIDEZ);  // pixelitos del sprite por unidad
   const W = Math.ceil(ancho * R), H = Math.ceil(alto * R * 1.2);
   if (!PIXEL_ART.borrador) PIXEL_ART.borrador = document.createElement('canvas');
   const borrador = PIXEL_ART.borrador;
@@ -335,7 +347,9 @@ function dibujarPixelado(ctx, x, y, ancho, alto, ap, dibujar) {
   b.setTransform(1, 0, 0, 1, 0, 0);
   b.clearRect(0, 0, W, H);
   b.setTransform(R, 0, 0, R, Math.round(W / 2) - x * R, Math.round(alto * R) - y * R);
+  ESTILO.detallado = !!ap.detallado;   // sombreado en más capas y detalles finos (ver pintar)
   dibujar(b);
+  ESTILO.detallado = false;
 
   // 2) cada píxel al color más parecido de la paleta (y nada de semitransparencias)
   const img = b.getImageData(0, 0, W, H);

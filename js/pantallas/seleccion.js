@@ -155,6 +155,7 @@ function dibujarLuchadorEnRetrato(ctx, r) {
     if (r.pj.tipo === 'perro') dibujarPerro(c, 0, 0, 1, pose, r.apariencia);
     else dibujarHumano(c, 0, 0, 1, pose, r.apariencia);
   };
+  if (Sprites.dibujar(ctx, r)) return;   // si tiene dibujo a mano, usamos ese
   if (r.apariencia.pixelArt) dibujarPixelado(ctx, 0, 0, 140, 130, r.apariencia, dibujarCuerpo);
   else dibujarCuerpo(ctx);
 }
