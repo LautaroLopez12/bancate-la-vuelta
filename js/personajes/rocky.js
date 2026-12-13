@@ -75,14 +75,14 @@ const Rocky = {
     ojo: '#000',
     largo: 70, grosor: 36, alto: 40,
     orejas: 'rosa',
-    collar: '#b3262f',          // collar rojo con chapita
+    collar: null,               // Rocky nunca usó collar
     tamCabeza: 1.18,            // cabezón, como buen pitbull
     hocico: 0.85,               // hocico corto y cuadrado
     musculoso: true,
     anteojos: true,
     escalaSombra: 0.9,
   },
-  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0', collar: '#2b6fd6' },
+  aparienciaAlternativa: { color: '#5b4636', colorHocico: '#634c3b', pecho: '#e8d9c0' },
 
   // ---------- 3) Golpes: rasguños y mordiscos ----------
   ataques: {
@@ -228,7 +228,7 @@ const Rocky = {
           d.metra.spriteForzado = 'golpeAgachado_1';      // el brazo estirado justo a la altura de la cabeza
           d.metra.y = CONFIG.SUELO + (Math.sin(t * 0.3) > 0 ? 1 : 0);
           if (t % 24 === 12) Efectos.texto(d.metra.x - d.metra.mira * 4, d.metra.y - 72, 'jaja', { tam: 14, color: '#ffe066', vida: 30 });
-          if (t % 18 === 0) Efectos.corazones(l.x, l.y - 40, 2);
+          if (t % 14 === 0) Efectos.corazones(l.x + l.mira * 10, l.y - 34, 2);   // Rocky feliz
         }
       }
     },
@@ -377,6 +377,16 @@ const Rocky = {
     }
 
     if (l.estado === 'victoria') {
+      const d = l.datosAnimacion;
+      if (d.llego) {
+        // lo están acariciando: levanta la cabeza hacia Metralleta, lengua afuera,
+        // mueve la cola rapidísimo y le tiembla la cola hasta el cuerpo de la alegría
+        const t = f - d.llego;
+        return Object.assign({}, POSES_PERRO.parado, {
+          cola: 55 + Math.sin(t * 1.1) * 45, cab: -22 + Math.sin(t * 0.3) * 4, incl: -4,
+          cuerpoY: Math.sin(t * 1.1) > 0 ? -0.5 : 0, lengua: true, boca: 0.5,
+        });
+      }
       return Object.assign({}, POSES_PERRO.parado, { cola: 40 + Math.sin(f * 0.6) * 40, cab: -10, lengua: f > 30, boca: f > 30 ? 0.4 : 0 });
     }
     return null;
