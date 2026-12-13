@@ -42,6 +42,7 @@ const PantallaPelea = {
     this.entidades = [];
     this.l1.reiniciar(150, 1);
     this.l2.reiniciar(330, -1);
+    Camara.seguir(this.l1, this.l2, true);   // la cámara arranca centrada entre los dos
     for (const l of this.luchadores) l.apariencia = this.aparienciaOriginal(l);
     this.reloj = CONFIG.TIEMPO_ROUND * CONFIG.FPS;
     this.congelar = 0;
@@ -109,6 +110,7 @@ const PantallaPelea = {
       case 'victoria': this.faseVictoria(f); break;
       case 'resultado': this.faseResultado(); break;
     }
+    Camara.seguir(this.l1, this.l2);   // la cámara va siguiendo el punto medio entre los dos
   },
 
   faseEntrada(f) {
@@ -149,6 +151,7 @@ const PantallaPelea = {
     this.moverEntidades();
     this.resolverGolpes();
     this.separarCuerpos();
+    Camara.limitarLuchadores(this.l1, this.l2);   // no se pueden ir más lejos de lo que ve la cámara
 
     if (this.reloj > 0) this.reloj--;
 
@@ -225,6 +228,7 @@ const PantallaPelea = {
     this.moverEntidades();
     this.resolverGolpes();
     this.separarCuerpos();
+    Camara.limitarLuchadores(this.l1, this.l2);   // no se pueden ir más lejos de lo que ve la cámara
     // Si le pegó normal, o se acabó el tiempo, se cae y listo
     if (perdedor.estado !== 'mareado' || f > 300) {
       if (perdedor.estado === 'mareado') { perdedor.vy = -3; perdedor.enAire = true; perdedor.cambiarEstado('volando'); }
@@ -413,8 +417,11 @@ const PantallaPelea = {
     const E = CONFIG.ESCALA;
     const temblor = Efectos.desplazamientoTemblor();
 
-    // ---- El mundo (en coordenadas de 480x270, agrandadas x2) ----
-    ponerEscala(ctx, E, temblor.x * E, temblor.y * E);
+    // ---- El mundo (en coordenadas de 480x270, agrandadas x2 y con el zoom de la cámara) ----
+    // Movemos todo para que el borde de la cámara quede en el borde de la pantalla
+    // y agrandamos con el zoom (ver motor/camara.js).
+    const Z = Camara.ZOOM;
+    ponerEscala(ctx, E * Z, (temblor.x - Camara.x * Z) * E, (temblor.y - Camara.y * Z) * E);
     this.escenario.dibujarFondo(ctx, this.tiempo);
 
     // El que está atacando se dibuja adelante
@@ -431,7 +438,7 @@ const PantallaPelea = {
 
     // ---- Interfaz (en coordenadas de pantalla 960x540) ----
     ponerEscala(ctx, 1);
-    Efectos.dibujarTextos(ctx, E);
+    Efectos.dibujarTextos(ctx, E, Camara);
     if (!['fatality', 'victoria', 'resultado'].includes(this.fase)) this.dibujarHUD(ctx);
     this.dibujarAnuncios(ctx);
     if (this.pausa) this.dibujarPausa(ctx);

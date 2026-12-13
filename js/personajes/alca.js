@@ -293,7 +293,7 @@ const Alca = {
         Sonido.reproducir('golpeFuerte');
         Efectos.sacudir(12, 26);
         Efectos.chispas(p.x, p.y - 60, '#fff', 40);
-        Efectos.texto(CONFIG.ANCHO / 2, 80, '¡BORRADO DEL MAPA!', { tam: 46, color: '#ffe066', vida: 120, sube: 0 });
+        Efectos.texto(CONFIG.ANCHO / 2, 80, '¡BORRADO DEL MAPA!', { fijo: true, tam: 46, color: '#ffe066', vida: 120, sube: 0 });
         d.vx = g.mira * 16; d.vy = -3;
       }
       if (t > 80 && !p.oculto) {

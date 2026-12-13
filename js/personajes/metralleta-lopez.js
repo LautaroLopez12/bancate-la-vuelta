@@ -295,7 +295,7 @@ const MetralletaLopez = {
         g.poseForzada = Object.assign({}, POSES_HUMANO.victoria, { cara: 'grito', mirarCamara: false, lean: -8, cab: -14 });
         g.spriteForzado = 'fatality_grito';
         Sonido.reproducir('dale-boca');
-        Efectos.texto(CONFIG.ANCHO / 2, 70, '¡DALE BOCA!', { tam: 64, color: '#ffd200', borde: '#123c9c', vida: 130, sube: 0 });
+        Efectos.texto(CONFIG.ANCHO / 2, 70, '¡DALE BOCA!', { fijo: true, tam: 64, color: '#ffd200', borde: '#123c9c', vida: 130, sube: 0 });
       }
       if (d.taclo && f >= d.taclo + 70 && f % 20 === 0 && f < d.taclo + 150) {
         Efectos.confeti(azar(100, 380), 40, ['#ffd200', '#123c9c', '#ffd200', '#2a5fd6'], 30);
@@ -311,7 +311,7 @@ const MetralletaLopez = {
       const T = d.taclo ? f - d.taclo : -1;
       if (T === 160) {
         Efectos.globo(g.x, g.y - 106, '¡¡CHAQUE!!', 40);
-        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡¡CHAQUE!!', { tam: 56, color: '#ffd200', borde: '#123c9c', vida: 40, sube: 0 });
+        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡¡CHAQUE!!', { fijo: true, tam: 56, color: '#ffd200', borde: '#123c9c', vida: 40, sube: 0 });
         g.spriteForzado = 'fatality_carga';
         Sonido.reproducir('cargar');
       }
@@ -334,7 +334,7 @@ const MetralletaLopez = {
           { lean: 26, cab: -14, bA1: -40, bA2: 20, bF1: -30, bF2: 30, manoA: 'abierta', manoF: 'abierta', cara: 'grito' });
         Efectos.globo(g.x, g.y - 106, '¡ACHÁ!', 50);
         g.spriteForzado = 'fatality_achu';
-        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡ACHÁ!', { tam: 72, color: '#ffffff', borde: '#123c9c', vida: 70, sube: 0 });
+        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡ACHÁ!', { fijo: true, tam: 72, color: '#ffffff', borde: '#123c9c', vida: 70, sube: 0 });
         Sonido.reproducir('estornudo');
         Sonido.reproducir('rayo');
         Efectos.sacudir(9, 60);

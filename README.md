@@ -59,6 +59,7 @@ bancate-la-vuelta/
     │   ├── entrada.js         ← teclado + joysticks → "acciones" (golpe, patada, ...)
     │   ├── sonido.js          ← efectos de sonido (y dónde enchufar audios propios)
     │   ├── efectos.js         ← chispas, papelitos, textos flotantes, temblor de pantalla
+    │   ├── camara.js          ← la cámara con zoom que sigue a los luchadores
     │   ├── dibujo.js          ← herramientas de dibujo: colores, contorno, sombras (el "estilo sprite")
     │   ├── dibujo-humano.js   ← el muñeco articulado de los humanos: cuerpo, ropa, cara, pelo y poses base
     │   ├── dibujo-perro.js    ← el muñeco articulado de los perros (Rocky y la estampida)
@@ -95,6 +96,7 @@ bancate-la-vuelta/
 - **Todo se cuenta en frames** (1 frame = 1/60 s). Un golpe tiene *startup* (preparación), *active* (pega) y *recovery* (vuelve a la guardia).
 - **Hurtbox / hitbox:** rectángulos. Si la hitbox de un golpe toca la hurtbox del rival, pega. Un golpe pega una sola vez.
 - **Máquina de estados:** el luchador siempre está en un estado (`quieto`, `caminar`, `ataque`, `golpeado`, ...) y eso decide qué puede hacer.
+- **Cámara:** el escenario entero es el "mundo" y la cámara muestra un pedazo con zoom (`Camara.ZOOM`, en `motor/camara.js`). Sigue el punto medio entre los dos luchadores, frena en los bordes del escenario y no deja que se separen más de lo que entra en pantalla. Para ver más o menos cerca, cambiá `ZOOM`.
 - **Personajes como datos:** el motor es uno solo; cada personaje es un archivo con números, poses y animaciones.
 - **Sin imágenes:** los personajes y el escenario se dibujan con código (formas y ángulos), así que todo se puede tocar desde el código.
 - **Look de sprite:** cada parte del cuerpo se pinta con borde oscuro, sombra abajo/atrás y brillo arriba/adelante (la luz viene siempre de adelante). La forma de cada uno sale de su `complexion` (hombros, panza, brazos...), así el mismo código hace a Metralleta robusto y a Alca con pancita.
