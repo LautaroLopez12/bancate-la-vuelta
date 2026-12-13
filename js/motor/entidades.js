@@ -99,15 +99,25 @@ class PerroEstampida {
   }
 
   dibujar(ctx) {
+    // Si el dueño tiene el dibujo de este perro (ej: jauria_nala.png), usamos el dibujo
+    const falso = { x: this.x, y: CONFIG.SUELO - (Math.sin(this.frame * 0.6) > 0 ? 1 : 0), mira: this.direccion, pj: this.dueno.pj };
+    if (this.ap.sprite && Sprites.dibujarImagen(ctx, falso, this.ap.sprite)) {
+      this.dibujarNombre(ctx, this.ap.altoDibujo || 34);
+      return;
+    }
     const s = Math.sin(this.frame * 0.6);
     const pose = { cuerpoY: Math.abs(s) * -2, incl: s * 4, d1: 30 + s * 40, d2: -10 - s * 40, t1: -30 - s * 40, t2: 20 + s * 40,
                    cola: 70, boca: 0.4, lengua: true };
     dibujarPerro(ctx, this.x, CONFIG.SUELO, this.direccion, pose, this.ap);
-    // nombre arriba
+    this.dibujarNombre(ctx, (this.ap.alto + this.ap.grosor) * (this.ap.escala || 1) + 14);
+  }
+
+  // nombre arriba del perro
+  dibujarNombre(ctx, altura) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.font = 'bold 7px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(this.nombre, this.x, CONFIG.SUELO - (this.ap.alto + this.ap.grosor) * (this.ap.escala || 1) - 14);
+    ctx.fillText(this.nombre, this.x, CONFIG.SUELO - altura);
   }
 }
 

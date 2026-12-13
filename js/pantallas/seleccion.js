@@ -72,8 +72,10 @@ const PantallaSeleccion = {
       const r = this.retratos[i];
       ctx.save();
       ctx.beginPath(); ctx.rect(x, y0, anchoTarjeta, altoTarjeta); ctx.clip();
-      const escalaRetrato = pj.tipo === 'perro' ? 1.25 : 1.62;
-      ctx.translate(x + anchoTarjeta / 2 - (pj.tipo === 'perro' ? 12 : 0), y0 + altoTarjeta - 50);
+      // con dibujos, el tamaño depende de su altura (Rocky es más alto que Metralleta)
+      const perroMuñeco = pj.tipo === 'perro' && !pj.sprites;
+      const escalaRetrato = pj.sprites ? 1.62 * 84 / pj.cuerpo.alto : (perroMuñeco ? 1.25 : 1.62);
+      ctx.translate(x + anchoTarjeta / 2 - (perroMuñeco ? 12 : 0), y0 + altoTarjeta - 50);
       ctx.scale(escalaRetrato, escalaRetrato);
       r.x = 0; r.y = 0;
       r.estado = (elegido1 && this.listo[1]) || (elegido2 && this.listo[2]) ? 'victoria' : 'quieto';
@@ -113,7 +115,7 @@ const PantallaSeleccion = {
     ctx.font = 'italic 14px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffd23a';
     ctx.textAlign = 'left';
-    ctx.fillText('"' + pj.apodo + '"', x + 14, y + 72);
+    if (pj.apodo) ctx.fillText('"' + pj.apodo + '"', x + 14, y + 72);   // algunos no tienen apodo
 
     // Stats con cuadraditos (1 a 5)
     const stats = [['VIDA', pj.stats.vida], ['FUERZA', pj.stats.fuerza], ['VELOCIDAD', pj.stats.velocidad]];
@@ -133,16 +135,14 @@ const PantallaSeleccion = {
       }
     });
 
-    // Especiales
+    // Especiales: solo el nombre (lo que hace cada uno queda como sorpresa)
     ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    ctx.fillStyle = '#ffd23a';
     pj.especiales.forEach((esp, i) => {
-      const yy = y + 100 + i * 42;
+      ctx.fillText(`Especial ${i + 1}:`, x + 205, y + 100 + i * 42);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(esp.nombre, x + 205, y + 117 + i * 42);
       ctx.fillStyle = '#ffd23a';
-      ctx.fillText(`Especial ${i + 1}: ${esp.nombre}`, x + 205, yy);
-      ctx.fillStyle = '#ddd';
-      ctx.font = '12px "Trebuchet MS", sans-serif';
-      envolverTexto(ctx, esp.descripcion, x + 205, yy + 15, 225, 14);
-      ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
     });
   },
 };
@@ -158,19 +158,4 @@ function dibujarLuchadorEnRetrato(ctx, r) {
   if (Sprites.dibujar(ctx, r)) return;   // si tiene dibujo a mano, usamos ese
   if (r.apariencia.pixelArt) dibujarPixelado(ctx, 0, 0, 140, 130, r.apariencia, dibujarCuerpo);
   else dibujarCuerpo(ctx);
-}
-
-// Escribe un texto largo en varias líneas (corta por palabras)
-function envolverTexto(ctx, texto, x, y, anchoMax, altoLinea) {
-  const palabras = texto.split(' ');
-  let linea = '';
-  for (const palabra of palabras) {
-    const prueba = linea ? linea + ' ' + palabra : palabra;
-    if (ctx.measureText(prueba).width > anchoMax && linea) {
-      ctx.fillText(linea, x, y);
-      linea = palabra;
-      y += altoLinea;
-    } else linea = prueba;
-  }
-  ctx.fillText(linea, x, y);
 }

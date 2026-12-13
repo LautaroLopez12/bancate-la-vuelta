@@ -86,6 +86,12 @@ const Sprites = {
     }
   },
 
+  // ¿Este personaje tiene cargada esta imagen? (para no dibujar dos veces lo que ya trae el dibujo)
+  tiene(pj, archivo) {
+    const img = pj.sprites && this.imagenes.get(`${pj.sprites.carpeta}${archivo}.png`);
+    return !!(img && img.complete && img.naturalWidth);
+  },
+
   // Lista de imágenes (sin ".png") de una animación, en orden
   archivosDe(nombre, anim) {
     if (anim.archivos) return anim.archivos;
@@ -100,7 +106,7 @@ const Sprites = {
     const sp = l.pj.sprites;
     const img = this.imagenes.get(`${sp.carpeta}${archivo}.png`);
     if (!img || !img.complete || !img.naturalWidth) return false;
-    const escala = 1 / (sp.pixelesPorUnidad || 1);
+    const escala = (l.escalaSprite || 1) / (sp.pixelesPorUnidad || 1);   // escalaSprite: para crecer al transformarse
     ctx.save();
     ctx.imageSmoothingEnabled = false;               // pixel art: sin suavizar
     ctx.translate(l.x, l.y - alturaGiro);
@@ -152,7 +158,7 @@ const Sprites = {
   dibujar(ctx, l) {
     const sp = l.pj.sprites;
     if (!sp) return false;
-    if (l.spriteForzado) return this.dibujarImagen(ctx, l, l.spriteForzado);   // cinemáticas
+    if (l.spriteForzado) return this.dibujarImagen(ctx, l, l.spriteForzado, l.giroSprite || 0);   // cinemáticas
     if (l.poseForzada) {
       // Cinemática: si la pose dice qué dibujo usar (sprite: 'volando', etc.), lo usamos
       const nombre = l.poseForzada.sprite;
@@ -160,7 +166,8 @@ const Sprites = {
       if (!anim) return false;                       // si no, sigue el muñeco
       const archivos = this.archivosDe(nombre, anim);
       const archivo = archivos[Math.floor(l.frameEstado / 10) % archivos.length];
-      if (nombre === 'volando' && l.poseForzada.rot) return this.dibujarImagen(ctx, l, archivo, l.poseForzada.rot + 50, 40);
+      // volando gira con la pose; giroExtra = cuánto ya viene girado el dibujo (Metralleta: 50)
+      if (nombre === 'volando' && l.poseForzada.rot) return this.dibujarImagen(ctx, l, archivo, l.poseForzada.rot + (anim.giroExtra ?? 50), 40);
       if (nombre === 'mareado') return this.dibujarImagen(ctx, l, archivo, Math.sin(l.frameEstado * 0.1) * 6);
       return this.dibujarImagen(ctx, l, archivo);
     }
@@ -176,8 +183,12 @@ const Sprites = {
     if (que.tiempo !== undefined && repite) cuadro = Math.floor(que.tiempo * fps / 60) % archivos.length;
     else cuadro = Math.min(archivos.length - 1, Math.floor((que.progreso || 0) * archivos.length));
     if (que.alReves) cuadro = archivos.length - 1 - cuadro;
-    // mareado: se bambolea de un lado al otro (gira un poquito desde los pies)
-    const giro = que.nombre === 'mareado' ? Math.sin(l.frameEstado * 0.1) * 6 : 0;
-    return this.dibujarImagen(ctx, l, archivos[cuadro], giro);
+    // mareado: se bambolea de un lado al otro (gira un poquito desde los pies).
+    // Cualquier animación puede pedir lo mismo con "balanceo: grados" (y "velocidad").
+    let giro = que.nombre === 'mareado' ? Math.sin(l.frameEstado * 0.1) * 6 : 0;
+    if (anim.balanceo) giro = Math.sin(l.frameEstado * (anim.velocidad || 0.3)) * anim.balanceo;
+    if (anim.giro) giro = anim.giro;                 // dibujo girado fijo (ej: volando con el dibujo de golpeado)
+    const alturaGiro = anim.giro ? 40 : 0;
+    return this.dibujarImagen(ctx, l, archivos[cuadro], giro, alturaGiro);
   },
 };

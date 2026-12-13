@@ -12,7 +12,7 @@ const Alca = {
   // ---------- 1) Datos ----------
   id: 'alca',
   nombre: 'Alca',
-  apodo: 'El campeón (según él)',
+  apodo: null,   // por ahora sin apodo en la pantalla de selección
   descripcion: 'Boxeador autodidacta con una técnica malísima, pero cuando la embocás duele. Se cansa rápido.',
   tipo: 'humano',
   stats: { vida: 3, fuerza: 4, velocidad: 4 },

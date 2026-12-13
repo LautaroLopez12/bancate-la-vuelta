@@ -17,37 +17,68 @@ from PIL import Image
 
 CARPETA = sys.argv[1]
 ORIG = os.path.join(CARPETA, '_originales-ia')
-ALTO = 168            # alto del personaje parado, en píxeles del sprite
+PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 'rocky'...
 
-# archivo original -> (nombre de salida, cómo escalarlo)
-#   'alto'  = que mida ALTO de alto (para la imagen oficial)
-#   número  = alto que tenía el personaje parado en esa tanda de imágenes
+# Tabla de cada personaje: archivo original -> (nombre de salida, cómo escalarlo)
+#   'alto'  = que mida ALTO de alto
+#   número  = alto que tenía el personaje PARADO en esa tanda de imágenes
+#             (así todas las poses de la tanda quedan a la misma escala)
 #   ('ancho', n) = que mida n de ancho (para cuando está acostado)
-POSES = [
-    ('oficial-guardia.png', 'guardia_1', 'alto'),
-    ('caminar.png', 'caminar_1', 166),
-    ('agachado.png', 'agachado_1', 166),
-    ('salto.png', 'salto_1', 166),
-    # Tanda de Gemini (originales a la mitad: el personaje parado mide ~550 px)
-    ('golpe1_jab.png', 'golpe1_1', 550),
-    ('golpe2_cross.png', 'golpe2_1', 550),
-    ('golpe3_gancho.png', 'golpe3_1', 550),
-    ('patada_baja.png', 'patada_1', 550),
-    ('especial1_estornudo_carga.png', 'especial1_1', 550),
-    ('especial1_estornudo_suelta.png', 'especial1_2', 550),
-    ('especial2_fernet_carga.png', 'especial2_1', 550),
-    ('especial2_fernet_lanza.png', 'especial2_2', 550),
-    ('golpeado.png', 'golpeado_1', 550),
-    ('tumbado_ko.png', 'tumbado_1', ('ancho', 160)),
-    ('entrada_pulgar.png', 'entrada_1', 550),
-    ('emote1_birra.png', 'emote1_1', 550),
-    ('emote2_brazos_abiertos.png', 'emote2_1', 550),
-    ('victoria.png', 'victoria_1', 550),
-    ('bloqueo.png', 'bloqueo_1', 550),
-    ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
-]
-# Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
-BOCA = [('especial1_1', 'fatality_carga'), ('especial1_2', 'fatality_achu'), ('entrada_1', 'fatality_senia')]
+#   ('altoFijo', n) = que mida n de alto (para los perros chicos)
+PERSONAJES = {
+    'metralleta-lopez': {
+        'alto': 168,      # alto del personaje parado, en píxeles del sprite
+        'poses': [
+            ('oficial-guardia.png', 'guardia_1', 'alto'),
+            ('caminar.png', 'caminar_1', 166),
+            ('agachado.png', 'agachado_1', 166),
+            ('salto.png', 'salto_1', 166),
+            # Tanda de Gemini (originales a la mitad: el personaje parado mide ~550 px)
+            ('golpe1_jab.png', 'golpe1_1', 550),
+            ('golpe2_cross.png', 'golpe2_1', 550),
+            ('golpe3_gancho.png', 'golpe3_1', 550),
+            ('patada_baja.png', 'patada_1', 550),
+            ('especial1_estornudo_carga.png', 'especial1_1', 550),
+            ('especial1_estornudo_suelta.png', 'especial1_2', 550),
+            ('especial2_fernet_carga.png', 'especial2_1', 550),
+            ('especial2_fernet_lanza.png', 'especial2_2', 550),
+            ('golpeado.png', 'golpeado_1', 550),
+            ('tumbado_ko.png', 'tumbado_1', ('ancho', 160)),
+            ('entrada_pulgar.png', 'entrada_1', 550),
+            ('emote1_birra.png', 'emote1_1', 550),
+            ('emote2_brazos_abiertos.png', 'emote2_1', 550),
+            ('victoria.png', 'victoria_1', 550),
+            ('bloqueo.png', 'bloqueo_1', 550),
+            ('barrida.png', 'patadaAgachada_1', 550),
+            ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
+            ('fatality_mega_estornudo.png', 'fatality_achu', 550),
+        ],
+        # Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
+        'boca': [('especial1_1', 'fatality_carga'), ('entrada_1', 'fatality_senia')],
+    },
+    'rocky': {
+        'alto': 192,      # un 15% más alto que Metralleta
+        'poses': [(n + '.png', n + '_1', 508) for n in [
+            'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
+            'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
+            'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos']] + [
+            # Rocky común (chiquito, en 4 patas) y los perros de la estampida
+            ('rocky_chico_feliz1.png', 'chico_feliz_1', ('altoFijo', 80)),
+            ('rocky_chico_feliz2.png', 'chico_feliz_2', ('altoFijo', 80)),
+            ('rocky_chico_caminar.png', 'chico_caminar_1', ('altoFijo', 80)),
+            ('rocky_chico_comiendo.png', 'chico_comiendo_1', ('altoFijo', 71)),
+            ('perro_nala.png', 'jauria_nala', ('altoFijo', 62)),
+            ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 56)),
+            ('perro_china.png', 'jauria_china', ('altoFijo', 58)),
+            ('perro_heroi.png', 'jauria_heroi', ('altoFijo', 84)),   # Heroi es grandote
+        ],
+        'boca': [],
+    },
+}
+DATOS = PERSONAJES[PERSONAJE]
+ALTO = DATOS['alto']
+POSES = DATOS['poses']
+BOCA = DATOS['boca']
 
 
 def es_fondo(a):
@@ -134,12 +165,14 @@ for archivo, nombre, modo in POSES:
     fig = recortar(ruta)
     if modo == 'alto':
         k = ALTO / fig.size[1]
-    elif isinstance(modo, tuple):
+    elif isinstance(modo, tuple) and modo[0] == 'ancho':
         k = modo[1] / fig.size[0]
+    elif isinstance(modo, tuple):
+        k = modo[1] / fig.size[1]
     else:
         k = ALTO / modo
     chico = escalar(fig, k)
-    cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)
+    cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)   # acostados y perros: al medio
     hechos[nombre] = (chico, cx)
     contorno(poner_en_cuadro(chico, cx)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
     print(nombre, chico.size)

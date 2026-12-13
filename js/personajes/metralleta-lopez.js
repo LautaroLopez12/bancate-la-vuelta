@@ -239,6 +239,7 @@ const MetralletaLopez = {
         // Aparece Rocky corriendo desde atrás de Metralleta
         d.rocky = new Actor('rocky', g.mira === 1 ? -40 : CONFIG.ANCHO + 40, g.mira);
         d.rocky.estado = 'caminar';
+        d.rocky.spriteForzado = 'tacle_hombro_1';   // con dibujos: viene cargando con el hombro
         mundo.entidades.push(d.rocky);
         Sonido.reproducir('ladrido');
       }
@@ -250,6 +251,7 @@ const MetralletaLopez = {
           d.taclo = f;
           d.rocky.estado = 'quieto';
           d.rocky.poseForzada = Object.assign({}, POSES_PERRO.parado, { incl: -12, cab: 25 });
+          d.rocky.spriteForzado = 'victoria_1';
           Sonido.reproducir('tacle');
           Efectos.sacudir(6, 16);
           Efectos.chispas(p.x, p.y - 50, '#fff', 16);
@@ -259,7 +261,7 @@ const MetralletaLopez = {
       if (d.taclo && !p.oculto) {
         const t = f - d.taclo;
         p.poseForzada = poseDe(p, 'volando', { rot: t * 8 });
-        p.y = mezclar(CONFIG.SUELO, p.pj.tipo === "perro" ? 160 : 125, suave(t / 30)) + (t > 30 ? Math.sin(t * 0.1) * 3 : 0);
+        p.y = mezclar(CONFIG.SUELO, p.pj.tipo === 'perro' && !p.pj.sprites ? 160 : 125, suave(t / 30)) + (t > 30 ? Math.sin(t * 0.1) * 3 : 0);
         p.x += g.mira * (t < 30 ? 1 : 0.1);
       }
       // Metralleta se cambia la ropa: azul y amarillo
@@ -419,7 +421,7 @@ const MetralletaLopez = {
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
 // Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).
-const NARIZ_EN_DIBUJO = { fatality_carga: { x: 0, y: -73 }, fatality_achu: { x: 21, y: -71 } };
+const NARIZ_EN_DIBUJO = { fatality_carga: { x: 0, y: -73 }, fatality_achu: { x: 21, y: -69 } };
 function narizDe(l) {
   const n = NARIZ_EN_DIBUJO[l.spriteForzado];
   if (n && Sprites.imagenes.get(l.pj.sprites.carpeta + l.spriteForzado + '.png')) return { x: l.x + l.mira * n.x, y: l.y + n.y };
