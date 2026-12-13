@@ -26,7 +26,7 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #   ('ancho', n) = que mida n de ancho (para cuando está acostado)
 #   ('altoFijo', n) = que mida n de alto (para los perros chicos)
 AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
-                'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05}
+                'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05, 'perreo2': 1.05}
 
 PERSONAJES = {
     'metralleta-lopez': {
