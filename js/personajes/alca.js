@@ -78,7 +78,8 @@ const Alca = {
       levantarse:     { archivos: ['agachado_1'] },
     },
     // Dibujos que se usan "a mano": especiales, emotes, entrada, victoria y la reventada
-    extras: ['especial1_1', 'especial2_1', 'especial2_2', 'entrada_1', 'victoria_1',
+    extras: ['especial1_1', 'especial1_prepara', 'especial2_1', 'especial2_2', 'entrada_1', 'entrada_2', 'entrada_3', 'victoria_1',
+             'emote1_1', 'emote2_1', 'emote2_2',
              'fatality_cana', 'fatality_tira', 'fatality_machete', 'fatality_corte1', 'fatality_corte2',
              'fatality_pina', 'fatality_ahi_tenes'],
     // Elige el dibujo en los momentos que no son un golpe común
@@ -88,7 +89,8 @@ const Alca = {
         const def = l.especial.def;
         if (def.tipo === 'embestida') {   // palomita: se prepara (agachado, o directo si viene saltando) y se tira de boca
           const prep = l.especial.datos.desdeAire ? 4 : def.preparacion;
-          return f < prep ? (l.especial.datos.desdeAire ? 'salto_1' : 'agachado_1') : 'especial1_1';
+          const preparando = Sprites.tiene(Alca, 'especial1_prepara') ? 'especial1_prepara' : 'agachado_1';   // cara de loco, lengua afuera
+          return f < prep ? (l.especial.datos.desdeAire ? 'salto_1' : preparando) : 'especial1_1';
         }
         const d = l.especial.datos;
         if (!d.victima) return 'golpe1_1';                                // estira el brazo para agarrarlo
@@ -98,13 +100,13 @@ const Alca = {
         return (d.ultimaPinia || 0) % 2 === 0 ? 'especial2_1' : 'golpe3_1';   // ganchos alternados
       }
       if (l.estado === 'emote') {
-        if (l.emoteIndice === 0) return Math.floor(f / 6) % 2 ? 'golpe1_1' : 'golpe2_1';   // boxeo de sombra
-        return { archivo: 'agachado_1', giro: Math.sin(f * 0.3) * 3 };                    // sin aire
+        if (l.emoteIndice === 0) return Math.floor(f / 6) % 2 ? 'guardia_1' : 'emote1_1';   // sombra: "USH", sorprendido con piquito
+        return f < 40 ? 'emote2_1' : 'emote2_2';                                          // peluca rubia: guiña y se la saca
       }
       if (l.estado === 'entrada') {
-        // se rasca la cabeza: el cuerpo quieto y las manos alternan (una adelante, después la otra)
-        const dos = Sprites.tiene(Alca, 'entrada_2');
-        return dos && Math.floor(f / 6) % 2 ? 'entrada_2' : 'entrada_1';
+        // se rasca la cabeza: el cuerpo quieto y las manos van cambiando (se despeina todo)
+        const cuadros = Sprites.tiene(Alca, 'entrada_3') ? ['entrada_1', 'entrada_2', 'entrada_3', 'entrada_2'] : ['entrada_1'];
+        return cuadros[Math.floor(f / 5) % cuadros.length];
       }
       if (l.estado === 'victoria' && !l.spriteForzado) return f < 40 ? 'guardia_1' : 'victoria_1';
       return null;
@@ -192,12 +194,9 @@ const Alca = {
       alEmpezar(l) { Efectos.texto(l.x, l.y - 104, 'USH', { tam: 22, vida: 60, color: '#ffe066' }); },
     },
     {
-      nombre: 'Sin aire',  // se cansa (está fuera de forma)
-      duracion: 120,
-      cadaFrame(l, f) {
-        if (f % 30 === 0) Efectos.texto(l.x, l.y - 80, 'uf... uf...', { tam: 14, vida: 30 });
-        if (f % 12 === 0) Efectos.particula({ x: l.x + azar(-6, 8) * l.mira, y: l.y - 78, vx: azar(-0.5, 0.5), vy: -0.5, gravedad: 0.15, vida: 25, color: '#9fd8ff', tam: 2, forma: 'circulo' });
-      },
+      nombre: 'Peluca rubia',  // se pone una peluca rubia, le guiña a la cámara y se la saca (rapidito)
+      duracion: 70,
+      alEmpezar(l) { Efectos.texto(l.x, l.y - 110, '*guiño*', { tam: 16, vida: 40, color: '#ffe066' }); },
     },
   ],
 
@@ -383,8 +382,8 @@ const Alca = {
           ? { lean: 24, bF1: 80, bF2: 30, bA1: -60, bA2: 20, cara: 'aguante' }
           : { lean: 20, bA1: 85, bA2: 25, bF1: -30, bF2: 50, cara: 'aguante' });
       }
-      // manos en las rodillas, agitado
-      return Object.assign({}, G, { lean: 48 + Math.sin(f * 0.3) * 3, cab: -30, bA1: 40, bA2: -10, bF1: 50, bF2: -15, pA1: -15, pA2: 0, pF1: 20, pF2: -10, cara: 'dolor' });
+      // peluca (muñeco sin dibujos): mano en el pelo y sonrisa
+      return Object.assign({}, G, { lean: -2, bF1: 160, bF2: 60, manoF: 'abierta', cara: 'contento' });
     }
 
     if (l.estado === 'entrada') {

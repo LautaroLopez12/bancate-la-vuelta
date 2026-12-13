@@ -70,7 +70,7 @@ PERSONAJES = {
             'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
             'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
             'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos',
-            'batazo_cargando', 'batazo_terminado']] + [
+            'batazo_cargando', 'batazo_terminado', 'perreo2', 'jueguitos_pies', 'jueguitos_rodilla']] + [
             # Rocky común (chiquito, en 4 patas) y los perros de la estampida
             ('rocky_chico_feliz1.png', 'chico_feliz_1', ('altoFijo', 80)),
             ('rocky_chico_feliz2.png', 'chico_feliz_2', ('altoFijo', 80)),
@@ -97,6 +97,10 @@ PERSONAJES = {
             ('fatality_transformado_machete', 'fatality_machete'), ('fatality_machetazo1', 'fatality_corte1'),
             ('fatality_machetazo2', 'fatality_corte2'), ('fatality_pina_final', 'fatality_pina'),
             ('fatality_ahi_tenes', 'fatality_ahi_tenes'),
+            # emotes, entrada y la preparación de la palomita
+            ('palomazo_preparando', 'especial1_prepara'), ('sombra_ush', 'emote1_1'),
+            ('peluca_guino', 'emote2_1'), ('peluca_sacando', 'emote2_2'),
+            ('entrada_rasca_a', 'entrada_2'), ('entrada_rasca_b', 'entrada_3'),
         ]] + [
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
