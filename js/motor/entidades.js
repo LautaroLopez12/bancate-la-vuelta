@@ -24,11 +24,13 @@
 //    golpe       -> datos del golpe (daño, empuje, etc.)
 
 class Botella {
-  // Botella de fernet que Metralleta revolea. Vuela en arco y se rompe al caer.
-  constructor(dueno, x, y, vx, vy, golpe) {
+  // Botella de fernet que Metralleta revolea. Vuela derecho hacia el rival
+  // (gravedad 0). Si algún día queremos que haga arco, le pasamos gravedad > 0.
+  constructor(dueno, x, y, vx, vy, golpe, gravedad = 0) {
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.vx = vx; this.vy = vy;
+    this.gravedad = gravedad;
     this.golpe = golpe;
     this.angulo = 0;
     this.vivo = true;
@@ -37,7 +39,7 @@ class Botella {
   actualizar() {
     this.x += this.vx;
     this.y += this.vy;
-    this.vy += 0.16;                 // su propia gravedad, más suave
+    this.vy += this.gravedad;        // 0 = vuela en línea recta
     this.angulo += 0.35 * Math.sign(this.vx);
     if (this.y >= CONFIG.SUELO - 3) this.romper();
     if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;

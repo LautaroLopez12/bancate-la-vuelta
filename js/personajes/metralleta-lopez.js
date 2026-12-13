@@ -46,10 +46,10 @@ const MetralletaLopez = {
     remera: '#26262c',            // remera negra
     mangas: '#26262c',
     mangaLarga: false,
-    pantalon: '#5b7fae',          // jean clarito, como el de la foto
+    pantalon: '#4a4b52',          // jean gris oscuro, como el dibujo oficial
     zapatillas: '#ecebe6',        // zapatillas blancas
     suela: '#b9b9b9',
-    detalleZapatillas: '#c0392b',
+    detalleZapatillas: '#cfcfcf',
     coloresExtra: ['#9a6644', '#7a4c32'],   // tonos de piel con barba (para el pixel art)
     musculos: true,               // se le marcan los pectorales
     // Robusto y deportista: hombros anchos, brazos gruesos, sin panza
@@ -57,9 +57,6 @@ const MetralletaLopez = {
     // Estampa chiquita en la remera (como la de la foto). Se dibuja con el torso
     // "derecho": los hombros están en (hombro.x, hombro.y) y adelante es +x.
     dibujarPecho(ctx, hombro) {
-      // Correa del bolsito cruzado (sale del hombro de atrás y baja hasta la cadera)
-      linea(ctx, { x: hombro.x - 6, y: hombro.y + 0.5 }, { x: hombro.x + 9, y: hombro.y + 19 }, 2, '#0c0c0f');
-      linea(ctx, { x: hombro.x - 5.6, y: hombro.y - 0.2 }, { x: hombro.x + 9.4, y: hombro.y + 18.2 }, 0.6, '#4a4a52');
       pintar(ctx, (c) => c.rect(hombro.x + 1.5, hombro.y + 5, 5, 6), '#d8402f', {
         brillo: 0, sombra: 0.6,
         detalle(ctx) {
@@ -88,7 +85,14 @@ const MetralletaLopez = {
     // Cada animación que ya esté dibujada se anota acá, con cuántos cuadros tiene.
     // Ejemplo:  guardia: { cuadros: 4 },  golpe1: { cuadros: 3 },
     // (la lista de todas las posibles está en ANIMACIONES_SPRITE, en motor/sprites.js)
-    animaciones: {},
+    // Dibujos hechos con IA a partir de las fotos de Lautaro (ver _originales-ia/).
+    // Las animaciones que no están acá usan el muñeco de código hasta que tengan dibujo.
+    animaciones: {
+      guardia:  { cuadros: 2, fps: 2 },   // respira: baja 1 píxel y vuelve
+      caminar:  { cuadros: 2, fps: 5 },   // paso largo / guardia
+      agachado: { cuadros: 1 },
+      salto:    { cuadros: 1 },
+    },
   },
 
   // ---------- 3) Golpes normales ----------
@@ -151,13 +155,13 @@ const MetralletaLopez = {
     },
     {
       nombre: 'Lluvia de Fernet',
-      descripcion: 'Revolea tres botellas en arco que cubren toda la pantalla.',
+      descripcion: 'Revolea tres botellas de fernet que salen derecho hacia el rival.',
       tipo: 'lanzamiento',
       duracion: 40,
       proyectiles: [
-        { frame: 12, vx: 3.2, vy: -4.5 },
-        { frame: 20, vx: 4.8, vy: -4.8 },
-        { frame: 28, vx: 6.6, vy: -5.0 },
+        { frame: 12, vx: 6.5, alto: 74 },   // altura de la cara
+        { frame: 20, vx: 6.5, alto: 62 },   // altura del pecho
+        { frame: 28, vx: 6.5, alto: 74 },
       ],
       golpe: { danio: 40, hitstun: 16, blockstun: 10, empuje: 2 },
     },
@@ -198,7 +202,7 @@ const MetralletaLopez = {
   // FATALITY: "¡Dale Boca!"
   fatality: {
     nombre: '¡DALE BOCA!',
-    duracion: 300,
+    duracion: 400,
     actualizar(g, p, f, mundo) {
       const d = g.datosAnimacion;
       if (f === 0) {
@@ -223,8 +227,8 @@ const MetralletaLopez = {
           Efectos.chispas(p.x, p.y - 50, '#fff', 16);
         }
       }
-      // El rival sube y queda flotando en el aire
-      if (d.taclo && !d.cayendo) {
+      // El rival sube y queda flotando en el aire (hasta que lo desintegra el rayo)
+      if (d.taclo && !p.oculto) {
         const t = f - d.taclo;
         p.poseForzada = poseDe(p, 'volando', { rot: t * 8 });
         p.y = mezclar(CONFIG.SUELO, p.pj.tipo === "perro" ? 160 : 125, suave(t / 30)) + (t > 30 ? Math.sin(t * 0.1) * 3 : 0);
@@ -249,18 +253,70 @@ const MetralletaLopez = {
         Sonido.reproducir('dale-boca');
         Efectos.texto(CONFIG.ANCHO / 2, 70, '¡DALE BOCA!', { tam: 64, color: '#ffd200', borde: '#123c9c', vida: 130, sube: 0 });
       }
-      if (d.taclo && f >= d.taclo + 70 && f % 20 === 0 && f < d.taclo + 170) {
+      if (d.taclo && f >= d.taclo + 70 && f % 20 === 0 && f < d.taclo + 150) {
         Efectos.confeti(azar(100, 380), 40, ['#ffd200', '#123c9c', '#ffd200', '#2a5fd6'], 30);
         Efectos.texto(azar(120, 360), azar(110, 160), 'JAMEJAMEJA', { tam: 26, color: f % 40 === 0 ? '#ffd200' : '#2a5fd6', borde: '#000', vida: 45 });
       }
-      // Al final el rival cae
-      if (d.taclo && f >= d.taclo + 190) {
-        if (!d.cayendo) { d.cayendo = true; d.vy = 0; }
-        d.vy += 0.5;
-        p.y = Math.min(CONFIG.SUELO, p.y + d.vy);
-        if (p.y >= CONFIG.SUELO && !d.cayo) { d.cayo = true; Efectos.sacudir(5, 12); Efectos.polvo(p.x, CONFIG.SUELO, 14); Sonido.reproducir('caida'); p.poseForzada = poseDe(p, 'tumbado'); }
+
+      // ---- El final: el estornudo-rayo que desintegra al rival ----
+      // Línea de tiempo (frames contados desde el tacle de Rocky):
+      //   +160  "A... aaa..." -> toma aire, se le junta energía en la cara
+      //   +200  "¡ACHÚ!"      -> sale el rayo azul y amarillo hacia el rival
+      //   +200..+255          -> el rival se va desarmando en partículas
+      //   +255                -> el rival desaparece
+      //   +290                -> se apaga el rayo, termina
+      const T = d.taclo ? f - d.taclo : -1;
+      if (T === 160) {
+        Efectos.globo(g.x, g.y - 106, 'A... aaa...', 40);
+        Sonido.reproducir('cargar');
       }
-      return f >= (d.taclo || 999) + 240;
+      if (T >= 160 && T < 200) {
+        // se tira para atrás tomando aire (cada vez más)
+        const t = suave((T - 160) / 40);
+        g.poseForzada = mezclarPoses(POSES_HUMANO.guardia,
+          { lean: -20, cab: -28, bA1: 60, bA2: 90, bF1: 70, bF2: 80, cara: 'dolor' }, t);
+        // chispitas de energía que se juntan en la nariz
+        const nariz = narizDe(g);
+        if (T % 2 === 0) {
+          const ang = azar(0, Math.PI * 2), r = azar(18, 30);
+          Efectos.particula({ x: nariz.x + Math.cos(ang) * r, y: nariz.y + Math.sin(ang) * r,
+                              vx: -Math.cos(ang) * r / 14, vy: -Math.sin(ang) * r / 14, vida: 14,
+                              color: T % 4 === 0 ? '#ffd200' : '#5d8bff', tam: 2, forma: 'circulo' });
+        }
+      }
+      if (T === 200) {
+        g.poseForzada = Object.assign({}, POSES_HUMANO.guardia,
+          { lean: 26, cab: -14, bA1: -40, bA2: 20, bF1: -30, bF2: 30, manoA: 'abierta', manoF: 'abierta', cara: 'grito' });
+        Efectos.globo(g.x, g.y - 106, '¡ACHÚ!', 50);
+        Efectos.texto(CONFIG.ANCHO / 2, 60, '¡ACHÚ!', { tam: 72, color: '#ffffff', borde: '#123c9c', vida: 70, sube: 0 });
+        Sonido.reproducir('estornudo');
+        Sonido.reproducir('rayo');
+        Efectos.sacudir(9, 60);
+        d.rayo = new Objeto(0, 0, dibujarRayoEstornudo, 90);
+        d.rayo.desde = () => narizDe(g);
+        d.rayo.hasta = () => ({ x: p.x, y: p.y - 40 });
+        mundo.entidades.push(d.rayo);
+      }
+      // El rival se desintegra: se pone transparente y suelta pedacitos
+      if (T >= 200 && T < 255) {
+        p.alfa = 1 - (T - 200) / 55;
+        p.x += g.mira * 0.4;   // el rayo lo empuja un poquito
+        for (let i = 0; i < 3; i++) {
+          Efectos.particula({ x: p.x + azar(-14, 14), y: p.y - azar(5, 80), vx: g.mira * azar(1, 3.5), vy: azar(-1.5, 0.5),
+                              vida: azar(20, 40), color: ['#ffd200', '#2a5fd6', '#ffffff', '#3a2a22'][i % 4 + (T % 2)] || '#ffd200',
+                              tam: azar(1.5, 3) });
+        }
+      }
+      if (T === 255) {
+        p.oculto = true;
+        Efectos.chispas(p.x, p.y - 40, '#ffd200', 40);
+        Efectos.chispas(p.x, p.y - 40, '#2a5fd6', 40);
+        Efectos.chispas(p.x, p.y - 40, '#ffffff', 20);
+        Efectos.sacudir(6, 14);
+        Sonido.reproducir('caida');
+      }
+      if (T === 275) g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { cara: 'contento', mirarCamara: true, bF1: 55, bF2: 25, manoF: 'pulgar' });
+      return f >= (d.taclo || 999) + 320;
     },
   },
 
@@ -321,5 +377,68 @@ const MetralletaLopez = {
     return null;
   },
 };
+
+// ------------------------------------------------------------
+//  Ayudas para la fatality
+// ------------------------------------------------------------
+
+// Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
+function narizDe(l) {
+  const esc = l.apariencia.escala || 1;
+  return { x: l.x + l.mira * 9 * esc, y: l.y - 76 * esc };
+}
+
+// El rayo del estornudo: diseño propio, azul y amarillo como la camiseta.
+// Son 3 capas (brillo azul afuera, amarillo al medio, blanco en el centro)
+// que tiemblan, más anillos que viajan por el rayo y una bola en la nariz.
+// "o" es el Objeto: o.frame cuenta los frames, o.desde() y o.hasta() dan las puntas.
+function dibujarRayoEstornudo(ctx, o) {
+  const a = o.desde(), b = o.hasta();
+  const largo = Math.hypot(b.x - a.x, b.y - a.y);
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  // crece rápido al principio y se achica al final
+  const vida = o.frame;
+  const fuerza = Math.min(1, vida / 6) * Math.min(1, (90 - vida) / 20);
+  if (fuerza <= 0) return;
+  const tiembla = Math.sin(vida * 1.7) * 1.5;
+  const alcance = Math.min(1, vida / 5) * (largo + 30);  // el rayo "viaja" hasta el rival
+
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  ctx.rotate(ang);
+  const capas = [
+    { ancho: 30, color: 'rgba(42, 95, 214, 0.45)' },
+    { ancho: 20, color: 'rgba(42, 95, 214, 0.9)' },
+    { ancho: 13, color: '#ffd200' },
+    { ancho: 6,  color: '#fffbe8' },
+  ];
+  for (const c of capas) {
+    const w = (c.ancho + tiembla) * fuerza;
+    ctx.fillStyle = c.color;
+    ctx.beginPath();
+    ctx.moveTo(0, -w * 0.3);                       // fino en la nariz...
+    ctx.lineTo(alcance, -w / 2);                   // ...gordo en la punta
+    ctx.arc(alcance, 0, w / 2, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(0, w * 0.3);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // anillos que viajan por el rayo
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    const x = ((vida * 6 + i * 40) % Math.max(1, alcance));
+    const h = (8 + x / Math.max(1, alcance) * 14) * fuerza;
+    ctx.beginPath();
+    ctx.ellipse(x, 0, 3, h, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // bola de energía en la nariz
+  ctx.fillStyle = 'rgba(255, 210, 0, 0.9)';
+  ctx.beginPath(); ctx.arc(0, 0, (9 + tiembla) * fuerza, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, 0, 4 * fuerza, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 
 PERSONAJES.push(MetralletaLopez);

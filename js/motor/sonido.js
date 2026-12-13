@@ -104,6 +104,8 @@ const SONIDOS_SINTETIZADOS = {
   mover:       (s) => { s.tono(600, 600, 0.04, 'square', 0.4); },
   elegir:      (s) => { s.tono(500, 1000, 0.12, 'square', 0.6); },
   transformar: (s) => { s.tono(120, 900, 0.6, 'sawtooth', 0.5); },
+  cargar:      (s) => { s.tono(200, 700, 0.6, 'triangle', 0.4); },
+  rayo:        (s) => { s.ruido(1.2, 1.2, 2500); s.tono(90, 60, 1.2, 'sawtooth', 0.7); },
   fatality:    (s) => { s.tono(110, 55, 1.2, 'sawtooth', 0.9); },
   festejo:     (s) => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => s.tono(f, f, 0.12), i * 110)); },
 };

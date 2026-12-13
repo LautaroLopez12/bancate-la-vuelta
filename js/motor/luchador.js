@@ -72,6 +72,8 @@ class Luchador {
     this.duracionEstado = 0;           // cuánto dura golpeado/bloqueo/aturdido
     this.direccionCaminar = 1;
     this.poseForzada = null;           // pose que imponen las animaciones
+    this.alfa = 1;                     // 1 = se ve entero, 0 = invisible (para desintegrarse)
+    this.oculto = false;               // true = no se dibuja (ej: lo desintegró una fatality)
     this.emoteIndice = 0;
     this.datosAnimacion = {};
     this.sinControl = false;
@@ -411,6 +413,7 @@ function dibujarLuchador(ctx, l) {
   let pose = l.poseForzada;
   if (!pose && pj.poseExtra) pose = pj.poseExtra(l);
   if (!pose) pose = pj.tipo === 'perro' ? posePerroBase(l) : poseHumanaBase(l);
+  if (l.oculto) return;                // lo desintegraron: no se dibuja nada
 
   // Sombra en el piso
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -425,10 +428,12 @@ function dibujarLuchador(ctx, l) {
     if (pj.tipo === 'perro') dibujarPerro(c, l.x, l.y, l.mira, pose, ap);
     else dibujarHumano(c, l.x, l.y, l.mira, pose, ap);
   };
+  ctx.globalAlpha = l.alfa ?? 1;       // "??" = si no tiene alfa, usá 1
   if (Sprites.dibujar(ctx, l)) { /* tiene dibujo a mano para esta animación (ver sprites.js) */ }
   else if (ap.pixelArt) dibujarPixelado(ctx, l.x, l.y, 200, 150, ap, dibujarCuerpo);   // ver "MODO PIXEL ART" en dibujo.js
   else dibujarCuerpo(ctx);
 
   // 3) Cosas extra del personaje (plato de comida, etc.)
   if (pj.dibujarExtra) pj.dibujarExtra(ctx, l, pose);
+  ctx.globalAlpha = 1;
 }

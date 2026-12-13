@@ -36,7 +36,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 
 | | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Fatality |
 |---|---|---|---|---|---|---|
-| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas en arco) | ¡Dale Boca! |
+| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡ACHÚ! (rayo que desintegra) |
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Nala, Shulei, la China y Heroi) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | Ráfaga eterna *(provisoria)* |
 
@@ -97,6 +97,7 @@ bancate-la-vuelta/
 - **Personajes como datos:** el motor es uno solo; cada personaje es un archivo con números, poses y animaciones.
 - **Sin imágenes:** los personajes y el escenario se dibujan con código (formas y ángulos), así que todo se puede tocar desde el código.
 - **Look de sprite:** cada parte del cuerpo se pinta con borde oscuro, sombra abajo/atrás y brillo arriba/adelante (la luz viene siempre de adelante). La forma de cada uno sale de su `complexion` (hombros, panza, brazos...), así el mismo código hace a Metralleta robusto y a Alca con pancita.
+- **Dibujos hechos con IA:** Metralleta ya tiene su dibujo oficial (hecho con IA a partir de sus fotos) en guardia, caminando, agachado y saltando. Los originales están en `assets/sprites/metralleta-lopez/_originales-ia/` y `herramientas/preparar-sprites-ia.py` les borra el fondo magenta y los deja del tamaño justo. Los movimientos que todavía no tienen dibujo usan el muñeco de código.
 - **Pixel art:** si un personaje tiene `pixelArt: true` en su apariencia, se dibuja en chiquito, cada píxel se pasa al color más parecido de su paleta y se agranda sin suavizar (ver "MODO PIXEL ART" en `motor/dibujo.js`). Así todas sus animaciones salen pixeladas sin dibujar cuadro por cuadro. Por ahora lo tiene Metralleta.
 - **Nitidez:** el juego piensa en 960x540 pero el lienzo real es Full HD (`CONFIG.NITIDEZ = 2`). Si en alguna compu anda lento, se pone en 1.
 

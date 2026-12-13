@@ -10,7 +10,7 @@
 //
 //  Tipos disponibles:
 //    rafaga       -> se carga y suelta un golpe de área adelante (estornudo)
-//    lanzamiento  -> tira proyectiles en arco (botellas de fernet)
+//    lanzamiento  -> tira proyectiles derecho al rival (botellas de fernet)
 //    embestida    -> sale disparado hacia adelante (tacle de Rocky, palomita de Alca)
 //    estampida    -> llama perros que entran por detrás del rival
 //    agarre       -> agarra al rival y le mete una serie de golpes (Alca)
@@ -58,11 +58,13 @@ const TIPOS_ESPECIAL = {
     iniciar() {},
     actualizar(l, def, f, mundo) {
       l.vx = 0;
-      // def.proyectiles = [{ frame, vx, vy }, ...]  -> una botella por cada uno
+      // def.proyectiles = [{ frame, vx, alto }, ...]  -> una botella por cada uno
+      // "alto" = a qué altura sale (desde los pies). vy y gravedad son opcionales.
       for (const pr of def.proyectiles) {
         if (f === pr.frame) {
           Sonido.reproducir('aire');
-          mundo.entidades.push(new Botella(l, l.x + l.mira * 10, l.y - 78, pr.vx * l.mira, pr.vy, golpeConFuerza(l, def.golpe)));
+          mundo.entidades.push(new Botella(l, l.x + l.mira * 14, l.y - (pr.alto || 70), pr.vx * l.mira, pr.vy || 0,
+                                           golpeConFuerza(l, def.golpe), pr.gravedad || 0));
         }
       }
       return f >= def.duracion;
