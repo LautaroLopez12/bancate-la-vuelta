@@ -101,7 +101,11 @@ const Alca = {
         if (l.emoteIndice === 0) return Math.floor(f / 6) % 2 ? 'golpe1_1' : 'golpe2_1';   // boxeo de sombra
         return { archivo: 'agachado_1', giro: Math.sin(f * 0.3) * 3 };                    // sin aire
       }
-      if (l.estado === 'entrada') return { archivo: 'entrada_1', giro: Math.sin(f * 0.5) * 3 };   // se rasca la cabeza
+      if (l.estado === 'entrada') {
+        // se rasca la cabeza: el cuerpo quieto y las manos alternan (una adelante, después la otra)
+        const dos = Sprites.tiene(Alca, 'entrada_2');
+        return dos && Math.floor(f / 6) % 2 ? 'entrada_2' : 'entrada_1';
+      }
       if (l.estado === 'victoria' && !l.spriteForzado) return f < 40 ? 'guardia_1' : 'victoria_1';
       return null;
     },
