@@ -83,6 +83,28 @@ PERSONAJES = {
         ],
         'boca': [],
     },
+    'alca': {
+        'alto': 164,      # un poquito más bajo que Metralleta (y menos atlético)
+        'poses': [
+            ('guardia.png', 'guardia_1', 'alto'),
+        ] + [(archivo + '.png', nombre, 507) for archivo, nombre in [
+            ('caminar', 'caminar_1'), ('agachado', 'agachado_1'), ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'),
+            ('golpe1_jab', 'golpe1_1'), ('golpe2_revoleo', 'golpe2_1'), ('golpe3_gancho', 'golpe3_1'),
+            ('patada', 'patada_1'), ('golpe_agachado', 'golpeAgachado_1'), ('golpeado', 'golpeado_1'),
+            ('especial2_agarre_gancho', 'especial2_1'), ('especial2_cross_final', 'especial2_2'),
+            ('entrada_rascandose', 'entrada_1'), ('victoria_ahi_tenes', 'victoria_1'),
+            # reventada: caña con ruda, se transforma y saca el machete
+            ('fatality_toma_cana', 'fatality_cana'), ('fatality_tira_botella', 'fatality_tira'),
+            ('fatality_transformado_machete', 'fatality_machete'), ('fatality_machetazo1', 'fatality_corte1'),
+            ('fatality_machetazo2', 'fatality_corte2'), ('fatality_pina_final', 'fatality_pina'),
+            ('fatality_ahi_tenes', 'fatality_ahi_tenes'),
+        ]] + [
+            ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
+            ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
+            ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
+        ],
+        'boca': [],
+    },
 }
 DATOS = PERSONAJES[PERSONAJE]
 ALTO = DATOS['alto']

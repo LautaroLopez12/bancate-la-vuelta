@@ -48,6 +48,62 @@ const Alca = {
   },
   aparienciaAlternativa: { remera: '#7a1d1d', mangas: '#f0c040', punos: '#7a1d1d', guantes: '#7a1d1d', rayaPantalon: '#f0c040', detalleZapatillas: '#f0c040' },
 
+  // ---------- 2b) Dibujos hechos con IA (Gemini, a partir de sus fotos) ----------
+  // Igual que Metralleta: 320 x 240, mirando a la derecha, pies en el ancla.
+  // Los originales están en assets/sprites/alca/_originales-ia/ y los procesa
+  // herramientas/preparar-sprites-ia.py.
+  sprites: {
+    carpeta: 'assets/sprites/alca/',
+    ancla: { x: 160, y: 232 },
+    pixelesPorUnidad: 2,
+    animaciones: {
+      guardia:        { cuadros: 2, fps: 2 },
+      caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 5 },
+      agachado:       { cuadros: 1 },
+      salto:          { cuadros: 1 },
+      bloqueo:        { cuadros: 1 },
+      bloqueoBajo:    { archivos: ['agachado_1'] },
+      golpe1:         { archivos: ['guardia_1', 'golpe1_1', 'golpe1_1', 'golpe1_1'] },
+      golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },
+      golpe3:         { archivos: ['guardia_1', 'golpe3_1', 'golpe3_1', 'golpe3_1'] },
+      patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
+      golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
+      golpeAire:      { archivos: ['golpe1_1'] },
+      patadaAire:     { archivos: ['patada_1'] },
+      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },
+      golpeado:       { cuadros: 1 },
+      mareado:        { archivos: ['golpeado_1'] },
+      volando:        { archivos: ['golpeado_1'], giro: -40, giroExtra: 0 },
+      tumbado:        { cuadros: 1 },
+      levantarse:     { archivos: ['agachado_1'] },
+    },
+    // Dibujos que se usan "a mano": especiales, emotes, entrada, victoria y la reventada
+    extras: ['especial1_1', 'especial2_1', 'especial2_2', 'entrada_1', 'victoria_1',
+             'fatality_cana', 'fatality_tira', 'fatality_machete', 'fatality_corte1', 'fatality_corte2',
+             'fatality_pina', 'fatality_ahi_tenes'],
+    // Elige el dibujo en los momentos que no son un golpe común
+    elegir(l) {
+      const f = l.frameEstado;
+      if (l.estado === 'especial') {
+        const def = l.especial.def;
+        if (def.tipo === 'embestida') return f < def.preparacion ? 'agachado_1' : 'especial1_1';   // palomita
+        const d = l.especial.datos;
+        if (!d.victima) return 'golpe1_1';                                // estira el brazo para agarrarlo
+        if (d.ultimaPinia === 4) return 'especial2_2';                    // el cross final
+        const recien = (f - (d.inicio || 0) - (d.frameUltimaPinia || 0)) < 6;
+        if (!recien) return 'guardia_1';
+        return (d.ultimaPinia || 0) % 2 === 0 ? 'especial2_1' : 'golpe3_1';   // ganchos alternados
+      }
+      if (l.estado === 'emote') {
+        if (l.emoteIndice === 0) return Math.floor(f / 6) % 2 ? 'golpe1_1' : 'golpe2_1';   // boxeo de sombra
+        return { archivo: 'agachado_1', giro: Math.sin(f * 0.3) * 3 };                    // sin aire
+      }
+      if (l.estado === 'entrada') return { archivo: 'entrada_1', giro: Math.sin(f * 0.5) * 3 };   // se rasca la cabeza
+      if (l.estado === 'victoria' && !l.spriteForzado) return f < 40 ? 'guardia_1' : 'victoria_1';
+      return null;
+    },
+  },
+
   // ---------- 3) Golpes (malísimos, pero pegan) ----------
   ataques: {
     golpe1: {  // jab con el codo abierto y los ojos cerrados
@@ -146,68 +202,139 @@ const Alca = {
 
   victoria: {
     duracion: 170,
+    // si ganó con la reventada, festeja transformado (en cuero, con sombrero y machete)
+    alEmpezar(l, mundo) { if (mundo.fatalityHecha) l.spriteForzado = 'fatality_ahi_tenes'; },
     cadaFrame(l, f) {
       if (f === 70) { Efectos.globo(l.x, l.y - 106, 'Ahí tenés.', 100); Sonido.reproducir('ahi-tenes'); }
     },
   },
 
-  // FATALITY (provisoria, inventada: avisale a Lautaro para cambiarla)
-  // "Ráfaga eterna": le mete un montón de piñas malas y un cross que lo manda a las estrellas.
+  // REVENTADA: "¿Tenés mandioca, amigo?"
+  // Se toma una caña con ruda del pico, tira la botella para atrás y se transforma:
+  // queda en cuero, short, alpargatas, sombrero de paja y machete. Hace la pose,
+  // le pregunta si tiene mandioca, le mete 5 machetazos y una piña que lo borra del mapa.
+  // (Si Alca no tiene dibujos, usa el muñeco con piñas, como antes.)
   fatality: {
-    nombre: 'RÁFAGA ETERNA',
-    duracion: 260,
+    nombre: '¿TENÉS MANDIOCA, AMIGO?',
+    duracion: 420,
     actualizar(g, p, f, mundo) {
       const d = g.datosAnimacion;
+      const conDibujos = Sprites.tiene(Alca, 'fatality_corte1');
       if (f === 0) {
-        Efectos.globo(g.x, g.y - 106, 'Ahora vas a ver...', 50);
-        d.objetivo = p.x - g.mira * distanciaCuerpos(g, p);
+        g.spriteForzado = conDibujos ? 'fatality_cana' : null;
+        if (!conDibujos) g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { bF1: 150, bF2: 60, cab: -20 });
+        Efectos.texto(g.x, g.y - 120, '*caña con ruda*', { tam: 16, vida: 60, color: '#d8f5b0' });
       }
-      // Camina hasta el rival
-      if (f > 30 && !d.llego) {
-        g.estado = 'caminar';
-        g.direccionCaminar = 1;
-        g.x += Math.sign(d.objetivo - g.x) * 2.5;
-        if (Math.abs(g.x - d.objetivo) < 3) { d.llego = f; g.estado = 'cinematica'; }
+      // si quedó pegado al rival, da unos pasitos para atrás (para lucirse con la transformación)
+      if (f < 25 && Math.abs(g.x - p.x) < 80) g.x = limitar(g.x - g.mira * 2.5, 20, CONFIG.ANCHO - 20);
+      if (f === 30) Efectos.texto(g.x, g.y - 110, 'glu glu glu', { tam: 14, vida: 30 });
+      // 1) Tira la botella para atrás
+      if (f === 62) {
+        if (conDibujos) g.spriteForzado = 'fatality_tira';
+        d.botella = { x: g.x - g.mira * 10, y: g.y - 100, vx: -g.mira * 3.5, vy: -4, rot: 0 };
+        Sonido.reproducir('aire');
       }
-      // Ráfaga: 14 piñas, cada vez más rápido
-      if (d.llego) {
-        const g2 = f - d.llego;
-        if (g2 < 100) {
-          const brazo = Math.floor(g2 / 7) % 2;
-          g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, brazo
-            ? { lean: 28, bF1: 85, bF2: 10, bA1: -40, bA2: 30, cara: 'grito' }
-            : { lean: 28, bA1: 90, bA2: 5, bF1: -30, bF2: 50, cara: 'grito' });
-          if (g2 % 7 === 3) {
-            Sonido.reproducir('golpe');
-            Efectos.chispas(p.x - g.mira * 4, p.y - 64 + azar(-8, 8), '#fff6a0', 6);
-            Efectos.sacudir(2, 4);
-            p.poseForzada = poseDe(p, 'golpeado', { lean: -22 + azar(-8, 8), cab: azar(-25, 10) });
-          }
-        } else if (g2 === 100) {
-          // Cross final
-          g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { lean: 34, bA1: 96, bA2: 0, bF1: -40, bF2: 40, cara: 'grito', pA1: -40 });
-          Sonido.reproducir('golpeFuerte');
-          Efectos.sacudir(10, 24);
-          Efectos.chispas(p.x, p.y - 60, '#fff', 34);
-          Efectos.texto(CONFIG.ANCHO / 2, 80, '¡A LAS ESTRELLAS!', { tam: 52, color: '#9fe6ff', vida: 110, sube: 0 });
-          d.vx = g.mira * 5; d.vy = -9;
-        } else {
-          // El rival sale volando para arriba y se ve una estrellita
-          p.x += d.vx; p.y += d.vy; d.vy += 0.05;
-          p.poseForzada = poseDe(p, 'volando', { rot: g2 * 16 });
-          if (p.y < -40 && !d.estrella) {
-            d.estrella = true;
-            Efectos.particula({ x: limitar(p.x, 30, 450), y: 20, vida: 70, color: '#fff', tam: 7, forma: 'estrella' });
-          }
-          if (g2 === 130) {
-            g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { anteojos: true, lean: -2, bA1: 40, bA2: 100, bF1: 50, bF2: 95, cara: 'serio' });
-            Efectos.globo(g.x, g.y - 106, 'Ahí tenés.', 80);
-            Sonido.reproducir('ahi-tenes');
-          }
+      if (d.botella) {
+        const b = d.botella;
+        b.x += b.vx; b.y += b.vy; b.vy += 0.25; b.rot += 0.35;
+        if (b.y > CONFIG.SUELO - 3) {             // se rompe contra el piso
+          Efectos.chispas(b.x, CONFIG.SUELO - 4, '#bfe8c8', 10);
+          Sonido.reproducir('caida');
+          d.botella = null;
         }
       }
-      return d.llego && f >= d.llego + 200;
+      // 2) Se transforma: humo, flash y queda en cuero con el machete
+      if (f === 95) {
+        Efectos.sacudir(6, 16);
+        Efectos.polvo(g.x, CONFIG.SUELO, 16);
+        Efectos.chispas(g.x, g.y - 60, '#ffe066', 26);
+        Sonido.reproducir('golpeFuerte');
+        if (conDibujos) g.spriteForzado = 'fatality_machete';
+      }
+      if (f > 95 && f < 115 && f % 2 === 0) {
+        Efectos.particula({ x: g.x + azar(-22, 22), y: g.y - azar(0, 90), vx: azar(-0.6, 0.6), vy: -azar(0.4, 1.2),
+                            vida: 30, color: '#d9d2c3', tam: azar(4, 7), forma: 'circulo' });
+      }
+      // 3) La pregunta
+      if (f === 120) Efectos.globo(g.x, g.y - 118, '¿Tenés mandioca, amigo?', 80);
+      // 4) Se acerca al rival
+      if (f === 200) d.objetivo = p.x - g.mira * distanciaCuerpos(g, p);
+      if (f >= 200 && !d.llego) {
+        g.x += Math.sign(d.objetivo - g.x) * Math.min(5, Math.abs(d.objetivo - g.x));
+        if (Math.abs(g.x - d.objetivo) < 1) d.llego = f;
+      }
+      if (!d.llego) return false;
+      // 5) Cinco machetazos, alternando para un lado y para el otro
+      const t = f - d.llego;
+      if (t < 70 && t % 14 === 0) {
+        const corte = t / 14;                      // 0, 1, 2, 3, 4
+        if (conDibujos) g.spriteForzado = corte % 2 ? 'fatality_corte2' : 'fatality_corte1';
+        else g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, corte % 2
+          ? { lean: 28, bF1: 85, bF2: 10, bA1: -40, bA2: 30, cara: 'grito' }
+          : { lean: 28, bA1: 90, bA2: 5, bF1: -30, bF2: 50, cara: 'grito' });
+        d.corte = { t: f, arriba: corte % 2 === 0 };
+        Sonido.reproducir('golpe');
+        Efectos.sacudir(3, 6);
+        Efectos.chispas(p.x - g.mira * 4, p.y - 60 + azar(-12, 12), '#ffffff', 8);
+        Efectos.texto(p.x, p.y - 100 - corte * 6, '¡ZAS!', { tam: 18, color: '#e8f6ff', vida: 20 });
+        p.poseForzada = poseDe(p, 'golpeado', { lean: -22 + azar(-8, 8), cab: azar(-25, 10) });
+      }
+      // 6) La piña final: lo hace desaparecer del mapa
+      if (t === 80) {
+        if (conDibujos) g.spriteForzado = 'fatality_pina';
+        else g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { lean: 34, bA1: 96, bA2: 0, bF1: -40, bF2: 40, cara: 'grito', pA1: -40 });
+        Sonido.reproducir('golpeFuerte');
+        Efectos.sacudir(12, 26);
+        Efectos.chispas(p.x, p.y - 60, '#fff', 40);
+        Efectos.texto(CONFIG.ANCHO / 2, 80, '¡BORRADO DEL MAPA!', { tam: 46, color: '#ffe066', vida: 120, sube: 0 });
+        d.vx = g.mira * 16; d.vy = -3;
+      }
+      if (t > 80 && !p.oculto) {
+        p.x += d.vx; p.y += d.vy;
+        p.poseForzada = poseDe(p, 'volando', { rot: (t - 80) * 30 });
+        if (p.x > CONFIG.ANCHO + 60 || p.x < -60) {
+          p.oculto = true;
+          Efectos.particula({ x: limitar(p.x, 20, 460), y: Math.max(30, p.y - 40), vida: 60, color: '#fff', tam: 7, forma: 'estrella' });
+        }
+      }
+      // 7) "Ahí tenés."
+      if (t === 130) {
+        g.spriteForzado = conDibujos ? 'fatality_ahi_tenes' : null;
+        if (!conDibujos) g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { anteojos: true, lean: -2, bA1: 40, bA2: 100, bF1: 50, bF2: 95, cara: 'serio' });
+        Efectos.globo(g.x, g.y - 118, 'Ahí tenés.', 80);
+        Sonido.reproducir('ahi-tenes');
+      }
+      return t >= 220;
     },
+  },
+
+  // Dibujos extra: la botella de caña volando y el filo de los machetazos
+  dibujarExtra(ctx, l) {
+    const d = l.datosAnimacion;
+    if (l.estado !== 'cinematica' || !d) return;
+    if (d.botella) {
+      const b = d.botella;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rot);
+      ctx.fillStyle = '#1d1410'; ctx.fillRect(-3.5, -9.5, 7, 17); ctx.fillRect(-2, -14, 4, 6);   // contorno
+      ctx.fillStyle = '#8fc79a'; ctx.fillRect(-2.5, -8.5, 5, 15); ctx.fillRect(-1, -13, 2, 5);    // vidrio verde
+      ctx.fillStyle = '#f2ead2'; ctx.fillRect(-2.5, -3, 5, 5);                                      // etiqueta
+      ctx.restore();
+    }
+    if (d.corte && l.frameEstado - d.corte.t < 8) {
+      // estela del machete sobre el rival
+      const k = (l.frameEstado - d.corte.t) / 8;
+      const x = l.x + l.mira * 40, y = l.y - 60;
+      ctx.save();
+      ctx.strokeStyle = `rgba(235,248,255,${0.9 - k})`;
+      ctx.lineWidth = 6 * (1 - k) + 1;
+      ctx.beginPath();
+      if (d.corte.arriba) { ctx.moveTo(x - l.mira * 18, y - 30); ctx.lineTo(x + l.mira * 22, y + 26); }
+      else { ctx.moveTo(x - l.mira * 18, y + 26); ctx.lineTo(x + l.mira * 22, y - 30); }
+      ctx.stroke();
+      ctx.restore();
+    }
   },
 
   // ---------- 6) Poses propias ----------

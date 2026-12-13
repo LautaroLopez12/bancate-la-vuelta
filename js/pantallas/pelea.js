@@ -538,7 +538,7 @@ const PantallaPelea = {
     }
     if (this.fase === 'victoria' || this.fase === 'resultado') {
       textoConBorde(ctx, `¡GANA ${this.ganadorRound.pj.nombre.toUpperCase()}!`, A / 2, 70, 66, '#ffd23a', '#2a0b2e');
-      if (this.fatalityHecha) textoConBorde(ctx, 'con FATALITY', A / 2, 108, 30, '#ff3b3b', '#000');
+      if (this.fatalityHecha) textoConBorde(ctx, 'con REVENTADA', A / 2, 108, 30, '#ff3b3b', '#000');
     }
     if (this.fase === 'resultado') {
       const opciones = ['Revancha', 'Elegir personajes'];

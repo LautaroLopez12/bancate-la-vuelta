@@ -159,6 +159,13 @@ const Sprites = {
     const sp = l.pj.sprites;
     if (!sp) return false;
     if (l.spriteForzado) return this.dibujarImagen(ctx, l, l.spriteForzado, l.giroSprite || 0);   // cinemáticas
+    // El personaje puede elegir el dibujo él mismo para casos especiales (ej: Alca en sus especiales).
+    // elegir(l) devuelve el nombre del archivo, o { archivo, giro }, o null para seguir con lo normal.
+    const elegido = sp.elegir ? sp.elegir(l) : null;
+    if (elegido) {
+      if (typeof elegido === 'string') return this.dibujarImagen(ctx, l, elegido);
+      return this.dibujarImagen(ctx, l, elegido.archivo, elegido.giro || 0);
+    }
     if (l.poseForzada) {
       // Cinemática: si la pose dice qué dibujo usar (sprite: 'volando', etc.), lo usamos
       const nombre = l.poseForzada.sprite;
