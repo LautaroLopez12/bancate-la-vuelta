@@ -72,6 +72,7 @@ class Luchador {
     this.duracionEstado = 0;           // cuánto dura golpeado/bloqueo/aturdido
     this.direccionCaminar = 1;
     this.poseForzada = null;           // pose que imponen las animaciones
+    this.spriteForzado = null;         // imagen suelta que imponen las animaciones (ver sprites.js)
     this.alfa = 1;                     // 1 = se ve entero, 0 = invisible (para desintegrarse)
     this.oculto = false;               // true = no se dibuja (ej: lo desintegró una fatality)
     this.emoteIndice = 0;

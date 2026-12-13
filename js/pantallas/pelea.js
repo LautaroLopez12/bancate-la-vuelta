@@ -46,6 +46,7 @@ const PantallaPelea = {
     this.reloj = CONFIG.TIEMPO_ROUND * CONFIG.FPS;
     this.congelar = 0;
     this.ganadorRound = null;
+    this.fatalityHecha = false;
     this.controlesActivos = false;
     if (conEntrada) {
       this.cambiarFase('entrada');
@@ -241,6 +242,7 @@ const PantallaPelea = {
       l.cambiarEstado('cinematica');
       l.vx = 0; l.vy = 0;
       l.poseForzada = null;
+      l.spriteForzado = null;
       l.datosAnimacion = {};
       l.enfriamientos = [0, 0];
     }
@@ -271,6 +273,7 @@ const PantallaPelea = {
       perdedor.y = CONFIG.SUELO;
     }
     ganador.poseForzada = null;
+    ganador.spriteForzado = null;
     ganador.vx = 0;
     ganador.y = CONFIG.SUELO;
     ganador.enAire = false;

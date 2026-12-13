@@ -19,7 +19,12 @@
 //          ancla: { x: 120, y: 236 },     // dónde están los pies dentro de cada imagen
 //          pixelesPorUnidad: 2,          // cuántos píxeles de la imagen = 1 unidad del mundo
 //          animaciones: { guardia: { cuadros: 4, fps: 8 }, golpe1: { cuadros: 3 }, ... },
+//          extras: ['fatality_grito', ...],   // imágenes sueltas para las cinemáticas
 //        }
+//     En vez de "cuadros" se puede poner "archivos": la lista de imágenes en orden.
+//     Sirve para repetir o reusar dibujos, ej: golpe1: { archivos: ['guardia_1', 'golpe1_1'] }
+//  4) En una cinemática (fatality) se puede mostrar una imagen suelta con
+//        luchador.spriteForzado = 'fatality_grito';
 //
 //  LO MEJOR: se puede ir de a poco. Si una animación todavía no tiene
 //  imágenes (o falta algún archivo), el juego usa el muñeco de código para
@@ -67,16 +72,41 @@ const Sprites = {
   cargar(pj) {
     const sp = pj.sprites;
     if (!sp) return;
+    const archivos = [...(sp.extras || [])];
     for (const [nombre, anim] of Object.entries(sp.animaciones)) {
-      for (let n = 1; n <= anim.cuadros; n++) {
-        const ruta = `${sp.carpeta}${nombre}_${n}.png`;
-        if (this.imagenes.has(ruta)) continue;
-        const img = new Image();
-        img.onerror = () => this.imagenes.set(ruta, null);   // si no existe, queda el muñeco
-        img.src = ruta;
-        this.imagenes.set(ruta, img);
-      }
+      archivos.push(...this.archivosDe(nombre, anim));
     }
+    for (const archivo of archivos) {
+      const ruta = `${sp.carpeta}${archivo}.png`;
+      if (this.imagenes.has(ruta)) continue;
+      const img = new Image();
+      img.onerror = () => this.imagenes.set(ruta, null);   // si no existe, queda el muñeco
+      img.src = ruta;
+      this.imagenes.set(ruta, img);
+    }
+  },
+
+  // Lista de imágenes (sin ".png") de una animación, en orden
+  archivosDe(nombre, anim) {
+    if (anim.archivos) return anim.archivos;
+    const lista = [];
+    for (let n = 1; n <= anim.cuadros; n++) lista.push(`${nombre}_${n}`);
+    return lista;
+  },
+
+  // Dibuja una imagen ya cargada con los pies en (l.x, l.y). false si no está.
+  dibujarImagen(ctx, l, archivo) {
+    const sp = l.pj.sprites;
+    const img = this.imagenes.get(`${sp.carpeta}${archivo}.png`);
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    const escala = 1 / (sp.pixelesPorUnidad || 1);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;               // pixel art: sin suavizar
+    ctx.translate(l.x, l.y);
+    ctx.scale(l.mira * escala, escala);
+    ctx.drawImage(img, -sp.ancla.x, -sp.ancla.y);
+    ctx.restore();
+    return true;
   },
 
   // ¿Qué animación y qué cuadro le toca a este luchador ahora?  -> { nombre, cuadro } o null
@@ -114,29 +144,21 @@ const Sprites = {
   // Dibuja el sprite que corresponde. Devuelve false si no hay imagen (y entonces se usa el muñeco).
   dibujar(ctx, l) {
     const sp = l.pj.sprites;
-    if (!sp || l.poseForzada) return false;          // en las cinemáticas (fatality) sigue el muñeco
+    if (!sp) return false;
+    if (l.spriteForzado) return this.dibujarImagen(ctx, l, l.spriteForzado);   // cinemáticas
+    if (l.poseForzada) return false;                 // cinemática sin dibujo: sigue el muñeco
     const que = this.queMostrar(l);
     if (!que) return false;
     const anim = sp.animaciones[que.nombre];
     if (!anim) return false;
+    const archivos = this.archivosDe(que.nombre, anim);
     const general = ANIMACIONES_SPRITE[que.nombre] || {};
     const repite = anim.repite !== undefined ? anim.repite : general.repite;
     const fps = anim.fps || general.fps || 8;
     let cuadro;
-    if (que.tiempo !== undefined && repite) cuadro = Math.floor(que.tiempo * fps / 60) % anim.cuadros;
-    else cuadro = Math.floor((que.progreso || 0) * anim.cuadros);
-    if (que.alReves) cuadro = anim.cuadros - 1 - cuadro;
-
-    const img = this.imagenes.get(`${sp.carpeta}${que.nombre}_${cuadro + 1}.png`);
-    if (!img || !img.complete || !img.naturalWidth) return false;
-
-    const escala = 1 / (sp.pixelesPorUnidad || 1);
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;               // pixel art: sin suavizar
-    ctx.translate(l.x, l.y);
-    ctx.scale(l.mira * escala, escala);
-    ctx.drawImage(img, -sp.ancla.x, -sp.ancla.y);
-    ctx.restore();
-    return true;
+    if (que.tiempo !== undefined && repite) cuadro = Math.floor(que.tiempo * fps / 60) % archivos.length;
+    else cuadro = Math.min(archivos.length - 1, Math.floor((que.progreso || 0) * archivos.length));
+    if (que.alReves) cuadro = archivos.length - 1 - cuadro;
+    return this.dibujarImagen(ctx, l, archivos[cuadro]);
   },
 };

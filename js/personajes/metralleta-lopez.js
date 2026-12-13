@@ -87,12 +87,34 @@ const MetralletaLopez = {
     // (la lista de todas las posibles está en ANIMACIONES_SPRITE, en motor/sprites.js)
     // Dibujos hechos con IA a partir de las fotos de Lautaro (ver _originales-ia/).
     // Las animaciones que no están acá usan el muñeco de código hasta que tengan dibujo.
+    // Cada animación: "cuadros" (archivos <nombre>_1.png, _2.png...) o "archivos" (lista en orden).
+    // En los golpes, el primer cuarto es la preparación -> se muestra la guardia.
     animaciones: {
-      guardia:  { cuadros: 2, fps: 2 },   // respira: baja 1 píxel y vuelve
-      caminar:  { cuadros: 2, fps: 5 },   // paso largo / guardia
-      agachado: { cuadros: 1 },
-      salto:    { cuadros: 1 },
+      guardia:        { cuadros: 2, fps: 2 },                       // respira: baja 1 píxel y vuelve
+      caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 5 },
+      agachado:       { cuadros: 1 },
+      salto:          { cuadros: 1 },
+      bloqueo:        { cuadros: 1 },
+      bloqueoBajo:    { archivos: ['agachado_1'] },
+      golpe1:         { archivos: ['guardia_1', 'golpe1_1', 'golpe1_1', 'golpe1_1'] },
+      golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },
+      golpe3:         { archivos: ['guardia_1', 'golpe3_1', 'golpe3_1', 'golpe3_1'] },
+      patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
+      golpeAire:      { archivos: ['golpe1_1'] },
+      patadaAire:     { archivos: ['patada_1'] },
+      especial1:      { archivos: ['especial1_1', 'especial1_1', 'especial1_2', 'especial1_2'] },  // toma aire / ¡ACHÍS!
+      especial2:      { archivos: ['especial2_1', 'especial2_2', 'especial2_1', 'especial2_2'] },  // una botella tras otra
+      golpeado:       { cuadros: 1 },
+      mareado:        { archivos: ['golpeado_1'] },
+      tumbado:        { cuadros: 1 },
+      levantarse:     { archivos: ['agachado_1'] },
+      emote1:         { cuadros: 1 },
+      emote2:         { cuadros: 1 },
+      entrada:        { archivos: ['guardia_1', 'entrada_1', 'entrada_1', 'entrada_1'] },  // a los 30 frames: pulgar
+      victoria:       { cuadros: 1 },
     },
+    // Imágenes sueltas para la fatality (con la camiseta de Boca)
+    extras: ['fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu'],
   },
 
   // ---------- 3) Golpes normales ----------
@@ -194,6 +216,8 @@ const MetralletaLopez = {
 
   victoria: {
     duracion: 150,
+    // si ganó con fatality, festeja con la camiseta de Boca puesta
+    alEmpezar(l, mundo) { if (mundo.fatalityHecha) l.spriteForzado = 'fatality_grito'; },
     cadaFrame(l, f) {
       if (f === 20) Efectos.globo(l.x, l.y - 108, '¡Bancate la vuelta!', 110);
     },
@@ -207,6 +231,7 @@ const MetralletaLopez = {
       const d = g.datosAnimacion;
       if (f === 0) {
         g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { mirarCamara: true, bF1: 150, bF2: 20, manoF: 'abierta' });
+        g.spriteForzado = 'entrada_1';          // le hace señas a Rocky (dibujo)
         Efectos.globo(g.x, g.y - 106, '¡Rocky, dale!', 60);
         // Aparece Rocky corriendo desde atrás de Metralleta
         d.rocky = new Actor('rocky', g.mira === 1 ? -40 : CONFIG.ANCHO + 40, g.mira);
@@ -239,6 +264,7 @@ const MetralletaLopez = {
         Efectos.chispas(g.x, g.y - 45, '#ffd200', 30);
         Efectos.chispas(g.x, g.y - 45, '#1a3fa0', 30);
         Sonido.reproducir('transformar');
+        g.spriteForzado = 'fatality_senia';     // ya con la camiseta de Boca
         g.apariencia = Object.assign({}, g.apariencia, {
           remera: '#123c9c', mangas: '#123c9c', pantalon: '#123c9c',
           // la franja amarilla de la camiseta, de lado a lado
@@ -250,6 +276,7 @@ const MetralletaLopez = {
       }
       if (d.taclo && f === d.taclo + 45) {
         g.poseForzada = Object.assign({}, POSES_HUMANO.victoria, { cara: 'grito', mirarCamara: false, lean: -8, cab: -14 });
+        g.spriteForzado = 'fatality_grito';
         Sonido.reproducir('dale-boca');
         Efectos.texto(CONFIG.ANCHO / 2, 70, '¡DALE BOCA!', { tam: 64, color: '#ffd200', borde: '#123c9c', vida: 130, sube: 0 });
       }
@@ -268,6 +295,7 @@ const MetralletaLopez = {
       const T = d.taclo ? f - d.taclo : -1;
       if (T === 160) {
         Efectos.globo(g.x, g.y - 106, 'A... aaa...', 40);
+        g.spriteForzado = 'fatality_carga';
         Sonido.reproducir('cargar');
       }
       if (T >= 160 && T < 200) {
@@ -288,6 +316,7 @@ const MetralletaLopez = {
         g.poseForzada = Object.assign({}, POSES_HUMANO.guardia,
           { lean: 26, cab: -14, bA1: -40, bA2: 20, bF1: -30, bF2: 30, manoA: 'abierta', manoF: 'abierta', cara: 'grito' });
         Efectos.globo(g.x, g.y - 106, '¡ACHÚ!', 50);
+        g.spriteForzado = 'fatality_achu';
         Efectos.texto(CONFIG.ANCHO / 2, 60, '¡ACHÚ!', { tam: 72, color: '#ffffff', borde: '#123c9c', vida: 70, sube: 0 });
         Sonido.reproducir('estornudo');
         Sonido.reproducir('rayo');
@@ -315,7 +344,10 @@ const MetralletaLopez = {
         Efectos.sacudir(6, 14);
         Sonido.reproducir('caida');
       }
-      if (T === 275) g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { cara: 'contento', mirarCamara: true, bF1: 55, bF2: 25, manoF: 'pulgar' });
+      if (T === 275) {
+        g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { cara: 'contento', mirarCamara: true, bF1: 55, bF2: 25, manoF: 'pulgar' });
+        g.spriteForzado = 'fatality_senia';
+      }
       return f >= (d.taclo || 999) + 320;
     },
   },
@@ -383,7 +415,11 @@ const MetralletaLopez = {
 // ------------------------------------------------------------
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
+// Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).
+const NARIZ_EN_DIBUJO = { fatality_carga: { x: 0, y: -73 }, fatality_achu: { x: 21, y: -71 } };
 function narizDe(l) {
+  const n = NARIZ_EN_DIBUJO[l.spriteForzado];
+  if (n && Sprites.imagenes.get(l.pj.sprites.carpeta + l.spriteForzado + '.png')) return { x: l.x + l.mira * n.x, y: l.y + n.y };
   const esc = l.apariencia.escala || 1;
   return { x: l.x + l.mira * 9 * esc, y: l.y - 76 * esc };
 }
