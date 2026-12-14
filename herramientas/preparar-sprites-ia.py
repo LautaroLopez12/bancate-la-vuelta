@@ -116,13 +116,14 @@ PERSONAJES = {
             ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpe1', 'golpe1_1'), ('golpe2_gancho', 'golpe2_1'),
             ('patada_futbol', 'patada_1'), ('golpe_agachado', 'golpeAgachado_1'), ('golpeado', 'golpeado_1'),
             ('emote_67_A', 'emote1_1'), ('emote_67_B', 'emote1_2'),
-            ('especial_mancuerna', 'especial1_1'), ('especial_pedo', 'especial2_1'),
+            ('mancuerna_suelta', 'especial1_1'), ('especial_pedo', 'especial2_1'),
             ('seleccion_musculo', 'seleccion_1'), ('entrada_insulina', 'entrada_1'),
             ('reventada_bue_furioso', 'fatality_bue'), ('reventada_insulinas', 'fatality_insulinas'),
             ('victoria_glucosa', 'victoria_1'),
             # poses nuevas (mano vacía al tirar): si todavía no están, el juego usa las de arriba
             ('mancuerna_carga', 'especial1_carga'),
             ('insulina_tiro1', 'fatality_insulina1'), ('insulina_tiro2', 'fatality_insulina2'), ('insulina_tiro3', 'fatality_insulina3'),
+            ('barra_agarra_piso', 'fatality_barra_piso'), ('barra_sobre_cabeza', 'fatality_barra_arriba'), ('barra_lanzada', 'fatality_barra_lanzada'),
         ]] + [
             # en el press militar Gemini lo dibujó más chico (para que entre la barra): lo agrandamos un 17%
             ('press_militar_pecho.png', 'emote2_1', round(512 / 1.17)),
@@ -135,7 +136,7 @@ PERSONAJES = {
         # Borrar lo que ya viene "volando" en el dibujo (la mancuerna, las insulinas): eso lo dibuja
         # el juego, así no se ven dos. Rectángulo (x1, y1, x2, y2) en el cuadro de 320x240;
         # adentro se borra todo lo que no sea piel (así la mano queda).
-        'borrar': {'especial1_1': (186, 56, 230, 89), 'fatality_insulinas': (197, 78, 228, 114)},
+        'borrar': {'fatality_insulinas': (197, 78, 228, 114)},
     },
 }
 DATOS = PERSONAJES[PERSONAJE]
