@@ -25,8 +25,8 @@ const Ignasape19 = {
   salto: 8.2,
   cuerpo: { ancho: 24, alto: 83, altoAgachado: 56 },   // 2 cm más bajo que Metralleta
 
-  // Pantalla de selección: cuando lo eligen, marca músculo y dice esto
-  seleccion: { frase: 'Chupame la pija.' },
+  // Pantalla de selección: cuando lo eligen, marca músculo (sin decir nada).
+  // (si algún personaje quiere decir algo ahí: seleccion: { frase: '...' })
 
   // ---------- 2) Apariencia (por si falta algún dibujo: el muñeco de código) ----------
   apariencia: {
@@ -73,7 +73,7 @@ const Ignasape19 = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['especial1_1', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+    extras: ['especial1_1', 'especial1_carga', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
              'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
 
     elegir(l) {
@@ -81,7 +81,12 @@ const Ignasape19 = {
       // En la pantalla de selección (ahí es un Actor, no un luchador): marca músculo cuando lo eligen
       if (!(l instanceof Luchador)) return l.estado === 'victoria' ? 'seleccion_1' : null;
       if (l.estado === 'especial') {
-        if (l.especial.def.tipo === 'lanzamiento') return f < 8 ? 'guardia_1' : 'especial1_1';   // revolea la mancuerna
+        if (l.especial.def.tipo === 'lanzamiento') {
+          // la carga (mancuerna atrás de la cabeza) y después la mano estirada, ya VACÍA:
+          // la mancuerna que vuela la dibuja el juego (ver Mancuerna en entidades.js)
+          const carga = Sprites.tiene(Ignasape19, 'especial1_carga') ? 'especial1_carga' : 'guardia_1';
+          return f < 10 ? carga : 'especial1_1';
+        }
         return 'especial2_1';                                                                  // de espaldas: pedo
       }
       if (l.estado === 'emote') {
@@ -147,7 +152,8 @@ const Ignasape19 = {
       objeto: 'mancuerna',
       duracion: 30,
       // sale para arriba (vy negativo) y la gravedad la baja: pega entre ~110 y ~160 de distancia
-      proyectiles: [{ frame: 10, vx: 3.4, vy: -4.2, gravedad: 0.25, alto: 88 }],
+      // sale de donde queda su mano al soltarla (arriba y adelante de la cabeza)
+      proyectiles: [{ frame: 10, vx: 3.4, vy: -4.2, gravedad: 0.25, alto: 79, adelante: 23 }],
       golpe: { danio: 80, hitstun: 22, blockstun: 12, empuje: 2.6, lanza: 3 },
     },
     {
@@ -215,11 +221,14 @@ const Ignasape19 = {
         Efectos.particula({ x: g.x + azar(-8, 8), y: g.y - 92, vx: azar(-0.5, 0.5), vy: -azar(0.8, 1.6), vida: 24, color: '#ff6b5b', tam: 3 });
       }
       // 2) Tres insulinas como dardos
-      if (f === 125) g.spriteForzado = 'fatality_insulinas';
+      // (con los dibujos nuevos alterna las manos: tira con una mientras la otra ya tiene la siguiente)
+      const alternando = Sprites.tiene(Ignasape19, 'fatality_insulina3');
+      if (f === 125 && !alternando) g.spriteForzado = 'fatality_insulinas';
       if (!d.dardos) d.dardos = [];
       for (const k of [0, 1, 2]) {
-        if (f === 129 + k * 10) {
-          d.dardos.push({ x: g.x + g.mira * 26, y: g.y - 80 + k * 6, vx: g.mira * 9, clavado: false });
+        if (f === 125 + k * 12) {
+          if (alternando) g.spriteForzado = 'fatality_insulina' + (k + 1);
+          d.dardos.push({ x: g.x + g.mira * 20, y: g.y - 72 + k * 5, vx: g.mira * 9, clavado: false });
           Sonido.reproducir('aire');
         }
       }
