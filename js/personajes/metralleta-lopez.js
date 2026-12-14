@@ -433,7 +433,7 @@ const MetralletaLopez = {
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
 // Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).
-const NARIZ_EN_DIBUJO = { fatality_carga: { x: 0, y: -73 }, fatality_achu: { x: 21, y: -69 } };
+const NARIZ_EN_DIBUJO = { fatality_carga: { x: 5, y: -75 }, fatality_achu: { x: 20, y: -65 } };   // dónde está la nariz en cada dibujo
 function narizDe(l) {
   const n = NARIZ_EN_DIBUJO[l.spriteForzado];
   if (n && Sprites.imagenes.get(l.pj.sprites.carpeta + l.spriteForzado + '.png')) return { x: l.x + l.mira * n.x, y: l.y + n.y };

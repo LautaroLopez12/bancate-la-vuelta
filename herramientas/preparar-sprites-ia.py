@@ -57,10 +57,13 @@ PERSONAJES = {
             ('fernet_tira_delantero.png', 'especial2_tira1', 550),
             ('fernet_tira_trasero.png', 'especial2_tira2', 550),
             ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
-            ('fatality_mega_estornudo.png', 'fatality_achu', 550),
+            # reventada con la camiseta de Boca dibujada por Gemini (antes se pintaba por código)
+            ('fatality_achu_boca.png', 'fatality_achu', 550),
+            ('fatality_carga_boca.png', 'fatality_carga', 550),
+            ('fatality_senia_boca.png', 'fatality_senia', 550),
         ],
         # Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
-        'boca': [('especial1_1', 'fatality_carga'), ('entrada_1', 'fatality_senia')],
+        'boca': [],   # (antes: pintaba la camiseta azul y amarilla por código; ver camiseta_boca)
     },
     'rocky': {
         'alto': 192,      # un 15% más alto que Metralleta
@@ -123,11 +126,12 @@ PERSONAJES = {
             # poses nuevas (mano vacía al tirar): si todavía no están, el juego usa las de arriba
             ('mancuerna_carga', 'especial1_carga'),
             ('insulina_tiro1', 'fatality_insulina1'), ('insulina_tiro2', 'fatality_insulina2'), ('insulina_tiro3', 'fatality_insulina3'),
-            ('barra_agarra_piso', 'fatality_barra_piso'), ('barra_sobre_cabeza', 'fatality_barra_arriba'), ('barra_lanzada', 'fatality_barra_lanzada'),
+            ('barra_sobre_cabeza', 'fatality_barra_arriba'), ('barra_lanzada', 'fatality_barra_lanzada'),
         ]] + [
             # en el press militar Gemini lo dibujó más chico (para que entre la barra): lo agrandamos un 17%
             ('press_militar_pecho.png', 'emote2_1', round(512 / 1.17)),
             ('press_militar_arriba.png', 'emote2_2', round(512 / 1.17)),
+            ('barra_agarra_piso.png', 'fatality_barra_piso', round(512 * 1.28)),   # Gemini lo dibujó más grande
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 90)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 160)),
             ('reventada_super_choque.png', 'fatality_choque', ('altoFijo', 124)),

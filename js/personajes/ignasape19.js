@@ -247,23 +247,25 @@ const Ignasape19 = {
         }
       }
       // 3) La barra: se agacha, la levanta del piso, se la pone sobre la cabeza y se la revolea.
-      //    Con los dibujos de "manos vacías" (fatality_barra_*) la barra la dibuja el juego;
-      //    mientras no estén, usa el agachado y el press militar (que ya tiene la barra dibujada).
+      //    En los dibujos del piso y de arriba la barra ya está dibujada; cuando la suelta
+      //    (fatality_barra_lanzada, manos vacías) la barra que vuela la dibuja el juego.
       const barraPropia = Sprites.tiene(Ignasape19, 'fatality_barra_arriba');
+      const conDibujoPiso = Sprites.tiene(Ignasape19, 'fatality_barra_piso');
       if (f === 175) {
-        g.spriteForzado = Sprites.tiene(Ignasape19, 'fatality_barra_piso') ? 'fatality_barra_piso' : 'agachado_1';
-        d.barra = { x: g.x + g.mira * 10, y: CONFIG.SUELO - 5, rot: 0, enLaMano: false };
+        g.spriteForzado = conDibujoPiso ? 'fatality_barra_piso' : 'agachado_1';
+        // (sin el dibujo del piso, la barra en el piso la dibuja el juego)
+        d.barra = { x: g.x + g.mira * 10, y: CONFIG.SUELO - 5, rot: 0, enLaMano: false, enElDibujo: conDibujoPiso };
         Efectos.polvo(d.barra.x, CONFIG.SUELO, 5);
       }
       if (f === 200) {
         g.spriteForzado = barraPropia ? 'fatality_barra_arriba' : 'emote2_2';
         d.barra.enLaMano = true;
-        d.barra.x = g.x; d.barra.y = g.y - 118;
+        d.barra.enElDibujo = true;   // el press militar y el dibujo de arriba ya traen la barra
         Efectos.texto(g.x, g.y - 140, 'UUUH...', { tam: 18, vida: 40, color: '#ffb3a7' });
       }
       if (f === 235) {
         g.spriteForzado = Sprites.tiene(Ignasape19, 'fatality_barra_lanzada') ? 'fatality_barra_lanzada' : 'especial1_1';
-        Object.assign(d.barra, { enLaMano: false, volando: true, x: g.x + g.mira * 24, y: g.y - 100, vx: g.mira * 7, vy: -1.5 });
+        Object.assign(d.barra, { enLaMano: false, enElDibujo: false, volando: true, x: g.x + g.mira * 28, y: g.y - 72, vx: g.mira * 7, vy: -2.5 });
         Sonido.reproducir('aire');
       }
       const b = d.barra;
@@ -329,7 +331,7 @@ const Ignasape19 = {
     }
     // la barra del press militar (en el piso, sobre la cabeza o volando)
     const b = d.barra;
-    if (b && !(b.enLaMano && !Sprites.tiene(Ignasape19, 'fatality_barra_arriba'))) {   // (el press provisorio ya la tiene dibujada)
+    if (b && !b.enElDibujo) {   // (si el dibujo de Igna ya la trae, no la dibujamos dos veces)
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.rot || 0);
