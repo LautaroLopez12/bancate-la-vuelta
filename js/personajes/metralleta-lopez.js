@@ -433,7 +433,7 @@ const MetralletaLopez = {
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
 // Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).
-const NARIZ_EN_DIBUJO = { fatality_carga: { x: 0, y: -73 }, fatality_achu: { x: 21, y: -69 } };
+const NARIZ_EN_DIBUJO = { fatality_carga: { x: 5, y: -75 }, fatality_achu: { x: 20, y: -65 } };   // dónde está la nariz en cada dibujo
 function narizDe(l) {
   const n = NARIZ_EN_DIBUJO[l.spriteForzado];
   if (n && Sprites.imagenes.get(l.pj.sprites.carpeta + l.spriteForzado + '.png')) return { x: l.x + l.mira * n.x, y: l.y + n.y };
@@ -441,56 +441,90 @@ function narizDe(l) {
   return { x: l.x + l.mira * 9 * esc, y: l.y - 76 * esc };
 }
 
-// El rayo del estornudo: diseño propio, azul y amarillo como la camiseta.
-// Son 3 capas (brillo azul afuera, amarillo al medio, blanco en el centro)
-// que tiemblan, más anillos que viajan por el rayo y una bola en la nariz.
-// "o" es el Objeto: o.frame cuenta los frames, o.desde() y o.hasta() dan las puntas.
+// El rayo del estornudo: diseño propio, con los colores de la camiseta (azul,
+// celeste y amarillo). Es ENORME: sale fino de la nariz, se abre como un cono
+// gigante que tapa media pantalla y sigue de largo hasta el borde del escenario.
+// Capas (de afuera para adentro): bruma celeste, azul, celeste, amarillo y un
+// centro blanco. Los bordes ondulan, adentro viajan rayitas de energía y en la
+// nariz hay una bola que chisporrotea. Al arrancar, un flash ilumina todo.
 function dibujarRayoEstornudo(ctx, o) {
   const a = o.desde(), b = o.hasta();
-  const largo = Math.hypot(b.x - a.x, b.y - a.y);
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
-  // crece rápido al principio y se achica al final
   const vida = o.frame;
-  const fuerza = Math.min(1, vida / 6) * Math.min(1, (90 - vida) / 20);
+  const fuerza = Math.min(1, vida / 8) * Math.min(1, (90 - vida) / 22);   // crece y al final se apaga
   if (fuerza <= 0) return;
-  const tiembla = Math.sin(vida * 1.7) * 1.5;
-  const alcance = Math.min(1, vida / 5) * (largo + 30);  // el rayo "viaja" hasta el rival
+  const largoTotal = 560;                                  // hasta fuera de la pantalla
+  const alcance = Math.min(1, vida / 7) * largoTotal;      // el rayo "viaja"
+
+  // Flash: todo el escenario se ilumina un toque al salir el rayo
+  if (vida < 14) {
+    ctx.fillStyle = `rgba(220, 240, 255, ${0.5 * (1 - vida / 14)})`;
+    ctx.fillRect(-100, -100, CONFIG.ANCHO + 200, CONFIG.ALTO + 200);
+  }
 
   ctx.save();
   ctx.translate(a.x, a.y);
   ctx.rotate(ang);
+
+  // Ancho del rayo a una distancia x: fino en la nariz y se abre muchísimo
+  const anchoEn = (x, base) => (base * 0.18 + base * Math.min(1, x / 120)) * fuerza;
   const capas = [
-    { ancho: 30, color: 'rgba(42, 95, 214, 0.45)' },
-    { ancho: 20, color: 'rgba(42, 95, 214, 0.9)' },
-    { ancho: 13, color: '#ffd200' },
-    { ancho: 6,  color: '#fffbe8' },
+    { base: 124, color: 'rgba(120, 205, 255, 0.28)', onda: 8 },  // bruma celeste
+    { base: 100, color: 'rgba(28, 72, 200, 0.85)', onda: 6 },    // azul
+    { base: 76,  color: 'rgba(95, 195, 250, 0.9)', onda: 5 },    // celeste
+    { base: 50,  color: 'rgba(255, 208, 0, 0.95)', onda: 4 },    // amarillo
+    { base: 16,  color: 'rgba(255, 252, 225, 0.95)', onda: 2 },  // centro blanco
   ];
-  for (const c of capas) {
-    const w = (c.ancho + tiembla) * fuerza;
+  for (const [k, c] of capas.entries()) {
     ctx.fillStyle = c.color;
     ctx.beginPath();
-    ctx.moveTo(0, -w * 0.3);                       // fino en la nariz...
-    ctx.lineTo(alcance, -w / 2);                   // ...gordo en la punta
-    ctx.arc(alcance, 0, w / 2, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(0, w * 0.3);
+    const paso = 12;
+    // borde de arriba (ondulado) y después el de abajo, de vuelta
+    for (let x = 0; x <= alcance; x += paso) {
+      const w = anchoEn(x, c.base) / 2 + Math.sin(x * 0.07 - vida * 0.9 + k) * c.onda * fuerza;
+      if (x === 0) ctx.moveTo(x, -w); else ctx.lineTo(x, -w);
+    }
+    for (let x = Math.floor(alcance / paso) * paso; x >= 0; x -= paso) {
+      const w = anchoEn(x, c.base) / 2 + Math.sin(x * 0.06 + vida * 0.8 + k * 2) * c.onda * fuerza;
+      ctx.lineTo(x, w);
+    }
     ctx.closePath();
     ctx.fill();
   }
-  // anillos que viajan por el rayo
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-  ctx.lineWidth = 1.5;
-  for (let i = 0; i < 4; i++) {
-    const x = ((vida * 6 + i * 40) % Math.max(1, alcance));
-    const h = (8 + x / Math.max(1, alcance) * 14) * fuerza;
-    ctx.beginPath();
-    ctx.ellipse(x, 0, 3, h, 0, 0, Math.PI * 2);
-    ctx.stroke();
+
+  // Rayitas de energía que viajan rápido por adentro (amarillas y blancas)
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const x = (vida * 14 + i * 47) % Math.max(1, alcance);
+    const y = Math.sin(i * 2.3 + vida * 0.2) * anchoEn(x, 70) * 0.4;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(255, 240, 120, 0.9)' : 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 1.5 + (i % 3);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22, y); ctx.stroke();
   }
-  // bola de energía en la nariz
-  ctx.fillStyle = 'rgba(255, 210, 0, 0.9)';
-  ctx.beginPath(); ctx.arc(0, 0, (9 + tiembla) * fuerza, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(0, 0, 4 * fuerza, 0, Math.PI * 2); ctx.fill();
+  // Anillos de onda que salen de la nariz
+  ctx.strokeStyle = 'rgba(200, 235, 255, 0.7)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const x = (vida * 8 + i * 70) % Math.max(1, alcance);
+    ctx.beginPath(); ctx.ellipse(x, 0, 5, anchoEn(x, 100) / 2, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // Bola de energía en la nariz, con chispas que saltan
+  const r = (16 + Math.sin(vida * 1.3) * 3) * fuerza;
+  const brillo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2);
+  brillo.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  brillo.addColorStop(0.35, 'rgba(255, 220, 40, 0.9)');
+  brillo.addColorStop(0.7, 'rgba(60, 140, 255, 0.5)');
+  brillo.addColorStop(1, 'rgba(60, 140, 255, 0)');
+  ctx.fillStyle = brillo;
+  ctx.beginPath(); ctx.arc(0, 0, r * 2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 245, 160, 0.9)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 8; i++) {
+    const an = i * 0.8 + vida * 0.5;
+    const l1 = r * 1.1, l2 = r * (1.6 + (i % 2) * 0.6);
+    ctx.beginPath(); ctx.moveTo(Math.cos(an) * l1, Math.sin(an) * l1); ctx.lineTo(Math.cos(an) * l2, Math.sin(an) * l2); ctx.stroke();
+  }
   ctx.restore();
 }
 
