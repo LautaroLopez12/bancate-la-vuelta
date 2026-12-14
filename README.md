@@ -46,8 +46,9 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 | **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡¡CHAQUE!! ¡ACHÁ! (rayo que desintegra) |
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
+| **Ignasape19** | 4 | 4 | 3.5 | Mancuernazo (mancuerna en arco: le pega hasta al que salta) | Pedo Tóxico (nube que saca vida 5 segundos) | ¡Súper choque! (bue, 3 insulinas como dardos y un hombrazo que lo manda a volar) |
 
-Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria.
+Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria. El press militar de Ignasape19 (emote 2) le da +20% de fuerza por 5 segundos, una vez cada 12.
 
 ---
 
@@ -72,14 +73,15 @@ bancate-la-vuelta/
     │   ├── dibujo-perro.js    ← el muñeco articulado de los perros (Rocky y la estampida)
     │   ├── sprites.js         ← personajes dibujados a mano cuadro por cuadro (si no hay dibujo, usa el muñeco)
     │   ├── entidades.js       ← botellas, perros de la estampida, actores de las animaciones
-    │   ├── especiales.js      ← los TIPOS de especial (ráfaga, lanzamiento, embestida, ...)
+    │   ├── especiales.js      ← los TIPOS de especial (ráfaga, lanzamiento, embestida, nube, ...)
     │   └── luchador.js        ← el luchador: máquina de estados, física, hitbox/hurtbox
     ├── escenarios/
     │   └── taragui-rock.js    ← el escenario (cielo, estructura, pantallas, luces)
     ├── personajes/            ← UN archivo por personaje (datos + sus animaciones)
     │   ├── metralleta-lopez.js
     │   ├── rocky.js
-    │   └── alca.js
+    │   ├── alca.js
+    │   └── ignasape19.js
     ├── pantallas/
     │   ├── titulo.js          ← pantalla de inicio con los controles
     │   ├── modos.js           ← menú de modos: contra quién, dificultad, 1v1 o 2v2
