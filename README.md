@@ -14,6 +14,12 @@ Los luchadores son personajes originales basados en amigos (y en Rocky 🐾).
 
 Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apretá cualquier botón para que el navegador los detecte).
 
+**Modos de juego** (se eligen después del título):
+
+- **Jugador vs Jugador** → **1 contra 1** (cada uno elige un personaje) o **2 contra 2** (cada uno elige dos).
+- **Contra la CPU** → dificultad **Fácil / Normal / Difícil**, y después 1 contra 1 o 2 contra 2. La CPU elige sus personajes al azar.
+- **2 contra 2 es por relevos:** cuando a uno se le acaba la vida, entra su compañero con la vida llena y el que ganó sigue con lo que le quedó. Es un solo round largo (150 s): gana el equipo que voltea a los dos rivales, y el último K.O. tiene reventada.
+
 | Acción | Jugador 1 | Jugador 2 | Joystick PS4 |
 |---|---|---|---|
 | Moverse / saltar / agacharse | `W A S D` | Flechas | Palanca o cruceta |
@@ -60,6 +66,7 @@ bancate-la-vuelta/
     │   ├── sonido.js          ← efectos de sonido (y dónde enchufar audios propios)
     │   ├── efectos.js         ← chispas, papelitos, textos flotantes, temblor de pantalla
     │   ├── camara.js          ← la cámara con zoom que sigue a los luchadores
+    │   ├── cpu.js             ← la computadora como jugador 2 (y las 3 dificultades)
     │   ├── dibujo.js          ← herramientas de dibujo: colores, contorno, sombras (el "estilo sprite")
     │   ├── dibujo-humano.js   ← el muñeco articulado de los humanos: cuerpo, ropa, cara, pelo y poses base
     │   ├── dibujo-perro.js    ← el muñeco articulado de los perros (Rocky y la estampida)
@@ -75,7 +82,8 @@ bancate-la-vuelta/
     │   └── alca.js
     ├── pantallas/
     │   ├── titulo.js          ← pantalla de inicio con los controles
-    │   ├── seleccion.js       ← elegir personaje
+    │   ├── modos.js           ← menú de modos: contra quién, dificultad, 1v1 o 2v2
+    │   ├── seleccion.js       ← elegir personaje (o dos, en 2 contra 2)
     │   └── pelea.js           ← rounds, golpes, K.O., fatality y victoria
     └── main.js                ← arranca todo y corre el bucle a 60 FPS
 ```
@@ -97,6 +105,8 @@ bancate-la-vuelta/
 - **Hurtbox / hitbox:** rectángulos. Si la hitbox de un golpe toca la hurtbox del rival, pega. Un golpe pega una sola vez.
 - **Máquina de estados:** el luchador siempre está en un estado (`quieto`, `caminar`, `ataque`, `golpeado`, ...) y eso decide qué puede hacer.
 - **Cámara:** el escenario entero es el "mundo" y la cámara muestra un pedazo con zoom (`Camara.ZOOM`, en `motor/camara.js`). Sigue el punto medio entre los dos luchadores, frena en los bordes del escenario y no deja que se separen más de lo que entra en pantalla. Para ver más o menos cerca, cambiá `ZOOM`.
+- **CPU = joystick invisible:** la computadora no mueve al luchador directamente; cada frame decide qué botones "apretar" y los escribe donde el juego lee los controles del jugador 2 (`Entrada.actual[2]`). Así usa exactamente los mismos golpes y reglas que una persona. Las dificultades son números en `DIFICULTADES` (`motor/cpu.js`): qué tan rápido reacciona y qué tan seguido se cubre, ataca y sigue combos. Para cambiarles el nombre, tocá `nombre` ahí.
+- **Equipos:** en `pantallas/pelea.js`, cada lado es una lista de luchadores (`equipos[1]`, `equipos[2]`); `l1` y `l2` son los que pelean ahora. Cuando uno cae y le queda compañero, la fase `relevo` lo cambia.
 - **Personajes como datos:** el motor es uno solo; cada personaje es un archivo con números, poses y animaciones.
 - **Sin imágenes:** los personajes y el escenario se dibujan con código (formas y ángulos), así que todo se puede tocar desde el código.
 - **Look de sprite:** cada parte del cuerpo se pinta con borde oscuro, sombra abajo/atrás y brillo arriba/adelante (la luz viene siempre de adelante). La forma de cada uno sale de su `complexion` (hombros, panza, brazos...), así el mismo código hace a Metralleta robusto y a Alca con pancita.

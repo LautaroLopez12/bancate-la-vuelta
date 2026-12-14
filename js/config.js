@@ -27,6 +27,8 @@ const CONFIG = {
   FPS: 60,               // la lógica corre a 60 cuadros por segundo FIJOS
   TIEMPO_ROUND: 99,      // segundos por round
   ROUNDS_PARA_GANAR: 2,  // al mejor de 3
+  ROUNDS_2V2: 1,         // en 2 contra 2: un solo round (hay que voltear a los dos rivales)
+  TIEMPO_ROUND_2V2: 150, // ...con más tiempo, porque son 4 luchadores
   ENFRIAMIENTO_1: 180,   // frames de espera entre usos del especial 1 (3 segundos)
   ENFRIAMIENTO_2: 360,   // frames de espera del especial 2 (6 segundos)
   DEBUG: false,          // F1 lo prende: muestra las cajas de golpe

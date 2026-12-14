@@ -48,7 +48,6 @@ class Luchador {
     // Apariencia: si los dos eligen el mismo personaje, el J2 usa otros colores
     this.apariencia = Object.assign({}, pj.apariencia, colorAlternativo ? pj.aparienciaAlternativa : {});
 
-    this.rondasGanadas = 0;
     this.reiniciar(x, mira);
   }
 
