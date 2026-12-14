@@ -1,19 +1,33 @@
 // ============================================================
-//  seleccion.js  -  elegir personaje
+//  seleccion.js  -  elegir personaje (o personajes, en 2 contra 2)
 // ============================================================
 //
 //  Cada jugador mueve su cursor con izquierda/derecha, confirma con GOLPE
-//  y cancela con PATADA. Cuando los dos eligieron, arranca la pelea.
+//  y cancela con PATADA. En "2 contra 2" cada uno confirma DOS veces
+//  (el primero que confirma es el que arranca peleando).
+//  Contra la CPU, el jugador 2 lo elige la computadora, al azar, con una
+//  "ruleta" que gira un ratito.
+//
+//  Recibe el "modo" que se armó en modos.js: { rival, dificultad, porEquipo }
 
 const PantallaSeleccion = {
-  iniciar() {
+  iniciar(modo) {
+    this.modo = modo || { rival: 'jugadores', porEquipo: 1 };
+    this.porEquipo = this.modo.porEquipo || 1;
+    this.contraCPU = this.modo.rival === 'cpu';
     this.frame = 0;
     this.cursor = { 1: 0, 2: Math.min(1, PERSONAJES.length - 1) };
-    this.listo = { 1: false, 2: false };
+    this.elegidos = { 1: [], 2: [] };   // listas de personajes ya confirmados por cada jugador
+    this.ruleta = 0;                    // frames que le faltan a la ruleta de la CPU
     this.cuentaFinal = -1;
     // "Muñequitos" que se dibujan en las tarjetas (usamos un Actor de cada personaje)
     this.retratos = PERSONAJES.map((pj) => new Actor(pj.id, 0, 1));
     Efectos.limpiar();
+  },
+
+  // ¿Ya eligió todos los que le tocan?
+  listo(j) {
+    return this.elegidos[j].length >= this.porEquipo;
   },
 
   actualizar() {
@@ -21,20 +35,49 @@ const PantallaSeleccion = {
     this.retratos.forEach((r) => r.actualizar());
 
     for (const j of [1, 2]) {
-      if (!this.listo[j]) {
+      if (j === 2 && this.contraCPU) continue;   // el jugador 2 lo maneja la CPU
+      if (!this.listo(j)) {
         if (Entrada.apreto(j, 'izq')) { this.cursor[j] = (this.cursor[j] + PERSONAJES.length - 1) % PERSONAJES.length; Sonido.reproducir('mover'); }
         if (Entrada.apreto(j, 'der')) { this.cursor[j] = (this.cursor[j] + 1) % PERSONAJES.length; Sonido.reproducir('mover'); }
-        if (Entrada.apreto(j, 'golpe') || Entrada.apreto(j, 'start')) { this.listo[j] = true; Sonido.reproducir('elegir'); }
-      } else if (Entrada.apreto(j, 'patada') && this.cuentaFinal < 0) {
-        this.listo[j] = false;
+        if (Entrada.apreto(j, 'golpe') || Entrada.apreto(j, 'start')) {
+          this.elegidos[j].push(PERSONAJES[this.cursor[j]]);   // push = append de Python
+          Sonido.reproducir('elegir');
+        }
+      }
+      // PATADA saca el último que eligió (contra la CPU, también lo que eligió la CPU)
+      if (Entrada.apreto(j, 'patada') && this.cuentaFinal < 0 && this.elegidos[j].length > 0) {
+        this.elegidos[j].pop();
+        if (this.contraCPU) { this.elegidos[2] = []; this.ruleta = 0; }
       }
     }
-    if (Entrada.usarPausa()) Juego.irA(PantallaTitulo);
+    if (this.contraCPU) this.actualizarCPU();
+    if (Entrada.usarPausa()) Juego.irA(PantallaModos, this.modo);
 
-    if (this.listo[1] && this.listo[2] && this.cuentaFinal < 0) this.cuentaFinal = 50;
+    if (this.listo(1) && this.listo(2) && this.cuentaFinal < 0) this.cuentaFinal = 50;
     if (this.cuentaFinal > 0 && --this.cuentaFinal === 0) {
-      Juego.irA(PantallaPelea, { pj1: PERSONAJES[this.cursor[1]], pj2: PERSONAJES[this.cursor[2]] });
+      Juego.irA(PantallaPelea, { equipo1: this.elegidos[1], equipo2: this.elegidos[2], modo: this.modo });
     }
+  },
+
+  // La CPU elige cuando el jugador 1 ya terminó: la ruleta gira y frena en uno al azar
+  actualizarCPU() {
+    if (!this.listo(1) || this.listo(2)) return;
+    if (this.ruleta === 0) this.ruleta = 46;
+    this.ruleta--;
+    if (this.ruleta % 4 === 0) { this.cursor[2] = (this.cursor[2] + 1) % PERSONAJES.length; Sonido.reproducir('mover'); }
+    if (this.ruleta === 0) {
+      // al azar, pero sin repetir uno que ya tenga en su equipo (si se puede)
+      const libres = PERSONAJES.filter((pj) => !this.elegidos[2].includes(pj));
+      const pj = elegirAlAzar(libres.length ? libres : PERSONAJES);
+      this.cursor[2] = PERSONAJES.indexOf(pj);
+      this.elegidos[2].push(PERSONAJES[this.cursor[2]]);
+      Sonido.reproducir('elegir');
+    }
+  },
+
+  nombreJugador(j) {
+    if (j === 2 && this.contraCPU) return 'CPU · ' + DIFICULTADES[this.modo.dificultad || 'normal'].nombre.toUpperCase();
+    return 'JUGADOR ' + j;
   },
 
   dibujar(ctx) {
@@ -45,7 +88,7 @@ const PantallaSeleccion = {
     ctx.fillStyle = 'rgba(5,3,12,0.7)';
     ctx.fillRect(0, 0, A, H);
 
-    textoConBorde(ctx, 'ELEGÍ TU LUCHADOR', A / 2, 60, 52, '#ffd23a', '#2a0b2e');
+    textoConBorde(ctx, this.porEquipo === 2 ? 'ELEGÍ TU EQUIPO' : 'ELEGÍ TU LUCHADOR', A / 2, 60, 52, '#ffd23a', '#2a0b2e');
 
     // Tarjetas
     const anchoTarjeta = 170, altoTarjeta = 210, separacion = 26;
@@ -55,7 +98,11 @@ const PantallaSeleccion = {
 
     PERSONAJES.forEach((pj, i) => {
       const x = x0 + i * (anchoTarjeta + separacion);
-      const elegido1 = this.cursor[1] === i, elegido2 = this.cursor[2] === i;
+      // ¿Está el cursor acá (y todavía eligiendo)? ¿Cuántas veces lo eligió cada uno?
+      const veces1 = this.elegidos[1].filter((e) => e === pj).length;
+      const veces2 = this.elegidos[2].filter((e) => e === pj).length;
+      const elegido1 = (this.cursor[1] === i && !this.listo(1)) || veces1 > 0;
+      const elegido2 = (this.cursor[2] === i && !this.listo(2)) || veces2 > 0;
 
       ctx.fillStyle = 'rgba(30,20,50,0.9)';
       redondeado(ctx, x, y0, anchoTarjeta, altoTarjeta, 12);
@@ -78,19 +125,24 @@ const PantallaSeleccion = {
       ctx.translate(x + anchoTarjeta / 2 - (perroMuñeco ? 12 : 0), y0 + altoTarjeta - 50);
       ctx.scale(escalaRetrato, escalaRetrato);
       r.x = 0; r.y = 0;
-      r.estado = (elegido1 && this.listo[1]) || (elegido2 && this.listo[2]) ? 'victoria' : 'quieto';
+      r.estado = veces1 + veces2 > 0 ? 'victoria' : 'quieto';
       if (pj.tipo === 'perro') r.estado = 'quieto';
       dibujarLuchadorEnRetrato(ctx, r);
       ctx.restore();
 
       textoConBorde(ctx, pj.nombre.toUpperCase(), x + anchoTarjeta / 2, y0 + altoTarjeta - 16, 26, '#ffffff', '#000');
-      if (elegido1) textoConBorde(ctx, this.listo[1] ? '1P ✔' : '1P', x + 28, y0 + 30, 26, '#ff4a4a', '#000');
-      if (elegido2) textoConBorde(ctx, this.listo[2] ? '2P ✔' : '2P', x + anchoTarjeta - 28, y0 + 30, 26, '#3fa0ff', '#000');
+      const marca2 = this.contraCPU ? 'CPU' : '2P';
+      if (elegido1) textoConBorde(ctx, '1P' + ' ✔'.repeat(veces1), x + 10, y0 + 30, 24, '#ff4a4a', '#000', 'left');
+      if (elegido2) textoConBorde(ctx, marca2 + ' ✔'.repeat(veces2), x + anchoTarjeta - 10, y0 + 30, 24, '#3fa0ff', '#000', 'right');
     });
 
     // Fichas con info de lo que eligió cada uno
-    this.dibujarFicha(ctx, PERSONAJES[this.cursor[1]], 30, 318, '#ff4a4a', 'JUGADOR 1');
-    this.dibujarFicha(ctx, PERSONAJES[this.cursor[2]], A - 30 - 440, 318, '#3fa0ff', 'JUGADOR 2');
+    // (si ya terminó de elegir, muestra el último que eligió)
+    for (const j of [1, 2]) {
+      const pj = this.listo(j) ? this.elegidos[j][this.elegidos[j].length - 1] : PERSONAJES[this.cursor[j]];
+      const x = j === 1 ? 30 : A - 30 - 440;
+      this.dibujarFicha(ctx, pj, x, 318, j === 1 ? '#ff4a4a' : '#3fa0ff', this.nombreJugador(j), this.textoEquipo(j));
+    }
 
     ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
     ctx.textAlign = 'center';
@@ -100,7 +152,15 @@ const PantallaSeleccion = {
     if (this.cuentaFinal > 0) textoConBorde(ctx, '¡VAMOS!', A / 2, 300, 70, '#ffd23a', '#2a0b2e');
   },
 
-  dibujarFicha(ctx, pj, x, y, color, titulo) {
+  // En 2 contra 2: "Metralleta López + ?" (los que ya eligió y los que faltan)
+  textoEquipo(j) {
+    if (this.porEquipo === 1) return '';
+    const nombres = this.elegidos[j].map((pj) => pj.nombre);
+    while (nombres.length < this.porEquipo) nombres.push('?');
+    return 'Equipo: ' + nombres.join(' + ');
+  },
+
+  dibujarFicha(ctx, pj, x, y, color, titulo, equipo) {
     const w = 440, h = 196;
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     redondeado(ctx, x, y, w, h, 10);
@@ -111,6 +171,12 @@ const PantallaSeleccion = {
     ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
     ctx.fillStyle = color;
     ctx.fillText(titulo, x + 14, y + 22);
+    if (equipo) {
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'right';
+      ctx.fillText(equipo, x + w - 14, y + 22);
+      ctx.textAlign = 'left';
+    }
     textoConBorde(ctx, pj.nombre, x + 14, y + 52, 30, '#fff', '#000', 'left');
     ctx.font = 'italic 14px "Trebuchet MS", sans-serif';
     ctx.fillStyle = '#ffd23a';

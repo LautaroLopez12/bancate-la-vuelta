@@ -7,6 +7,7 @@
 //   entrada   -> animación de entrada de cada personaje (solo en el round 1)
 //   anuncio   -> "ROUND 1" ... "¡A PELEAR!"
 //   pelea     -> se pelea de verdad
+//   relevo    -> (solo 2 contra 2) cayó uno y entra su compañero
 //   ko        -> alguien ganó el round (cámara lenta)
 //   terminalo -> último round: el perdedor queda mareado y el ganador
 //                puede hacer la FATALITY (Especial 1 + Especial 2 juntos)
@@ -16,6 +17,15 @@
 //
 //  Este objeto también es el "mundo" que reciben los luchadores:
 //  ahí encuentran a su rival y la lista de entidades (botellas, perros...).
+//
+//  EQUIPOS: cada lado es una lista de luchadores (1 en "1 contra 1", 2 en
+//  "2 contra 2"). l1 y l2 son siempre los que están peleando AHORA.
+//  En 2 contra 2 es por relevos: cuando uno cae, entra su compañero con la
+//  vida llena, y el que ganó sigue con la vida que le quedó. Pierde el
+//  equipo que se queda sin luchadores.
+
+// Menú del final de la pelea
+const OPCIONES_RESULTADO = ['Revancha', 'Elegir personajes', 'Cambiar modo'];
 
 const PantallaPelea = {
 
@@ -23,12 +33,24 @@ const PantallaPelea = {
   //  Arranque
   // ----------------------------------------------------------
   iniciar(datos) {
-    this.pj1 = datos.pj1;
-    this.pj2 = datos.pj2;
-    const mismoPersonaje = datos.pj1.id === datos.pj2.id;
-    this.l1 = new Luchador(1, datos.pj1, 150, 1, false);
-    this.l2 = new Luchador(2, datos.pj2, 330, -1, mismoPersonaje);
-    this.luchadores = [this.l1, this.l2];
+    this.datos = datos;   // lo guardamos para la revancha
+    // datos = { equipo1: [personajes], equipo2: [personajes], modo }
+    // (también acepta el formato viejo { pj1, pj2 })
+    const equipo1 = datos.equipo1 || [datos.pj1];
+    const equipo2 = datos.equipo2 || [datos.pj2];
+    this.modo = datos.modo || { rival: 'jugadores', porEquipo: equipo1.length };
+    // Si el equipo 2 tiene un personaje que también está en el equipo 1, usa otros colores
+    const repetido = (pj) => equipo1.some((otro) => otro.id === pj.id);
+    this.equipos = {
+      1: equipo1.map((pj) => new Luchador(1, pj, 150, 1, false)),
+      2: equipo2.map((pj) => new Luchador(2, pj, 330, -1, repetido(pj))),
+    };
+    this.porEquipos = equipo1.length > 1 || equipo2.length > 1;
+    // En 2 contra 2 se juega UN round largo (ver config.js)
+    this.roundsParaGanar = this.porEquipos ? CONFIG.ROUNDS_2V2 : CONFIG.ROUNDS_PARA_GANAR;
+    this.rondas = { 1: 0, 2: 0 };   // rounds ganados por cada lado
+    // La CPU maneja al jugador 2 si se eligió "Contra la CPU"
+    if (this.modo.rival === 'cpu') CPU.empezar(this.modo.dificultad); else CPU.apagar();
     this.escenario = TaraguiRock;
     this.round = 1;
     this.tiempo = 0;
@@ -40,11 +62,16 @@ const PantallaPelea = {
   iniciarRound(conEntrada) {
     Efectos.limpiar();
     this.entidades = [];
-    this.l1.reiniciar(150, 1);
-    this.l2.reiniciar(330, -1);
+    // Cada round arranca con todos los del equipo sanos y el primero de cada lista peleando
+    for (const l of this.equipos[1]) l.reiniciar(150, 1);
+    for (const l of this.equipos[2]) l.reiniciar(330, -1);
+    this.l1 = this.equipos[1][0];
+    this.l2 = this.equipos[2][0];
+    this.luchadores = [this.l1, this.l2];
+    CPU.reiniciar();
     Camara.seguir(this.l1, this.l2, true);   // la cámara arranca centrada entre los dos
     for (const l of this.luchadores) l.apariencia = this.aparienciaOriginal(l);
-    this.reloj = CONFIG.TIEMPO_ROUND * CONFIG.FPS;
+    this.reloj = (this.porEquipos ? CONFIG.TIEMPO_ROUND_2V2 : CONFIG.TIEMPO_ROUND) * CONFIG.FPS;
     this.congelar = 0;
     this.ganadorRound = null;
     this.fatalityHecha = false;
@@ -61,7 +88,7 @@ const PantallaPelea = {
   },
 
   aparienciaOriginal(l) {
-    const alternativo = l.jugador === 2 && this.pj1.id === this.pj2.id;
+    const alternativo = l.jugador === 2 && this.equipos[1].some((otro) => otro.pj.id === l.pj.id);
     return Object.assign({}, l.pj.apariencia, alternativo ? l.pj.aparienciaAlternativa : {});
   },
 
@@ -71,12 +98,30 @@ const PantallaPelea = {
   },
 
   // Lo usan los luchadores y especiales para encontrar al otro
+  // (miramos el número de jugador y no el luchador, porque en 2 contra 2
+  //  una botella puede ser de un compañero que ya cayó)
   rivalDe(l) {
-    return l === this.l1 ? this.l2 : this.l1;
+    return l.jugador === 1 ? this.l2 : this.l1;
   },
 
   esRoundFinal() {
-    return this.l1.rondasGanadas === CONFIG.ROUNDS_PARA_GANAR - 1 && this.l2.rondasGanadas === CONFIG.ROUNDS_PARA_GANAR - 1;
+    const ultimo = this.roundsParaGanar - 1;
+    return this.rondas[1] === ultimo && this.rondas[2] === ultimo;
+  },
+
+  // ¿Al equipo de este luchador le queda alguien para entrar?
+  siguienteDe(l) {
+    const equipo = this.equipos[l.jugador];
+    return equipo[equipo.indexOf(l) + 1] || null;
+  },
+
+  // Vida que le queda a todo un equipo (de 0 a 1), para cuando se acaba el tiempo
+  vidaDeEquipo(j) {
+    const equipo = this.equipos[j];
+    const desde = equipo.indexOf(j === 1 ? this.l1 : this.l2);
+    let vida = 0, total = 0;
+    equipo.forEach((l, i) => { total += l.vidaMax; if (i >= desde) vida += l.vida; });
+    return vida / total;
   },
 
   // ----------------------------------------------------------
@@ -92,6 +137,9 @@ const PantallaPelea = {
     }
     if (this.pausa) { this.actualizarMenuPausa(); return; }
 
+    // Contra la CPU: la computadora "aprieta" los botones del jugador 2 (ver motor/cpu.js)
+    CPU.pensar(this);
+
     Efectos.actualizar();
 
     // "Hitstop": al pegar, todo se congela unos frames para que el golpe se sienta
@@ -104,6 +152,7 @@ const PantallaPelea = {
       case 'entrada': this.faseEntrada(f); break;
       case 'anuncio': this.faseAnuncio(f); break;
       case 'pelea': this.fasePelea(); break;
+      case 'relevo': this.faseRelevo(f); break;
       case 'ko': this.faseKO(f); break;
       case 'terminalo': this.faseTerminalo(f); break;
       case 'fatality': this.faseFatality(f); break;
@@ -155,18 +204,81 @@ const PantallaPelea = {
 
     if (this.reloj > 0) this.reloj--;
 
-    // ¿Terminó el round?
+    // ¿Cayó alguno? En 2 contra 2, si le queda compañero, entra el compañero
+    // y la pelea sigue. "Afuera" = cayó y no le queda nadie.
     const muerto1 = this.l1.vida <= 0, muerto2 = this.l2.vida <= 0;
-    if (muerto1 || muerto2 || this.reloj <= 0) {
+    const afuera1 = muerto1 && !this.siguienteDe(this.l1);
+    const afuera2 = muerto2 && !this.siguienteDe(this.l2);
+    if ((muerto1 || muerto2) && !afuera1 && !afuera2) {
+      this.empezarRelevo(muerto1, muerto2);
+      return;
+    }
+
+    // ¿Terminó el round?
+    if (afuera1 || afuera2 || this.reloj <= 0) {
       let ganador = null;
-      if (muerto1 && !muerto2) ganador = this.l2;
-      else if (muerto2 && !muerto1) ganador = this.l1;
-      else if (!muerto1 && !muerto2) {
-        // se acabó el tiempo: gana el que tiene más vida (en porcentaje)
-        const p1 = this.l1.vida / this.l1.vidaMax, p2 = this.l2.vida / this.l2.vidaMax;
+      if (afuera1 && !afuera2) ganador = this.l2;
+      else if (afuera2 && !afuera1) ganador = this.l1;
+      else if (!afuera1 && !afuera2) {
+        // se acabó el tiempo: gana el que tiene más vida (en porcentaje, sumando a todo el equipo)
+        const p1 = this.vidaDeEquipo(1), p2 = this.vidaDeEquipo(2);
         if (p1 > p2) ganador = this.l1; else if (p2 > p1) ganador = this.l2;
       }
-      this.terminarRound(ganador, this.reloj <= 0 && !muerto1 && !muerto2);
+      this.terminarRound(ganador, this.reloj <= 0 && !afuera1 && !afuera2);
+    }
+  },
+
+  // ----------------------------------------------------------
+  //  Relevo (2 contra 2): cayó uno y entra su compañero
+  // ----------------------------------------------------------
+  empezarRelevo(muerto1, muerto2) {
+    this.controlesActivos = false;
+    this.relevos = [];   // los que tienen que salir
+    if (muerto1) this.relevos.push(this.l1);
+    if (muerto2) this.relevos.push(this.l2);
+    Sonido.reproducir('ko');
+    Efectos.sacudir(5, 20);
+    this.cambiarFase('relevo');
+  },
+
+  faseRelevo(f) {
+    // Primero cámara lenta mientras el que perdió sale volando (como en el K.O.)
+    if (f < 50 && f % 2 === 0) return;
+    if (f < 100) {
+      for (const l of this.luchadores) l.actualizar(this);
+      this.moverEntidades();
+      return;
+    }
+    if (f === 100) {
+      // Sale el que cayó y entra el compañero, cayendo desde arriba por su lado
+      this.entidades = [];
+      for (const caido of this.relevos) {
+        const nuevo = this.siguienteDe(caido);
+        const rival = this.rivalDe(caido);
+        const lado = Math.sign(caido.x - rival.x) || (caido.jugador === 1 ? -1 : 1);
+        const x = limitar(rival.x + lado * 120, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
+        nuevo.reiniciar(x, x < rival.x ? 1 : -1);
+        nuevo.apariencia = this.aparienciaOriginal(nuevo);
+        nuevo.y = CONFIG.SUELO - 120;
+        nuevo.enAire = true;
+        nuevo.cambiarEstado('salto');
+        if (caido.jugador === 1) this.l1 = nuevo; else this.l2 = nuevo;
+        Efectos.texto(CONFIG.ANCHO / 2, 90, `¡ENTRA ${nuevo.pj.nombre.toUpperCase()}!`, { tam: 56, vida: 90, fijo: true, color: '#ffd23a', sube: 0 });
+      }
+      this.luchadores = [this.l1, this.l2];
+      // el que se quedó vuelve a su guardia
+      for (const l of this.luchadores) {
+        if (!this.relevos.includes(l) && !l.enAire && l.vida > 0) { l.vx = 0; l.cambiarEstado('quieto'); }
+      }
+      CPU.reiniciar();
+      Sonido.reproducir('anuncio');
+    }
+    for (const l of this.luchadores) l.actualizar(this);
+    this.separarCuerpos();
+    if (f >= 150 && !this.l1.enAire && !this.l2.enAire) {
+      Efectos.texto(CONFIG.ANCHO / 2, 130, '¡A PELEAR!', { tam: 64, vida: 45, fijo: true, color: '#ffd23a', sube: 0 });
+      Sonido.reproducir('pelea');
+      this.cambiarFase('pelea');
     }
   },
 
@@ -174,9 +286,9 @@ const PantallaPelea = {
     this.controlesActivos = false;
     this.ganadorRound = ganador;
     this.porTiempo = porTiempo;
-    if (ganador) ganador.rondasGanadas++;
+    if (ganador) this.rondas[ganador.jugador]++;
     const perdedor = ganador ? this.rivalDe(ganador) : null;
-    const terminaPartido = ganador && ganador.rondasGanadas >= CONFIG.ROUNDS_PARA_GANAR;
+    const terminaPartido = ganador && this.rondas[ganador.jugador] >= this.roundsParaGanar;
 
     if (terminaPartido && perdedor.vida <= 0 && perdedor.pj) {
       // Último round: el perdedor queda mareado esperando la fatality
@@ -200,7 +312,7 @@ const PantallaPelea = {
     this.moverEntidades();
     if (f >= 170) {
       const ganador = this.ganadorRound;
-      if (ganador && ganador.rondasGanadas >= CONFIG.ROUNDS_PARA_GANAR) {
+      if (ganador && this.rondas[ganador.jugador] >= this.roundsParaGanar) {
         this.empezarVictoria(ganador);
       } else {
         this.round++;
@@ -226,7 +338,9 @@ const PantallaPelea = {
     ganador.actualizar(this);
     perdedor.actualizar(this);
     this.moverEntidades();
-    this.resolverGolpes();
+    // el primer segundo no cuentan los golpes (así un golpe o una botella que ya venía
+    // en camino no le arruina la reventada a nadie, ni a la CPU)
+    if (f > 60) this.resolverGolpes();
     this.separarCuerpos();
     Camara.limitarLuchadores(this.l1, this.l2);   // no se pueden ir más lejos de lo que ve la cámara
     // Si le pegó normal, o se acabó el tiempo, se cae y listo
@@ -304,11 +418,14 @@ const PantallaPelea = {
     const ganador = this.ganadorRound;
     if (ganador.pj.victoria) ganador.frameEstado = Math.min(ganador.frameEstado + 1, ganador.pj.victoria.duracion - 1);
     this.moverEntidades();
-    if (Entrada.algunoApreto('arriba') || Entrada.algunoApreto('abajo')) { this.opcionMenu = 1 - this.opcionMenu; Sonido.reproducir('mover'); }
+    const cantidad = OPCIONES_RESULTADO.length;
+    if (Entrada.algunoApreto('arriba')) { this.opcionMenu = (this.opcionMenu + cantidad - 1) % cantidad; Sonido.reproducir('mover'); }
+    if (Entrada.algunoApreto('abajo')) { this.opcionMenu = (this.opcionMenu + 1) % cantidad; Sonido.reproducir('mover'); }
     if (Entrada.algunoApreto('golpe') || Entrada.algunoApreto('start')) {
       Sonido.reproducir('elegir');
-      if (this.opcionMenu === 0) this.iniciar({ pj1: this.pj1, pj2: this.pj2 });   // revancha
-      else Juego.irA(PantallaSeleccion);
+      if (this.opcionMenu === 0) this.iniciar(this.datos);                 // revancha: mismos personajes y modo
+      else if (this.opcionMenu === 1) Juego.irA(PantallaSeleccion, this.modo);
+      else Juego.irA(PantallaModos, this.modo);
     }
   },
 
@@ -317,7 +434,7 @@ const PantallaPelea = {
     if (Entrada.algunoApreto('abajo')) { this.opcionMenu = (this.opcionMenu + 1) % 3; Sonido.reproducir('mover'); }
     if (Entrada.algunoApreto('golpe') || Entrada.algunoApreto('start')) {
       if (this.opcionMenu === 0) this.pausa = false;
-      else if (this.opcionMenu === 1) Juego.irA(PantallaSeleccion);
+      else if (this.opcionMenu === 1) Juego.irA(PantallaSeleccion, this.modo);
       else Juego.irA(PantallaTitulo);
     }
   },
@@ -482,16 +599,19 @@ const PantallaPelea = {
     textoConBorde(ctx, l.pj.nombre.toUpperCase(), alReves ? x + ancho : x, y + 50, 26, '#fff', '#000', alReves ? 'right' : 'left');
 
     // Rounds ganados (estrellitas)
-    for (let i = 0; i < CONFIG.ROUNDS_PARA_GANAR; i++) {
+    for (let i = 0; i < this.roundsParaGanar; i++) {
       const cx = alReves ? x - 22 - i * 22 : x + ancho + 22 + i * 22;
       ctx.save();
       ctx.translate(0, 0);
-      dibujarEstrella(ctx, cx, y + 40, 9, i < l.rondasGanadas ? '#ffd23a' : 'rgba(255,255,255,0.18)');
+      dibujarEstrella(ctx, cx, y + 40, 9, i < this.rondas[l.jugador] ? '#ffd23a' : 'rgba(255,255,255,0.18)');
       ctx.restore();
     }
 
+    // 2 contra 2: los del equipo, en chiquito (amarillo = peleando, blanco = espera, tachado = cayó)
+    if (this.porEquipos) this.dibujarEquipo(ctx, l, alReves ? x + ancho : x, y + 96, alReves);
+
     // Especiales: cuánto falta para poder usarlos
-    const teclas = l.jugador === 1 ? ['R', 'T'] : ['4/I', '5/O'];
+    const teclas = l.jugador === 1 ? ['R', 'T'] : (CPU.activa ? ['CPU', 'CPU'] : ['4/I', '5/O']);
     l.pj.especiales.forEach((esp, i) => {
       const anchoCaja = 150;
       const bx = alReves ? x + ancho - anchoCaja - i * (anchoCaja + 8) : x + i * (anchoCaja + 8);
@@ -509,11 +629,29 @@ const PantallaPelea = {
     });
   },
 
+  dibujarEquipo(ctx, activo, x, y, alReves) {
+    const equipo = this.equipos[activo.jugador];
+    const indiceActivo = equipo.indexOf(activo);
+    ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
+    ctx.textAlign = alReves ? 'right' : 'left';
+    let cx = x;
+    equipo.forEach((l, i) => {
+      const cayo = i < indiceActivo || (i === indiceActivo && l.vida <= 0);
+      const texto = (i === indiceActivo ? '► ' : '') + l.pj.nombre + (cayo ? ' ✖' : '');
+      ctx.fillStyle = cayo ? '#777' : (i === indiceActivo ? '#ffd23a' : '#fff');
+      ctx.fillText(texto, cx, y);
+      const w = ctx.measureText(texto).width + 18;
+      cx += alReves ? -w : w;
+    });
+  },
+
   dibujarAnuncios(ctx) {
     const A = ANCHO_PANTALLA, H = ALTO_PANTALLA;
     const f = this.frameFase;
     if (this.fase === 'entrada') {
-      textoConBorde(ctx, `${this.pj1.nombre}  VS  ${this.pj2.nombre}`, A / 2, 60, 46, '#ffd23a', '#2a0b2e');
+      const nombres = (j) => this.equipos[j].map((l) => l.pj.nombre).join(' & ');
+      const tam = this.porEquipos ? 30 : 46;
+      textoConBorde(ctx, `${nombres(1)}  VS  ${nombres(2)}`, A / 2, 60, tam, '#ffd23a', '#2a0b2e');
       ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
       ctx.fillStyle = '#ddd';
       ctx.textAlign = 'center';
@@ -535,7 +673,8 @@ const PantallaPelea = {
     if (this.fase === 'terminalo') {
       if (Math.floor(f / 20) % 2 === 0) textoConBorde(ctx, '¡TERMINALO!', A / 2, H / 2 - 50, 100, '#ff3b3b', '#000');
       const teclas = this.ganadorRound.jugador === 1 ? 'R + T' : '4 + 5  (o I + O)';
-      textoConBorde(ctx, `Reventada: ESPECIAL 1 + ESPECIAL 2 juntos  (${teclas} · Círculo + Triángulo)`, A / 2, H / 2, 24, '#fff', '#000');
+      const deLaCPU = CPU.activa && this.ganadorRound.jugador === 2;
+      if (!deLaCPU) textoConBorde(ctx, `Reventada: ESPECIAL 1 + ESPECIAL 2 juntos  (${teclas} · Círculo + Triángulo)`, A / 2, H / 2, 24, '#fff', '#000');
     }
     if (this.fase === 'fatality' && f < 70) {
       textoConBorde(ctx, 'REVENTADA', A / 2, H / 2 - 40, 100, '#ff2a2a', '#000');
@@ -548,9 +687,8 @@ const PantallaPelea = {
       if (this.fatalityHecha) textoConBorde(ctx, 'con REVENTADA', A / 2, 108, 30, '#ff3b3b', '#000');
     }
     if (this.fase === 'resultado') {
-      const opciones = ['Revancha', 'Elegir personajes'];
-      opciones.forEach((op, i) => {
-        const y = H / 2 + 60 + i * 46;
+      OPCIONES_RESULTADO.forEach((op, i) => {
+        const y = H / 2 + 50 + i * 44;
         const elegida = this.opcionMenu === i;
         textoConBorde(ctx, (elegida ? '► ' : '') + op, A / 2, y, elegida ? 40 : 32, elegida ? '#ffd23a' : '#aaa', '#000');
       });

@@ -19,7 +19,7 @@ const PantallaTitulo = {
     this.frame++;
     if (this.frame > 20 && (Entrada.algunoApreto('start') || Entrada.algunoApreto('golpe') || Entrada.algunoApreto('patada'))) {
       Sonido.reproducir('elegir');
-      Juego.irA(PantallaSeleccion);
+      Juego.irA(PantallaModos);   // primero se elige el modo de juego
     }
     Entrada.usarPausa();
   },
