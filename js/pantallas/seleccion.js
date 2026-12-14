@@ -131,6 +131,8 @@ const PantallaSeleccion = {
       ctx.restore();
 
       textoConBorde(ctx, pj.nombre.toUpperCase(), x + anchoTarjeta / 2, y0 + altoTarjeta - 16, 26, '#ffffff', '#000');
+      // Algunos dicen algo cuando los eligen (globito arriba del muñeco)
+      if (pj.seleccion && pj.seleccion.frase && veces1 + veces2 > 0) this.dibujarGlobo(ctx, pj.seleccion.frase, x + anchoTarjeta / 2, y0 - 4);
       const marca2 = this.contraCPU ? 'CPU' : '2P';
       if (elegido1) textoConBorde(ctx, '1P' + ' ✔'.repeat(veces1), x + 10, y0 + 30, 24, '#ff4a4a', '#000', 'left');
       if (elegido2) textoConBorde(ctx, marca2 + ' ✔'.repeat(veces2), x + anchoTarjeta - 10, y0 + 30, 24, '#3fa0ff', '#000', 'right');
@@ -150,6 +152,21 @@ const PantallaSeleccion = {
     ctx.fillText('Izquierda/Derecha para elegir · GOLPE confirma · PATADA cancela · Esc vuelve', A / 2, H - 14);
 
     if (this.cuentaFinal > 0) textoConBorde(ctx, '¡VAMOS!', A / 2, 300, 70, '#ffd23a', '#2a0b2e');
+  },
+
+  dibujarGlobo(ctx, texto, x, y) {
+    ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+    const w = ctx.measureText(texto).width + 16;
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 2;
+    redondeado(ctx, x - w / 2, y - 14, w, 24, 8);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 5, y + 10); ctx.lineTo(x + 2, y + 18); ctx.lineTo(x + 6, y + 10); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.textAlign = 'center';
+    ctx.fillText(texto, x, y + 3);
   },
 
   // En 2 contra 2: "Metralleta López + ?" (los que ya eligió y los que faltan)

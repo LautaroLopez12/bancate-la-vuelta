@@ -10,7 +10,8 @@
 //
 //  Tipos disponibles:
 //    rafaga       -> se carga y suelta un golpe de área adelante (estornudo)
-//    lanzamiento  -> tira proyectiles derecho al rival (botellas de fernet)
+//    lanzamiento  -> tira proyectiles al rival (botellas de fernet derecho, mancuerna en arco)
+//    nube         -> suelta una nube que le va sacando vida al rival (el pedo de Ignasape19)
 //    embestida    -> sale disparado hacia adelante (tacle de Rocky, palomita de Alca)
 //    estampida    -> llama perros que entran por detrás del rival
 //    agarre       -> agarra al rival y le mete una serie de golpes (Alca)
@@ -58,16 +59,35 @@ const TIPOS_ESPECIAL = {
     iniciar() {},
     actualizar(l, def, f, mundo) {
       l.vx = 0;
-      // def.proyectiles = [{ frame, vx, alto }, ...]  -> una botella por cada uno
+      // def.proyectiles = [{ frame, vx, alto }, ...]  -> un proyectil por cada uno
       // "alto" = a qué altura sale (desde los pies). vy y gravedad son opcionales.
+      // def.objeto = qué se tira: 'botella' (si no dice nada) o 'mancuerna'
+      const Clase = def.objeto === 'mancuerna' ? Mancuerna : Botella;
       for (const pr of def.proyectiles) {
         if (f === pr.frame) {
           Sonido.reproducir('aire');
-          mundo.entidades.push(new Botella(l, l.x + l.mira * 14, l.y - (pr.alto || 70), pr.vx * l.mira, pr.vy || 0,
-                                           golpeConFuerza(l, def.golpe), pr.gravedad || 0));
+          mundo.entidades.push(new Clase(l, l.x + l.mira * 14, l.y - (pr.alto || 70), pr.vx * l.mira, pr.vy || 0,
+                                         golpeConFuerza(l, def.golpe), pr.gravedad || 0));
         }
       }
       return f >= def.duracion;
+    },
+  },
+
+  // ---------------------------------------------------------- NUBE
+  nube: {
+    iniciar(l, def) {
+      if (def.textoCarga) Efectos.texto(l.x, l.y - 100, def.textoCarga, { tam: 16, vida: def.preparacion });
+    },
+    actualizar(l, def, f, mundo) {
+      l.vx = 0;
+      if (f === def.preparacion) {
+        // la nube sale del lado al que mira (en su pose, se da vuelta y apunta la cola al rival)
+        Sonido.reproducir(def.sonido || 'aire');
+        Efectos.texto(l.x + l.mira * 26, l.y - 70, def.textoSuelta || '¡PRRRT!', { tam: 24, color: '#b6f26a', vida: 40 });
+        mundo.entidades.push(new NubeToxica(l, l.x + l.mira * 26, l.y - 46, l.mira, def.nube));
+      }
+      return f >= def.preparacion + def.recuperacion;
     },
   },
 

@@ -1,0 +1,288 @@
+// ============================================================
+//  IGNASAPE19  -  el del gimnasio (Ignacio)
+// ============================================================
+//
+//  Vago pero re luchador: gimnasio y calistenia (antes hizo boxeo,
+//  taekwondo y básquet). Tiene diabetes y una fortaleza mental enorme.
+//  Pega como boxeador amateur (entre gancho y recto) y patea como si
+//  estuviera jugando al fútbol, a las piernas.
+//
+//  Especiales:
+//   1) Revolea una mancuerna que hace un ARCO (no va derecho como el fernet).
+//   2) Se da vuelta y suelta un pedo: una nube que le saca vida al rival 5 segundos.
+//
+//  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
+//  Originales en assets/sprites/ignasape19/_originales-ia/.
+
+const Ignasape19 = {
+  // ---------- 1) Datos ----------
+  id: 'ignasape19',
+  nombre: 'Ignasape19',
+  apodo: null,
+  descripcion: 'Gimnasio, calistenia y fortaleza mental. Pega como boxeador amateur y patea como en el fútbol.',
+  tipo: 'humano',
+  stats: { vida: 4, fuerza: 4, velocidad: 3.5 },
+  salto: 8.2,
+  cuerpo: { ancho: 24, alto: 83, altoAgachado: 56 },   // 2 cm más bajo que Metralleta
+
+  // Pantalla de selección: cuando lo eligen, marca músculo y dice esto
+  seleccion: { frase: 'Chupame la pija.' },
+
+  // ---------- 2) Apariencia (por si falta algún dibujo: el muñeco de código) ----------
+  apariencia: {
+    escala: 1.15,
+    piel: '#c99470',
+    pelo: '#1c1511',
+    peloEstilo: 'rulos',
+    remera: '#1e2332',            // remera azul marino oscura
+    mangas: '#1e2332',
+    mangaLarga: false,
+    pantalon: '#4f5a3a',          // short verde musgo
+    zapatillas: '#2c2f33',        // alpargatas oscuras
+    suela: '#c9c2b0',
+    detalleZapatillas: '#3a3d42',
+    musculos: true,
+    // más marcado que Metralleta: misma espalda, cintura más finita
+    complexion: { hombros: 8.6, pecho: 8.2, cintura: 6.2, cadera: 6.5, brazo: 3.4, antebrazo: 2.9, muslo: 4.9, canilla: 3.6, musculo: 1.0 },
+  },
+  aparienciaAlternativa: { remera: '#e6e6e6', mangas: '#e6e6e6', pantalon: '#2b2b33' },
+
+  // ---------- 2b) Dibujos ----------
+  sprites: {
+    carpeta: 'assets/sprites/ignasape19/',
+    ancla: { x: 160, y: 232 },
+    pixelesPorUnidad: 2,
+    animaciones: {
+      guardia:        { cuadros: 2, fps: 2 },
+      caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 5 },
+      agachado:       { cuadros: 1 },
+      salto:          { cuadros: 1 },
+      bloqueo:        { cuadros: 1 },
+      bloqueoBajo:    { archivos: ['agachado_1'] },
+      golpe1:         { archivos: ['guardia_1', 'golpe1_1', 'golpe1_1', 'golpe1_1'] },   // recto
+      golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },   // gancho
+      golpe3:         { archivos: ['guardia_1', 'golpe1_1', 'golpe2_1', 'golpe2_1'] },   // recto + gancho revoleado
+      patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },   // patada de fútbol a las piernas
+      golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
+      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },   // barrida
+      golpeAire:      { archivos: ['golpe1_1'] },
+      patadaAire:     { archivos: ['patada_1'] },
+      golpeado:       { cuadros: 1 },
+      mareado:        { archivos: ['golpeado_1'] },
+      volando:        { archivos: ['golpeado_1'], giro: -40, giroExtra: 0 },
+      tumbado:        { cuadros: 1 },
+      levantarse:     { archivos: ['agachado_1'] },
+    },
+    extras: ['especial1_1', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+             'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
+
+    elegir(l) {
+      const f = l.frameEstado;
+      // En la pantalla de selección (ahí es un Actor, no un luchador): marca músculo cuando lo eligen
+      if (!(l instanceof Luchador)) return l.estado === 'victoria' ? 'seleccion_1' : null;
+      if (l.estado === 'especial') {
+        if (l.especial.def.tipo === 'lanzamiento') return f < 8 ? 'guardia_1' : 'especial1_1';   // revolea la mancuerna
+        return 'especial2_1';                                                                  // de espaldas: pedo
+      }
+      if (l.estado === 'emote') {
+        if (l.emoteIndice === 0) return Math.floor(f / 8) % 2 ? 'emote1_2' : 'emote1_1';      // "6-7": una mano sube, la otra baja
+        return Math.floor(f / 14) % 2 ? 'emote2_2' : 'emote2_1';                               // press militar: pecho / arriba
+      }
+      if (l.estado === 'entrada') return 'entrada_1';                                         // se pincha la insulina
+      if (l.estado === 'victoria' && !l.spriteForzado) return f < 30 ? 'guardia_1' : 'victoria_1';   // se mide la glucosa
+      return null;
+    },
+  },
+
+  // ---------- 3) Golpes (boxeo amateur + patada de fútbol) ----------
+  ataques: {
+    golpe1: {  // recto medio cruzado
+      startup: 5, active: 3, recovery: 10, danio: 42, hitstun: 15, blockstun: 9, empuje: 1.5, avance: 1,
+      hitbox: { x: 12, y: -74, w: 26, h: 14 }, siguiente: 'golpe2',
+      pose: { lean: 14, bF1: 90, bF2: 5, bA1: 30, bA2: 120 },
+    },
+    golpe2: {  // ni gancho ni recto: un "gancho largo" de novato
+      startup: 6, active: 3, recovery: 12, danio: 52, hitstun: 17, blockstun: 10, empuje: 1.8, avance: 1.5,
+      hitbox: { x: 10, y: -78, w: 28, h: 18 }, siguiente: 'golpe3',
+      pose: { lean: 20, bA1: 80, bA2: 60, bF1: 30, bF2: 125 },
+    },
+    golpe3: {  // el remate: lo revolea con todo y lo levanta
+      startup: 9, active: 4, recovery: 22, danio: 75, hitstun: 24, blockstun: 12, empuje: 2.6, lanza: 4.8, avance: 2,
+      hitbox: { x: 8, y: -86, w: 30, h: 30 },
+      pose: { lean: 26, bA1: 100, bA2: 40, bF1: 20, bF2: 120 },
+    },
+    patada: {  // patada de fútbol a las piernas: hay que cubrirse agachado
+      startup: 8, active: 4, recovery: 16, danio: 58, hitstun: 18, blockstun: 10, empuje: 2, altura: 'bajo',
+      hitbox: { x: 10, y: -30, w: 40, h: 20 },
+      pose: { lean: -10, pF1: 70, pF2: -10, pA1: -10, pA2: 0, bA1: -40, bA2: 30, bF1: 40, bF2: 40 },
+    },
+    golpeAgachado: {
+      startup: 4, active: 3, recovery: 10, danio: 38, hitstun: 14, blockstun: 8, empuje: 1.3, agachado: true,
+      hitbox: { x: 12, y: -52, w: 26, h: 14 },
+      pose: { bF1: 95, bF2: 0, lean: 26 },
+    },
+    patadaAgachada: {  // barrida: lo tira al piso
+      startup: 8, active: 4, recovery: 22, danio: 55, hitstun: 20, blockstun: 12, empuje: 1.5, lanza: 2.5, altura: 'bajo', agachado: true,
+      hitbox: { x: 8, y: -16, w: 46, h: 16 },
+      pose: { lean: -6, pF1: 92, pF2: 0, pA1: 40, pA2: -130 },
+    },
+    golpeAire: {
+      startup: 5, active: 7, recovery: 8, danio: 50, hitstun: 16, blockstun: 9, empuje: 2, altura: 'alto', aire: true,
+      hitbox: { x: 8, y: -76, w: 28, h: 22 },
+      pose: { bF1: 115, bF2: 0, lean: 10 },
+    },
+    patadaAire: {
+      startup: 6, active: 7, recovery: 10, danio: 58, hitstun: 18, blockstun: 10, empuje: 2.4, altura: 'alto', aire: true,
+      hitbox: { x: 6, y: -50, w: 34, h: 20 },
+      pose: { pF1: 100, pF2: -10, pA1: -30, pA2: -60, lean: -10 },
+    },
+  },
+
+  // ---------- 4) Especiales ----------
+  especiales: [
+    {
+      nombre: 'Mancuernazo',
+      descripcion: 'Revolea una mancuerna que sube y cae en arco. Le pega hasta al que salta.',
+      tipo: 'lanzamiento',
+      objeto: 'mancuerna',
+      duracion: 30,
+      // sale para arriba (vy negativo) y la gravedad la baja: pega entre ~110 y ~160 de distancia
+      proyectiles: [{ frame: 10, vx: 3.4, vy: -4.2, gravedad: 0.25, alto: 88 }],
+      golpe: { danio: 80, hitstun: 22, blockstun: 12, empuje: 2.6, lanza: 3 },
+    },
+    {
+      nombre: 'Pedo Tóxico',
+      descripcion: 'Se da vuelta y suelta una nube que le va sacando vida al rival durante 5 segundos.',
+      tipo: 'nube',
+      enfriamiento: 540,          // 9 segundos (la nube dura 5)
+      preparacion: 18, recuperacion: 24,
+      textoCarga: '*se da vuelta*', textoSuelta: '¡PRRRT!',
+      nube: { duracion: 300, cada: 15, danio: 12, velocidad: 1.1, radio: 30 },
+    },
+  ],
+
+  // ---------- 5) Emotes, entrada, victoria, reventada ----------
+  emotes: [
+    {
+      nombre: '6-7',   // manos abiertas, una sube y la otra baja
+      duracion: 80,
+      alEmpezar(l) { Efectos.texto(l.x, l.y - 108, '6... 7...', { tam: 22, vida: 60, color: '#ffe066' }); },
+    },
+    {
+      nombre: 'Press militar',   // levanta la barra unas veces y queda bombeado
+      duracion: 112,
+      cadaFrame(l, f) {
+        if (f !== 100) return;
+        // le sube la fuerza (+20%) por 5 segundos, una vez cada 12 (como la birra de Metralleta)
+        if (l.esperaBirra > 0) return;
+        l.darBoost(0, 1.2, 5 * 60);
+        l.esperaBirra = 12 * 60;
+        Efectos.texto(l.x, l.y - 118, '¡BOMBEADO! +FUERZA', { tam: 22, color: '#ff8a1e', vida: 60 });
+      },
+    },
+  ],
+
+  entrada: {
+    duracion: 120,
+    cadaFrame(l, f) {
+      if (f === 30) Efectos.globo(l.x, l.y - 106, 'Boe... cagaste.', 80);
+      if (f === 60) Efectos.texto(l.x + l.mira * 14, l.y - 80, '*click*', { tam: 14, vida: 30, color: '#cfe8ff' });   // la lapicera de insulina
+    },
+  },
+
+  victoria: {
+    duracion: 160,
+    cadaFrame(l, f) {
+      if (f === 45) Efectos.texto(l.x + l.mira * 14, l.y - 84, '*pic*', { tam: 14, vida: 30, color: '#ffd0d0' });   // se pincha el dedo
+      if (f === 70) Efectos.globo(l.x, l.y - 108, 'Chupame la pija.', 90);
+    },
+  },
+
+  // REVENTADA "¡SÚPER CHOQUE!": dice "bue", se pone rojo de bronca, le clava
+  // tres insulinas como dardos y sale corriendo a darle un hombrazo que lo manda a volar.
+  fatality: {
+    nombre: '¡SÚPER CHOQUE!',
+    duracion: 360,
+    actualizar(g, p, f, mundo) {
+      const d = g.datosAnimacion;
+      // si quedó pegado al rival, da unos pasos para atrás (para poder tirar los dardos y correr)
+      if (f < 25 && Math.abs(g.x - p.x) < 110) g.x = limitar(g.x - g.mira * 3, 20, CONFIG.ANCHO - 20);
+      // 1) "Bue..." y se pone rojo
+      if (f === 0) g.spriteForzado = 'fatality_bue';
+      // (esperamos a que se vaya el cartel de REVENTADA)
+      if (f === 72) Efectos.globo(g.x, g.y - 110, 'Bue...', 60);
+      if (f > 72 && f < 125 && f % 4 === 0) {   // vapor de bronca
+        Efectos.particula({ x: g.x + azar(-8, 8), y: g.y - 92, vx: azar(-0.5, 0.5), vy: -azar(0.8, 1.6), vida: 24, color: '#ff6b5b', tam: 3 });
+      }
+      // 2) Tres insulinas como dardos
+      if (f === 125) g.spriteForzado = 'fatality_insulinas';
+      if (!d.dardos) d.dardos = [];
+      for (const k of [0, 1, 2]) {
+        if (f === 129 + k * 10) {
+          d.dardos.push({ x: g.x + g.mira * 26, y: g.y - 80 + k * 6, vx: g.mira * 9, clavado: false });
+          Sonido.reproducir('aire');
+        }
+      }
+      for (const dardo of d.dardos) {
+        if (dardo.clavado) continue;
+        dardo.x += dardo.vx;
+        if ((dardo.vx > 0 && dardo.x >= p.x - 6) || (dardo.vx < 0 && dardo.x <= p.x + 6)) {
+          dardo.clavado = true;
+          dardo.x = p.x - g.mira * 4;
+          Sonido.reproducir('golpe');
+          Efectos.chispas(dardo.x, dardo.y, '#cfe8ff', 6);
+          Efectos.texto(p.x, p.y - 104 - d.dardos.indexOf(dardo) * 8, '¡PIC!', { tam: 16, color: '#cfe8ff', vida: 25 });
+          p.poseForzada = poseDe(p, 'golpeado', { lean: -16 + azar(-6, 6) });
+        }
+      }
+      // 3) Toma carrera y ¡SÚPER CHOQUE!
+      if (f === 185) { g.spriteForzado = 'fatality_choque'; Sonido.reproducir('tacle'); }
+      if (f >= 185 && !d.choco) {
+        g.x += g.mira * 8;
+        if (f % 3 === 0) Efectos.polvo(g.x - g.mira * 14, CONFIG.SUELO, 2);
+        if (Math.abs(p.x - g.x) < distanciaCuerpos(g, p) + 4) {
+          d.choco = f;
+          d.dardos = [];
+          Sonido.reproducir('golpeFuerte');
+          Efectos.sacudir(14, 28);
+          Efectos.chispas(p.x, p.y - 60, '#ffcc33', 40);
+          Efectos.texto(CONFIG.ANCHO / 2, 80, '¡SÚPER CHOQUE!', { fijo: true, tam: 60, color: '#ffe066', vida: 120, sube: 0 });
+          d.vx = g.mira * 13; d.vy = -7;
+        }
+      }
+      if (!d.choco) return f > 330;   // (por las dudas, si nunca llega)
+      const t = f - d.choco;
+      if (t === 12) g.spriteForzado = 'fatality_bue';
+      // el rival sale volando y se pierde de vista
+      if (!p.oculto) {
+        p.x += d.vx; p.y += d.vy; d.vy += 0.12;
+        p.poseForzada = poseDe(p, 'volando', { rot: t * 24 });
+        if (p.x > CONFIG.ANCHO + 60 || p.x < -60 || p.y < -60) {
+          p.oculto = true;
+          Efectos.particula({ x: limitar(p.x, 20, 460), y: limitar(p.y - 40, 30, 200), vida: 60, color: '#fff', tam: 7, forma: 'estrella' });
+        }
+      }
+      return t >= 110;
+    },
+  },
+
+  // Dibujos extra: las insulinas volando (y clavadas) en la reventada
+  dibujarExtra(ctx, l) {
+    const d = l.datosAnimacion;
+    if (l.estado !== 'cinematica' || !d || !d.dardos) return;
+    for (const dardo of d.dardos) {
+      const s = Math.sign(dardo.vx) || 1;
+      ctx.save();
+      ctx.translate(dardo.x, dardo.y);
+      ctx.scale(s, 1);
+      ctx.fillStyle = '#16181c'; ctx.fillRect(-10.5, -2, 15, 4);       // contorno
+      ctx.fillStyle = '#e9eef5'; ctx.fillRect(-10, -1.4, 10, 2.8);      // cuerpo de la lapicera
+      ctx.fillStyle = '#3f8de0'; ctx.fillRect(-10, -1.4, 3, 2.8);       // botón azul
+      ctx.fillStyle = '#ff9c3a'; ctx.fillRect(-1, -1.4, 2.6, 2.8);      // ventanita naranja
+      ctx.fillStyle = '#cfd6df'; ctx.fillRect(1.6, -0.4, 4, 0.8);       // aguja
+      ctx.restore();
+    }
+  },
+};
+
+PERSONAJES.push(Ignasape19);

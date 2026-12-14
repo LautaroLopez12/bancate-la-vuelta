@@ -67,6 +67,134 @@ class Botella {
   }
 }
 
+class Mancuerna {
+  // La mancuerna que tira Ignasape19. A diferencia de la botella, hace un ARCO:
+  // sale para arriba y la gravedad la va bajando (vy crece cada frame).
+  // Así le puede pegar a alguien que salta cerca, y cae a cierta distancia.
+  constructor(dueno, x, y, vx, vy, golpe, gravedad = 0.24) {
+    this.dueno = dueno;
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.gravedad = gravedad;
+    this.golpe = golpe;
+    this.angulo = 0;
+    this.vivo = true;
+    this.enElPiso = 0;               // frames que lleva tirada en el piso (después de caer)
+  }
+
+  actualizar() {
+    if (this.enElPiso) {             // ya cayó: queda un ratito y desaparece
+      if (++this.enElPiso > 40) this.vivo = false;
+      return;
+    }
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += this.gravedad;
+    this.angulo += 0.28 * Math.sign(this.vx);
+    if (this.y >= CONFIG.SUELO - 4) this.caer();
+    if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;
+  }
+
+  hitbox() {
+    if (this.enElPiso) return null;  // en el piso ya no pega
+    return { x: this.x - 8, y: this.y - 6, w: 16, h: 12 };
+  }
+
+  alPegar() {
+    this.vivo = false;
+    Efectos.texto(this.x, this.y - 14, '¡TONC!', { tam: 18, color: '#d8dde6', vida: 30 });
+  }
+
+  caer() {
+    this.y = CONFIG.SUELO - 4;
+    this.enElPiso = 1;
+    this.angulo = 0;
+    Sonido.reproducir('caida');
+    Efectos.polvo(this.x, CONFIG.SUELO, 6);
+    Efectos.sacudir(2, 5);
+  }
+
+  dibujar(ctx) {
+    ctx.save();
+    ctx.globalAlpha = this.enElPiso > 25 ? 1 - (this.enElPiso - 25) / 15 : 1;
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angulo);
+    // barra
+    ctx.fillStyle = '#111';  ctx.fillRect(-7, -1.6, 14, 3.2);
+    ctx.fillStyle = '#9aa3ad'; ctx.fillRect(-6.5, -0.9, 13, 1.8);
+    // discos de cada lado (contorno oscuro + gris)
+    for (const lado of [-1, 1]) {
+      ctx.fillStyle = '#111'; ctx.fillRect(lado * 6.5 - 2.6, -5.2, 5.2, 10.4);
+      ctx.fillStyle = '#3b3f46'; ctx.fillRect(lado * 6.5 - 1.9, -4.5, 3.8, 9);
+      ctx.fillStyle = '#5c626b'; ctx.fillRect(lado * 6.5 - 1.9, -4.5, 3.8, 2);
+    }
+    ctx.restore();
+  }
+}
+
+class NubeToxica {
+  // El "pedo" de Ignasape19: una nube verde que avanza despacito, se agranda
+  // y le va sacando vida al rival mientras esté adentro (dura 5 segundos).
+  // No usa hitbox() porque no es un golpe: no lo empuja ni lo frena, solo lo "envenena".
+  constructor(dueno, x, y, direccion, datos) {
+    this.dueno = dueno;
+    this.x = x; this.y = y;
+    this.direccion = direccion;
+    this.datos = datos;              // { duracion, cada, danio, velocidad, radio }
+    this.frame = 0;
+    this.vivo = true;
+    this.avisado = false;
+    this.bolitas = [];               // las "bolitas" de humo que forman la nube
+    for (let i = 0; i < 9; i++) this.bolitas.push({ dx: azar(-1, 1), dy: azar(-1, 1), r: azar(0.55, 1), fase: azar(0, 6) });
+  }
+
+  radio() {
+    // crece rápido al principio y después se queda
+    return this.datos.radio * Math.min(1, 0.35 + this.frame / 40);
+  }
+
+  actualizar(mundo) {
+    this.frame++;
+    this.x += this.direccion * this.datos.velocidad * Math.max(0, 1 - this.frame / 120);   // se va frenando
+    if (this.frame >= this.datos.duracion) { this.vivo = false; return; }
+
+    // ¿El rival está adentro de la nube?
+    const rival = mundo.rivalDe(this.dueno);
+    const caja = rival.hurtbox();
+    if (!caja) return;
+    const r = this.radio();
+    const adentro = caja.x < this.x + r && caja.x + caja.w > this.x - r && caja.y < this.y + r * 0.7 && caja.y + caja.h > this.y - r * 0.7;
+    if (!adentro) return;
+    if (!this.avisado) {
+      this.avisado = true;
+      Efectos.texto(rival.x, rival.y - 100, '¡QUÉ OLOR!', { tam: 20, color: '#b6f26a', vida: 50 });
+    }
+    // cada tantos frames le saca un poquito (nunca lo mata: lo deja con 1)
+    if (this.frame % this.datos.cada === 0) {
+      rival.vida = Math.max(1, rival.vida - Math.round(this.datos.danio * this.dueno.fuerza));
+      Efectos.particula({ x: rival.x + azar(-8, 8), y: rival.y - azar(60, 90), vx: 0, vy: -0.8, vida: 24, color: '#b6f26a', tam: 3 });
+    }
+  }
+
+  hitbox() { return null; }
+
+  dibujar(ctx) {
+    const r = this.radio();
+    const desvanecer = Math.min(1, (this.datos.duracion - this.frame) / 40);
+    ctx.save();
+    for (const b of this.bolitas) {
+      const bx = this.x + b.dx * r * 0.7 + Math.sin(this.frame * 0.05 + b.fase) * 3;
+      const by = this.y + b.dy * r * 0.4 + Math.cos(this.frame * 0.04 + b.fase) * 2;
+      ctx.globalAlpha = 0.32 * desvanecer;
+      ctx.fillStyle = b.fase > 3 ? '#8fcf3c' : '#6fae2c';
+      ctx.beginPath();
+      ctx.arc(bx, by, r * b.r * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 class PerroEstampida {
   // Uno de los perros que Rocky llama. Entra corriendo desde atrás del rival.
   constructor(dueno, x, direccion, apariencia, nombre, golpe) {

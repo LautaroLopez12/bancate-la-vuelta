@@ -197,6 +197,7 @@ const CPU = {
       embestida: distancia > 50 && distancia < 230,  // tacle / palomita
       rafaga: distancia < 120,                   // estornudo: de cerca
       agarre: distancia < 55,                    // agarre: pegadito
+      nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube
     };
     const opciones = [];
     yo.pj.especiales.forEach((esp, i) => {

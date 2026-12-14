@@ -108,6 +108,26 @@ PERSONAJES = {
         ],
         'boca': [],
     },
+    'ignasape19': {
+        'alto': 166,      # 2 cm más bajo que Metralleta (y más marcado)
+        # originales a la mitad: parado mide ~512 px. Las apaisadas (acostado, barrida, choque) aparte.
+        'poses': [(archivo + '.png', nombre, 512) for archivo, nombre in [
+            ('guardia_base', 'guardia_1'), ('caminar', 'caminar_1'), ('agachado', 'agachado_1'),
+            ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpe1', 'golpe1_1'), ('golpe2_gancho', 'golpe2_1'),
+            ('patada_futbol', 'patada_1'), ('golpe_agachado', 'golpeAgachado_1'), ('golpeado', 'golpeado_1'),
+            ('emote_67_A', 'emote1_1'), ('emote_67_B', 'emote1_2'),
+            ('press_militar_pecho', 'emote2_1'), ('press_militar_arriba', 'emote2_2'),
+            ('especial_mancuerna', 'especial1_1'), ('especial_pedo', 'especial2_1'),
+            ('seleccion_musculo', 'seleccion_1'), ('entrada_insulina', 'entrada_1'),
+            ('reventada_bue_furioso', 'fatality_bue'), ('reventada_insulinas', 'fatality_insulinas'),
+            ('victoria_glucosa', 'victoria_1'),
+        ]] + [
+            ('barrida.png', 'patadaAgachada_1', ('altoFijo', 90)),
+            ('ko_tumbado.png', 'tumbado_1', ('ancho', 160)),
+            ('reventada_super_choque.png', 'fatality_choque', ('altoFijo', 124)),
+        ],
+        'boca': [],
+    },
 }
 DATOS = PERSONAJES[PERSONAJE]
 ALTO = DATOS['alto']
