@@ -66,7 +66,8 @@ const TIPOS_ESPECIAL = {
       for (const pr of def.proyectiles) {
         if (f === pr.frame) {
           Sonido.reproducir('aire');
-          mundo.entidades.push(new Clase(l, l.x + l.mira * 14, l.y - (pr.alto || 70), pr.vx * l.mira, pr.vy || 0,
+          // "adelante" = qué tan adelante del cuerpo sale (donde está la mano en el dibujo)
+          mundo.entidades.push(new Clase(l, l.x + l.mira * (pr.adelante || 14), l.y - (pr.alto || 70), pr.vx * l.mira, pr.vy || 0,
                                          golpeConFuerza(l, def.golpe), pr.gravedad || 0));
         }
       }

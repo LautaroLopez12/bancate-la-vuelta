@@ -116,17 +116,27 @@ PERSONAJES = {
             ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpe1', 'golpe1_1'), ('golpe2_gancho', 'golpe2_1'),
             ('patada_futbol', 'patada_1'), ('golpe_agachado', 'golpeAgachado_1'), ('golpeado', 'golpeado_1'),
             ('emote_67_A', 'emote1_1'), ('emote_67_B', 'emote1_2'),
-            ('press_militar_pecho', 'emote2_1'), ('press_militar_arriba', 'emote2_2'),
-            ('especial_mancuerna', 'especial1_1'), ('especial_pedo', 'especial2_1'),
+            ('mancuerna_suelta', 'especial1_1'), ('especial_pedo', 'especial2_1'),
             ('seleccion_musculo', 'seleccion_1'), ('entrada_insulina', 'entrada_1'),
             ('reventada_bue_furioso', 'fatality_bue'), ('reventada_insulinas', 'fatality_insulinas'),
             ('victoria_glucosa', 'victoria_1'),
+            # poses nuevas (mano vacía al tirar): si todavía no están, el juego usa las de arriba
+            ('mancuerna_carga', 'especial1_carga'),
+            ('insulina_tiro1', 'fatality_insulina1'), ('insulina_tiro2', 'fatality_insulina2'), ('insulina_tiro3', 'fatality_insulina3'),
+            ('barra_agarra_piso', 'fatality_barra_piso'), ('barra_sobre_cabeza', 'fatality_barra_arriba'), ('barra_lanzada', 'fatality_barra_lanzada'),
         ]] + [
+            # en el press militar Gemini lo dibujó más chico (para que entre la barra): lo agrandamos un 17%
+            ('press_militar_pecho.png', 'emote2_1', round(512 / 1.17)),
+            ('press_militar_arriba.png', 'emote2_2', round(512 / 1.17)),
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 90)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 160)),
             ('reventada_super_choque.png', 'fatality_choque', ('altoFijo', 124)),
         ],
         'boca': [],
+        # Borrar lo que ya viene "volando" en el dibujo (la mancuerna, las insulinas): eso lo dibuja
+        # el juego, así no se ven dos. Rectángulo (x1, y1, x2, y2) en el cuadro de 320x240;
+        # adentro se borra todo lo que no sea piel (así la mano queda).
+        'borrar': {'fatality_insulinas': (197, 78, 228, 114)},
     },
 }
 DATOS = PERSONAJES[PERSONAJE]
@@ -211,6 +221,16 @@ def camiseta_boca(img):
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
+def borrar_no_piel(c, rect):
+    a = np.asarray(c).copy()
+    x1, y1, x2, y2 = rect
+    zona = a[y1:y2, x1:x2]
+    r, g, b = zona[..., 0].astype(int), zona[..., 1].astype(int), zona[..., 2].astype(int)
+    piel = (r > g + 12) & (g > b) & (r > 90)
+    zona[..., 3] = np.where(piel, zona[..., 3], 0)
+    return Image.fromarray(a, 'RGBA')
+
+
 hechos = {}
 for archivo, nombre, modo in POSES:
     ruta = os.path.join(ORIG, archivo)
@@ -230,7 +250,10 @@ for archivo, nombre, modo in POSES:
         chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)
     cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)   # acostados y perros: al medio
     hechos[nombre] = (chico, cx)
-    contorno(poner_en_cuadro(chico, cx)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+    cuadro = poner_en_cuadro(chico, cx)
+    if nombre in DATOS.get('borrar', {}):
+        cuadro = borrar_no_piel(cuadro, DATOS['borrar'][nombre])
+    contorno(cuadro).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
     print(nombre, chico.size)
 
 # respiración de la guardia: 1 px más bajito

@@ -25,8 +25,8 @@ const Ignasape19 = {
   salto: 8.2,
   cuerpo: { ancho: 24, alto: 83, altoAgachado: 56 },   // 2 cm más bajo que Metralleta
 
-  // Pantalla de selección: cuando lo eligen, marca músculo y dice esto
-  seleccion: { frase: 'Chupame la pija.' },
+  // Pantalla de selección: cuando lo eligen, marca músculo (sin decir nada).
+  // (si algún personaje quiere decir algo ahí: seleccion: { frase: '...' })
 
   // ---------- 2) Apariencia (por si falta algún dibujo: el muñeco de código) ----------
   apariencia: {
@@ -73,7 +73,7 @@ const Ignasape19 = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['especial1_1', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+    extras: ['especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
              'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
 
     elegir(l) {
@@ -81,7 +81,12 @@ const Ignasape19 = {
       // En la pantalla de selección (ahí es un Actor, no un luchador): marca músculo cuando lo eligen
       if (!(l instanceof Luchador)) return l.estado === 'victoria' ? 'seleccion_1' : null;
       if (l.estado === 'especial') {
-        if (l.especial.def.tipo === 'lanzamiento') return f < 8 ? 'guardia_1' : 'especial1_1';   // revolea la mancuerna
+        if (l.especial.def.tipo === 'lanzamiento') {
+          // la carga (mancuerna atrás de la cabeza) y después la mano estirada, ya VACÍA:
+          // la mancuerna que vuela la dibuja el juego (ver Mancuerna en entidades.js)
+          const carga = Sprites.tiene(Ignasape19, 'especial1_carga') ? 'especial1_carga' : 'guardia_1';
+          return f < 10 ? carga : 'especial1_1';
+        }
         return 'especial2_1';                                                                  // de espaldas: pedo
       }
       if (l.estado === 'emote') {
@@ -147,7 +152,8 @@ const Ignasape19 = {
       objeto: 'mancuerna',
       duracion: 30,
       // sale para arriba (vy negativo) y la gravedad la baja: pega entre ~110 y ~160 de distancia
-      proyectiles: [{ frame: 10, vx: 3.4, vy: -4.2, gravedad: 0.25, alto: 88 }],
+      // sale de donde queda su mano al soltarla (arriba y adelante de la cabeza)
+      proyectiles: [{ frame: 10, vx: 3.4, vy: -4.2, gravedad: 0.25, alto: 78, adelante: 32 }],
       golpe: { danio: 80, hitstun: 22, blockstun: 12, empuje: 2.6, lanza: 3 },
     },
     {
@@ -199,10 +205,12 @@ const Ignasape19 = {
   },
 
   // REVENTADA "¡SÚPER CHOQUE!": dice "bue", se pone rojo de bronca, le clava
-  // tres insulinas como dardos y sale corriendo a darle un hombrazo que lo manda a volar.
+  // tres insulinas como dardos (alternando las manos), levanta del piso la barra del
+  // press militar, se la revolea por encima de la cabeza y sale corriendo a darle
+  // un hombrazo que lo manda a volar.
   fatality: {
     nombre: '¡SÚPER CHOQUE!',
-    duracion: 360,
+    duracion: 460,
     actualizar(g, p, f, mundo) {
       const d = g.datosAnimacion;
       // si quedó pegado al rival, da unos pasos para atrás (para poder tirar los dardos y correr)
@@ -215,11 +223,14 @@ const Ignasape19 = {
         Efectos.particula({ x: g.x + azar(-8, 8), y: g.y - 92, vx: azar(-0.5, 0.5), vy: -azar(0.8, 1.6), vida: 24, color: '#ff6b5b', tam: 3 });
       }
       // 2) Tres insulinas como dardos
-      if (f === 125) g.spriteForzado = 'fatality_insulinas';
+      // (con los dibujos nuevos alterna las manos: tira con una mientras la otra ya tiene la siguiente)
+      const alternando = Sprites.tiene(Ignasape19, 'fatality_insulina3');
+      if (f === 125 && !alternando) g.spriteForzado = 'fatality_insulinas';
       if (!d.dardos) d.dardos = [];
       for (const k of [0, 1, 2]) {
-        if (f === 129 + k * 10) {
-          d.dardos.push({ x: g.x + g.mira * 26, y: g.y - 80 + k * 6, vx: g.mira * 9, clavado: false });
+        if (f === 125 + k * 12) {
+          if (alternando) g.spriteForzado = 'fatality_insulina' + (k + 1);
+          d.dardos.push({ x: g.x + g.mira * 30, y: g.y - 77 + k * 4, vx: g.mira * 9, clavado: false });   // sale de la mano
           Sonido.reproducir('aire');
         }
       }
@@ -235,9 +246,43 @@ const Ignasape19 = {
           p.poseForzada = poseDe(p, 'golpeado', { lean: -16 + azar(-6, 6) });
         }
       }
-      // 3) Toma carrera y ¡SÚPER CHOQUE!
-      if (f === 185) { g.spriteForzado = 'fatality_choque'; Sonido.reproducir('tacle'); }
-      if (f >= 185 && !d.choco) {
+      // 3) La barra: se agacha, la levanta del piso, se la pone sobre la cabeza y se la revolea.
+      //    Con los dibujos de "manos vacías" (fatality_barra_*) la barra la dibuja el juego;
+      //    mientras no estén, usa el agachado y el press militar (que ya tiene la barra dibujada).
+      const barraPropia = Sprites.tiene(Ignasape19, 'fatality_barra_arriba');
+      if (f === 175) {
+        g.spriteForzado = Sprites.tiene(Ignasape19, 'fatality_barra_piso') ? 'fatality_barra_piso' : 'agachado_1';
+        d.barra = { x: g.x + g.mira * 10, y: CONFIG.SUELO - 5, rot: 0, enLaMano: false };
+        Efectos.polvo(d.barra.x, CONFIG.SUELO, 5);
+      }
+      if (f === 200) {
+        g.spriteForzado = barraPropia ? 'fatality_barra_arriba' : 'emote2_2';
+        d.barra.enLaMano = true;
+        d.barra.x = g.x; d.barra.y = g.y - 118;
+        Efectos.texto(g.x, g.y - 140, 'UUUH...', { tam: 18, vida: 40, color: '#ffb3a7' });
+      }
+      if (f === 235) {
+        g.spriteForzado = Sprites.tiene(Ignasape19, 'fatality_barra_lanzada') ? 'fatality_barra_lanzada' : 'especial1_1';
+        Object.assign(d.barra, { enLaMano: false, volando: true, x: g.x + g.mira * 24, y: g.y - 100, vx: g.mira * 7, vy: -1.5 });
+        Sonido.reproducir('aire');
+      }
+      const b = d.barra;
+      if (b && b.volando) {
+        b.x += b.vx; b.y += b.vy; b.vy += 0.16; b.rot += 0.3 * Math.sign(b.vx);
+        if (!b.pego && Math.abs(b.x - p.x) < 18) {
+          b.pego = true;
+          b.vx = -b.vx * 0.3; b.vy = -3;                       // rebota en el rival
+          Sonido.reproducir('golpeFuerte');
+          Efectos.sacudir(8, 14);
+          Efectos.chispas(p.x, p.y - 70, '#ffffff', 18);
+          Efectos.texto(p.x, p.y - 110, '¡TOMÁ!', { tam: 26, color: '#ffe066', vida: 40 });
+          p.poseForzada = poseDe(p, 'golpeado', { lean: -26 });
+        }
+        if (b.y >= CONFIG.SUELO - 5) { d.barra = null; Sonido.reproducir('caida'); Efectos.polvo(b.x, CONFIG.SUELO, 8); }
+      }
+      // 4) Toma carrera y ¡SÚPER CHOQUE!
+      if (f === 280) { g.spriteForzado = 'fatality_choque'; Sonido.reproducir('tacle'); }
+      if (f >= 280 && !d.choco) {
         g.x += g.mira * 8;
         if (f % 3 === 0) Efectos.polvo(g.x - g.mira * 14, CONFIG.SUELO, 2);
         if (Math.abs(p.x - g.x) < distanciaCuerpos(g, p) + 4) {
@@ -250,7 +295,7 @@ const Ignasape19 = {
           d.vx = g.mira * 13; d.vy = -7;
         }
       }
-      if (!d.choco) return f > 330;   // (por las dudas, si nunca llega)
+      if (!d.choco) return f > 430;   // (por las dudas, si nunca llega)
       const t = f - d.choco;
       if (t === 12) g.spriteForzado = 'fatality_bue';
       // el rival sale volando y se pierde de vista
@@ -269,8 +314,8 @@ const Ignasape19 = {
   // Dibujos extra: las insulinas volando (y clavadas) en la reventada
   dibujarExtra(ctx, l) {
     const d = l.datosAnimacion;
-    if (l.estado !== 'cinematica' || !d || !d.dardos) return;
-    for (const dardo of d.dardos) {
+    if (l.estado !== 'cinematica' || !d) return;
+    for (const dardo of d.dardos || []) {
       const s = Math.sign(dardo.vx) || 1;
       ctx.save();
       ctx.translate(dardo.x, dardo.y);
@@ -280,6 +325,21 @@ const Ignasape19 = {
       ctx.fillStyle = '#3f8de0'; ctx.fillRect(-10, -1.4, 3, 2.8);       // botón azul
       ctx.fillStyle = '#ff9c3a'; ctx.fillRect(-1, -1.4, 2.6, 2.8);      // ventanita naranja
       ctx.fillStyle = '#cfd6df'; ctx.fillRect(1.6, -0.4, 4, 0.8);       // aguja
+      ctx.restore();
+    }
+    // la barra del press militar (en el piso, sobre la cabeza o volando)
+    const b = d.barra;
+    if (b && !(b.enLaMano && !Sprites.tiene(Ignasape19, 'fatality_barra_arriba'))) {   // (el press provisorio ya la tiene dibujada)
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rot || 0);
+      ctx.fillStyle = '#111'; ctx.fillRect(-29, -1.6, 58, 3.2);
+      ctx.fillStyle = '#9aa3ad'; ctx.fillRect(-28.5, -0.8, 57, 1.6);
+      for (const lado of [-1, 1]) {
+        ctx.fillStyle = '#111'; ctx.fillRect(lado * 22 - 3.5, -9, 7, 18);
+        ctx.fillStyle = '#2f3237'; ctx.fillRect(lado * 22 - 2.7, -8.2, 5.4, 16.4);
+        ctx.fillStyle = '#4d5259'; ctx.fillRect(lado * 22 - 2.7, -8.2, 5.4, 3);
+      }
       ctx.restore();
     }
   },
