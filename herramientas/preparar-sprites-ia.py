@@ -232,6 +232,8 @@ PERSONAJES = {
             ('patada', 'patada_1'), ('patadaAire', 'patadaAire_1'), ('patadaAgachada', 'patadaAgachada_1'),
             ('entrada_baja', 'entrada_2'), ('emote_porro', 'emote1_1'), ('emote_tijeras', 'emote2_1'),
             ('especial_tijeras_1', 'especial1_1'), ('especial_tijeras_2', 'especial1_2'),
+            # el juego de tijeras: corta con una mientras carga con la otra
+            ('especial1_A', 'especial1_A'), ('especial1_B', 'especial1_B'),
             ('especial_aterriza', 'especial2_aterriza'),
             ('reventada_fuma', 'fatality_fuma'), ('reventada_sopla', 'fatality_sopla'),
             ('reventada_final', 'fatality_brazos'), ('guardia_fumado', 'guardia_fumado'),
@@ -240,16 +242,18 @@ PERSONAJES = {
             ('tumbado.png', 'tumbado_1', ('ancho', 150)),
             ('especial_vuela.png', 'especial2_vuela', ('ancho', 185)),
             # la moto: con él arriba (derrapando) y sola (cuando se baja)
-            ('entrada_moto.png', 'entrada_1', ('ancho', 226)),
-            ('moto.png', 'moto_1', ('ancho', 205)),
+            # (con el ancho elegido para que Charlie arriba de la moto mida lo mismo que peleando)
+            ('entrada_moto.png', 'entrada_1', ('ancho', 262)),
+            ('moto.png', 'moto_1', ('ancho', 238)),
             # el porro gigante de la reventada (del alto de una persona, con el humo)
             ('porro_gigante.png', 'porro_1', ('altoFijo', 196)),
             ('porro_gigante_2.png', 'porro_2', ('escalaDe', 'porro_1')),
+            ('porro_sopla.png', 'porro_sopla', ('escalaDe', 'porro_1')),   # el porro también sopla
             # Leroy, el perro (por ahora un solo cuadro de carrera)
             ('leroy.png', 'leroy_corre_1', ('altoFijo', 74)),
         ],
         'boca': [],
-        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'fatality_sopla'],
+        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla'],
     },
 }
 DATOS = PERSONAJES[PERSONAJE]

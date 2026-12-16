@@ -9,7 +9,8 @@
 //
 //  Especiales:
 //   1) Tijeretazo: salta derecho al rival con una tijera en cada mano (colgada de
-//      un dedo) y mete cuatro cortes cruzando los brazos.
+//      un dedo) y mete cuatro cortes cruzados: corta con una mientras carga la otra,
+//      después al revés, y otra vez las dos.
 //   2) ¡Leroy!: entra corriendo Leroy, su perro. Charlie lo quiere frenar de la
 //      correa y sale volando atrás, asustado. Leroy tira al rival; Charlie cae de
 //      pie secándose el sudor.
@@ -20,8 +21,8 @@
 //  el resto de la pelea: el emote ya solo cura 10% y pega un 20% menos.
 //
 //  Reventada "EL GIGANTE": con anteojos de sol, fuma; del humo sale un porro gigante
-//  con ojos rojos que hace fuerza para consumirse. Charlie sopla una nube de humo que
-//  hace desaparecer al rival y queda de brazos cruzados al lado del gigante.
+//  con ojos rojos que hace fuerza para consumirse. Charlie y el porro soplan JUNTOS una
+//  nube de humo que hace desaparecer al rival, y queda de brazos cruzados al lado del gigante.
 //
 //  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
 //  Originales en assets/sprites/charlie/_originales-ia/.
@@ -60,7 +61,7 @@ const Charlie = {
     carpeta: 'assets/sprites/charlie/',
     ancla: { x: 160, y: 232 },
     // la moto, el porro gigante y el soplido van en un cuadro de 480x400 con los pies en 240,392
-    anclas: Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'fatality_sopla'].map((n) => [n, { x: 240, y: 392 }])),
+    anclas: Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla'].map((n) => [n, { x: 240, y: 392 }])),
     pixelesPorUnidad: 2,
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
@@ -83,9 +84,9 @@ const Charlie = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['entrada_1', 'entrada_2', 'moto_1', 'emote1_1', 'emote2_1', 'especial1_1', 'especial1_2',
+    extras: ['entrada_1', 'entrada_2', 'moto_1', 'emote1_1', 'emote2_1', 'especial1_A', 'especial1_B',
              'especial2_vuela', 'especial2_aterriza', 'leroy_corre_1', 'fatality_fuma', 'fatality_sopla',
-             'fatality_brazos', 'porro_1', 'porro_2', 'guardia_fumado', 'seleccion_1'],
+             'fatality_brazos', 'porro_1', 'porro_2', 'porro_sopla', 'guardia_fumado', 'seleccion_1'],
 
     elegir(l) {
       const f = l.frameEstado;
@@ -95,8 +96,9 @@ const Charlie = {
         const d = l.especial.datos;
         if (def.tipo === 'tijeras') {
           if (f < def.preparacion) return 'guardia_1';
-          // brazos abiertos / brazos cruzados, un tijeretazo por cuadro
-          return Math.floor((f - def.preparacion) / (def.cadaCorte / 2)) % 2 ? 'especial1_2' : 'especial1_1';
+          // juego de tijeras: corta con una mano mientras carga la otra, y al revés (2 veces cada una)
+          const corte = Math.min(def.cortes - 1, Math.floor((f - def.preparacion) / def.cadaCorte));
+          return corte % 2 ? 'especial1_B' : 'especial1_A';
         }
         if (d.fase === 'vuela' || (d.fase === 'cae' && !d.aterrizo)) return 'especial2_vuela';
         if (d.fase === 'cae') return 'especial2_aterriza';
@@ -314,15 +316,22 @@ const Charlie = {
                               vida: 40, color: '#d9d4cc', tam: azar(4, 7), forma: 'circulo' });
         }
       }
-      // 3) Sopla la nube de humo hacia el rival
+      // 3) Charlie y el porro soplan JUNTOS la nube de humo hacia el rival
       if (f === 250) {
         g.spriteForzado = 'fatality_sopla';
+        d.objPorro.spriteForzado = 'porro_sopla';
+        Efectos.texto(d.porro.x, CONFIG.SUELO - 120, '¡FUUUUH!', { tam: 20, color: '#f2efe9', vida: 50 });
         Sonido.reproducir('aire');
         d.nube = { x: g.x + g.mira * 34, r: 8 };
       }
       if (d.nube && !d.borro) {
         d.nube.x += g.mira * 3.2;
-        d.nube.r = Math.min(34, d.nube.r + 0.8);
+        d.nube.r = Math.min(40, d.nube.r + 1);
+        // el chorro del porro, que sale por arriba de Charlie
+        if (f % 2 === 0) {
+          Efectos.particula({ x: d.porro.x + g.mira * 40, y: CONFIG.SUELO - 62 + azar(-4, 4), vx: g.mira * azar(2.5, 3.5), vy: azar(0, 0.5),
+                              vida: 45, color: '#ece8e1', tam: azar(5, 9), forma: 'circulo' });
+        }
         if (f % 2 === 0) {
           Efectos.particula({ x: d.nube.x + azar(-d.nube.r, d.nube.r) * 0.6, y: g.y - 70 + azar(-d.nube.r, d.nube.r) * 0.5,
                               vx: g.mira * 1.2, vy: azar(-0.3, 0.3), vida: 40, color: azar(0, 1) < 0.5 ? '#e3ded6' : '#c9c3b8',
@@ -346,6 +355,7 @@ const Charlie = {
       // 4) De brazos cruzados, sonriendo al lado del gigante
       if (d.borro && f === d.borro + 60) {
         g.spriteForzado = 'fatality_brazos';
+        d.objPorro.spriteForzado = 'porro_2';
         Efectos.texto(CONFIG.ANCHO / 2, 80, '¡SE HIZO HUMO!', { fijo: true, tam: 50, color: '#cfe8c0', vida: 110, sube: 0 });
       }
       const fin = d.borro && f >= d.borro + 170;
