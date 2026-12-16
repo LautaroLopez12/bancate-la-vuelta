@@ -235,14 +235,14 @@ const Raquel = {
         // suave(): arranca rápido y frena despacito al llegar (ver utilidades)
         l.x = mezclar(d.xInicio, d.xFinal, 1 - Math.pow(1 - f / LLEGA, 2));
         l.y = CONFIG.SUELO - Math.abs(Math.sin(f * 0.45)) * 2;     // el galope de Rocky
-        if (f % 4 === 0) Efectos.polvo(l.x - l.mira * 30, CONFIG.SUELO, 2);
+        if (f % 4 === 0) Efectos.polvo(l.x - l.mira * 24, CONFIG.SUELO, 2);
         l.spriteForzado = 'entrada_1';
       } else if (f < 112) {
         l.x = d.xFinal;
         l.y = CONFIG.SUELO;
         l.spriteForzado = 'entrada_2';                                // beso en la cabeza
-        if (f === 82) Efectos.texto(l.x + l.mira * 34, l.y - 92, '*muac*', { tam: 14, vida: 40, color: '#ffb3c8' });
-        if (f === 84) Efectos.corazones(l.x + l.mira * 34, l.y - 80, 4);
+        if (f === 82) Efectos.texto(l.x + l.mira * 26, l.y - 72, '*muac*', { tam: 14, vida: 40, color: '#ffb3c8' });
+        if (f === 84) Efectos.corazones(l.x + l.mira * 26, l.y - 62, 4);
       } else if (f === 112) {
         // se baja: Rocky se destransforma y se va corriendo
         l.spriteForzado = null;
@@ -313,7 +313,7 @@ const Raquel = {
       if (t === 12) {
         d.trono.vivo = false;
         l.mira = 1;
-        l.x = d.tronoX - 5.5;               // el trono del dibujo está corrido 5,5 a la derecha de sus pies
+        l.x = d.tronoX - 7;                 // el trono del dibujo está corrido 7 a la derecha de sus pies
         l.spriteForzado = 'victoria_1';
         Efectos.chispas(d.tronoX, CONFIG.SUELO - 60, '#ffe066', 16);
         // del lado más cercano al trono viene Metralleta; del otro, Rocky
@@ -354,7 +354,7 @@ const Raquel = {
           m.y = CONFIG.SUELO - (Math.floor(t / 8) % 2);   // el paso
         }
         c.x = m.x + m.mira * 12;
-        c.y = m.y - (conDibujoCorona ? 60 : 56);
+        c.y = m.y - (conDibujoCorona ? 60 : 58);
         c.enElDibujo = conDibujoCorona;         // el dibujo ya la trae en las manos
         if (Math.abs(m.x - d.metraX) < 1) {
           d.llego = t;
@@ -366,7 +366,7 @@ const Raquel = {
       }
       // 5) Se la pone: la corona sube desde sus manos y baja en la cabeza de Raquel
       const k = t - d.llego;
-      const cabeza = { x: l.x + 2, y: l.y - 55 };     // arriba de la cabeza, en el dibujo sentada
+      const cabeza = { x: l.x + 2.5, y: l.y - 67 };   // arriba de la cabeza, en el dibujo sentada
       if (k >= 20 && k <= 44) {
         if (k === 20) { c.enElDibujo = false; c.desde = { x: c.x, y: c.y }; m.spriteForzado = null; m.poseForzada = POSES_HUMANO.guardia; }
         const p = suave((k - 20) / 24);
@@ -543,9 +543,11 @@ for (const perro of Raquel.especiales[1].perros) {
 // ------------------------------------------------------------
 
 // Corona dorada chiquita. (x, y) = la base de la corona.
-function dibujarCorona(ctx, x, y) {
+// (escala: la corona del tamaño de la cabeza de Raquel en la pelea)
+function dibujarCorona(ctx, x, y, escala = 0.85) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(escala, escala);
   ctx.beginPath();
   ctx.moveTo(-7, 0); ctx.lineTo(-7.5, -7); ctx.lineTo(-4, -3.5); ctx.lineTo(0, -9);
   ctx.lineTo(4, -3.5); ctx.lineTo(7.5, -7); ctx.lineTo(7, 0); ctx.closePath();
@@ -559,10 +561,12 @@ function dibujarCorona(ctx, x, y) {
 }
 
 // Trono dorado con almohadón rojo, como el del dibujo de Raquel sentada.
-// (x, y) = el medio de las patas, en el piso. Mide unas 38 x 67 unidades.
-function dibujarTrono(ctx, x, y) {
+// (x, y) = el medio de las patas, en el piso. Con la escala mide unas 48 x 86 unidades,
+// como el del dibujo (que está a la misma escala que Raquel peleando).
+function dibujarTrono(ctx, x, y, escala = 1.27) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(escala, escala);
   const oro = '#c9922c', oroClaro = '#f0c45a', oscuro = '#4a2a08', rojo = '#8f1420';
   ctx.lineWidth = 1.2; ctx.strokeStyle = oscuro;
   const caja = (cx, cy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(cx, cy, w, h); ctx.strokeRect(cx, cy, w, h); };

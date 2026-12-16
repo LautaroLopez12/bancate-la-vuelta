@@ -156,11 +156,11 @@ PERSONAJES = {
         ]] + [
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 97)),
             ('ko_tumbada.png', 'tumbado_1', ('altoFijo', 58)),
-            # sentada en el trono (sentada mide menos: la escala es como si parada midiera 1300)
-            ('victoria_trono.png', 'victoria_1', 1300),
-            # la entrada montada en Rocky gigante (en 4 patas)
-            ('entrada_rocky_llegando.png', 'entrada_1', ('altoFijo', 210)),
-            ('entrada_rocky_beso.png', 'entrada_2', ('altoFijo', 195)),
+            # sentada en el trono: a la misma escala que las de pelea
+            ('victoria_trono.png', 'victoria_1', 1022),
+            # la entrada montada en Rocky gigante (en 4 patas): ella del mismo tamaño que en la pelea
+            ('entrada_rocky_llegando.png', 'entrada_1', ('altoFijo', 160)),
+            ('entrada_rocky_beso.png', 'entrada_2', ('altoFijo', 148)),
             # windsurf: con la vela no entra en el cuadro de 320x240 -> cuadro GRANDE (ver 'grandes')
             ('reventada_windsurf.png', 'fatality_windsurf', ('altoFijo', 333)),
             ('reventada_sonrisa_final.png', 'fatality_sonrisa', ('altoFijo', 333)),
