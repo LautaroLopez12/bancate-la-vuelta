@@ -25,8 +25,8 @@ const Camara = {
   // Dónde tendría que estar la cámara para que el punto medio quede en el centro.
   // limitar() la frena en los bordes del escenario.
   objetivo(l1, l2) {
-    // si uno salió volando fuera del escenario o desapareció, seguimos al otro
-    const visible = (l) => !l.oculto && l.x > -20 && l.x < CONFIG.ANCHO + 20;
+    // si uno salió volando fuera del escenario, desapareció o se está escapando, seguimos al otro
+    const visible = (l) => !l.oculto && !l.libreDeCamara && l.x > -20 && l.x < CONFIG.ANCHO + 20;
     let medio;
     if (visible(l1) && visible(l2)) medio = (l1.x + l2.x) / 2;
     else medio = visible(l1) ? l1.x : (visible(l2) ? l2.x : this.x + this.ancho() / 2);
@@ -43,6 +43,8 @@ const Camara = {
   // Los luchadores no se pueden separar más de lo que entra en la cámara.
   // Si se pasan, frenamos al que se está yendo (como si chocara contra una pared).
   limitarLuchadores(l1, l2) {
+    // uno escondido o volviendo de esconderse (Alca y Las Enamoradas): no los juntamos a la fuerza
+    if (l1.oculto || l2.oculto || l1.libreDeCamara || l2.libreDeCamara) return;
     const maximo = this.ancho() - this.MARGEN * 2;
     const dx = l2.x - l1.x;
     const exceso = Math.abs(dx) - maximo;

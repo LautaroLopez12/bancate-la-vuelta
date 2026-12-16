@@ -86,6 +86,7 @@ class Luchador {
     this.alFrente = false;             // true = se dibuja delante del otro (cinemáticas)
     this.recorteAgua = null;           // y de la línea del agua: abajo de eso no se dibuja (reventada de Raquel)
     this.oculto = false;               // true = no se dibuja ni le pueden pegar (ej: lo desintegró una fatality, o Alca escondido)
+    this.libreDeCamara = false;        // true = la cámara no lo frena (Alca volviendo de esconderse)
     this.aturdirAlLevantarse = 0;      // frames que queda aturdido cuando se levanta (lo pasaron por arriba las enamoradas de Alca)
     this.emoteIndice = 0;
     this.datosAnimacion = {};
@@ -97,6 +98,7 @@ class Luchador {
     // Si estaba escondido en un especial (Alca escapándose de las enamoradas) y lo cortan
     // (le ganaron el round, terminó la pelea...), vuelve a aparecer.
     if (this.estado === 'especial' && this.especial && this.especial.datos.fase === 'escondido') this.oculto = false;
+    this.libreDeCamara = false;
     this.estado = nuevo;
     this.frameEstado = 0;
     this.spriteForzado = null;         // las imágenes forzadas son de un estado (entrada, victoria...)

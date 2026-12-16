@@ -271,6 +271,7 @@ const TIPOS_ESPECIAL = {
       d.lado = rival.x > l.x ? -1 : 1;     // se escapa para el lado contrario al rival
       d.borde = d.lado === -1 ? CONFIG.BORDE_IZQ : CONFIG.BORDE_DER;
       l.mira = d.lado;                      // le da la espalda al rival
+      l.libreDeCamara = true;               // la cámara no lo frena: se puede ir de la pantalla
       Efectos.globo(l.x, l.y - 108, def.grito || '¡NO, OTRA VEZ ELLAS NO!', 50);
     },
     actualizar(l, def, f, mundo) {
@@ -287,7 +288,12 @@ const TIPOS_ESPECIAL = {
         l.mira = d.lado;
         l.vx = d.lado * def.huida.velocidad;
         if (f % 6 === 0) Efectos.polvo(l.x - d.lado * 8, CONFIG.SUELO, 1);
-        if (Math.abs(l.x - d.borde) < 2) {   // llegó al borde: se esconde (no se ve y no le pueden pegar)
+        // Se esconde (no se ve y no le pueden pegar) cuando sale de lo que muestra la
+        // cámara o llega a la punta del escenario.
+        // (mientras huye la cámara no lo frena ni lo sigue: así se sale de la pantalla)
+        const bordeCamara = d.lado === -1 ? Camara.x - 14 : Camara.x + Camara.ancho() + 14;
+        const llegoCamara = d.lado === -1 ? l.x <= bordeCamara : l.x >= bordeCamara;
+        if (Math.abs(l.x - d.borde) < 2 || llegoCamara) {
           d.fase = 'escondido';
           l.vx = 0;
           l.oculto = true;
@@ -301,14 +307,21 @@ const TIPOS_ESPECIAL = {
           d.inicioVuelta = f;
           l.oculto = false;
           l.mira = -d.lado;                 // ahora mira para el medio
+          // reaparece justo afuera de lo que se ve (por su lado) y entra caminando
+          const afuera = d.lado === -1 ? Camara.x - 12 : Camara.x + Camara.ancho() + 12;
+          l.x = limitar(afuera, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
+          l.libreDeCamara = true;           // mientras entra, la cámara no lo empuja
           Efectos.globo(l.x, l.y - 104, def.alivio || 'Uff... zafé.', 60);
         }
       } else {
         // 3) vuelve caminando aliviado hasta un poco adentro del escenario
         l.mira = -d.lado;
         l.vx = -d.lado * def.vuelta.velocidad;
-        if (f - d.inicioVuelta >= def.vuelta.distancia / def.vuelta.velocidad) {
+        // camina hasta estar bien adentro de lo que se ve (o la distancia mínima)
+        const adentro = d.lado === -1 ? l.x >= Camara.x + Camara.MARGEN + 30 : l.x <= Camara.x + Camara.ancho() - Camara.MARGEN - 30;
+        if (f - d.inicioVuelta >= def.vuelta.distancia / def.vuelta.velocidad && (adentro || f - d.inicioVuelta > 240)) {
           l.vx = 0;
+          l.libreDeCamara = false;
           l.mira = rival.x > l.x ? 1 : -1;
           return true;
         }
