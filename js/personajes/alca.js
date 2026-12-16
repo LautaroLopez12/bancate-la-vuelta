@@ -80,6 +80,8 @@ const Alca = {
     // Dibujos que se usan "a mano": especiales, emotes, entrada, victoria y la reventada
     extras: ['especial1_1', 'especial1_prepara', 'especial2_1', 'especial2_2', 'entrada_1', 'entrada_2', 'entrada_3', 'victoria_1',
              'emote1_1', 'emote2_1', 'emote2_2',
+             'meme_grito', 'meme_viejo',                              // emote "Meme" (uno de los dos, 50% y 50%)
+             'huye_1', 'huye_2', 'vuelve_1', 'enamoradas_1', 'enamoradas_2',   // especial "Las Enamoradas"
              'fatality_cana', 'fatality_tira', 'fatality_machete', 'fatality_corte1', 'fatality_corte2',
              'fatality_pina', 'fatality_ahi_tenes'],
     // Elige el dibujo en los momentos que no son un golpe común
@@ -93,6 +95,11 @@ const Alca = {
           return f < prep ? (l.especial.datos.desdeAire ? 'salto_1' : preparando) : 'especial1_1';
         }
         const d = l.especial.datos;
+        if (def.tipo === 'enamoradas') {   // se escapa asustado (corriendo, 2 cuadros) y vuelve aliviado
+          if (d.fase === 'vuelve') return Sprites.tiene(Alca, 'vuelve_1') ? 'vuelve_1' : 'caminar_1';
+          if (!Sprites.tiene(Alca, 'huye_1')) return 'caminar_1';
+          return Math.floor(f / 5) % 2 ? 'huye_2' : 'huye_1';
+        }
         if (!d.victima) return 'golpe1_1';                                // estira el brazo para agarrarlo
         if (d.ultimaPinia === 4) return 'especial2_2';                    // el cross final
         const recien = (f - (d.inicio || 0) - (d.frameUltimaPinia || 0)) < 6;
@@ -100,7 +107,10 @@ const Alca = {
         return (d.ultimaPinia || 0) % 2 === 0 ? 'especial2_1' : 'golpe3_1';   // ganchos alternados
       }
       if (l.estado === 'emote') {
-        if (l.emoteIndice === 0) return Math.floor(f / 6) % 2 ? 'guardia_1' : 'emote1_1';   // sombra: "USH", sorprendido con piquito
+        if (l.emoteIndice === 0) {   // meme: se transforma en una de las dos imágenes (la que salió al empezar)
+          const meme = l.datosAnimacion.meme;
+          return Sprites.tiene(Alca, meme) ? meme : 'emote1_1';
+        }
         return f < 40 ? 'emote2_1' : 'emote2_2';                                          // peluca rubia: guiña y se la saca
       }
       if (l.estado === 'entrada') {
@@ -170,28 +180,39 @@ const Alca = {
       golpe: { danio: 95, empuje: 5, lanza: 3.5, blockstun: 18 },
     },
     {
-      nombre: 'Ráfaga de Ganchos',
-      descripcion: 'Lo agarra, le mete cuatro ganchos y un cross que lo hace volar. No se puede cubrir.',
-      tipo: 'agarre',
-      preparacion: 6, alcance: 10, recuperacionFalla: 24, distancia: 24, recuperacion: 24,
-      textoAgarre: '¡VENÍ ACÁ!',
-      hitbox: { x: 8, y: -78, w: 24, h: 56 },
-      serie: [
-        { frame: 12, danio: 22 },
-        { frame: 24, danio: 22 },
-        { frame: 36, danio: 22 },
-        { frame: 48, danio: 26 },
-        { frame: 68, danio: 60, final: true, lanza: 6.5, empuje: 6, texto: '¡AHÍ VA!' },
-      ],
+      nombre: 'Las Enamoradas',
+      descripcion: 'Sale corriendo asustado y sus tres enamoradas pasan por arriba al rival. Hay que saltar justo para esquivarlas.',
+      tipo: 'enamoradas',
+      enfriamiento: 660,       // 11 segundos
+      grito: '¡NO, OTRA VEZ ELLAS NO!',
+      alivio: 'Uff... zafé.',
+      huida: { velocidad: 4.2 },                 // corre asustado hasta el borde y se esconde
+      vuelta: { velocidad: 1.6, distancia: 60 }, // vuelve caminando aliviado
+      salenEn: 22,                               // frame en el que aparecen ellas
+      maximo: 360,                               // por las dudas: a los 6 segundos vuelve sí o sí
+      // Las tres juntas. La caja que pega es más BAJA que ellas: con un salto en el frame
+      // justo se pasan por arriba (salto de 39 frames; arriba de 56 de alto está ~21 frames,
+      // y en ese tiempo ellas recorren 94: el bloque de 56 + el rival de ~30 entra casi justo).
+      grupo: {
+        sprites: ['enamoradas_1', 'enamoradas_2'], cadaCuadro: 6, velocidad: 4.5, ancho: 56, alto: 56,
+        gritos: [{ frame: 10, texto: '¡ALQUITAAA! ♥' }, { frame: 45, texto: '¡Vení, mi amor!' }, { frame: 80, texto: '¡No te escapés, bebé! ♥' }],
+      },
+      // lo tiran al piso y, cuando se levanta, queda mareado 1 segundo y medio
+      golpe: { danio: 110, lanza: 3, empuje: 4, imbloqueable: true, aturdeAlLevantarse: 90 },
     },
   ],
 
   // ---------- 5) Emotes, entrada, victoria, fatality ----------
   emotes: [
     {
-      nombre: 'Sombra',   // boxeo de sombra, malísimo
-      duracion: 100,
-      alEmpezar(l) { Efectos.texto(l.x, l.y - 104, 'USH', { tam: 22, vida: 60, color: '#ffe066' }); },
+      nombre: 'Meme',   // se transforma en una imagen de meme: 50% el grito al libro, 50% el viejo gritando en la cama
+      duracion: 120,    // vuelve a la normalidad al terminar, o antes si el rival le pega (cambia de estado)
+      alEmpezar(l) {
+        l.datosAnimacion.meme = Math.random() < 0.5 ? 'meme_grito' : 'meme_viejo';
+        Efectos.polvo(l.x, l.y, 10);   // "puf": aparece la imagen
+        const texto = l.datosAnimacion.meme === 'meme_grito' ? 'AAAAAAAAHHH' : 'AAARRGH...';
+        Efectos.texto(l.x, l.y - 112, texto, { tam: 20, vida: 70, color: '#ffe066' });
+      },
     },
     {
       nombre: 'Peluca rubia',  // se pone una peluca rubia, le guiña a la cámara y se la saca (rapidito)

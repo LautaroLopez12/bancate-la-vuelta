@@ -85,7 +85,8 @@ class Luchador {
     this.alfa = 1;                     // 1 = se ve entero, 0 = invisible (para desintegrarse)
     this.alFrente = false;             // true = se dibuja delante del otro (cinemáticas)
     this.recorteAgua = null;           // y de la línea del agua: abajo de eso no se dibuja (reventada de Raquel)
-    this.oculto = false;               // true = no se dibuja (ej: lo desintegró una fatality)
+    this.oculto = false;               // true = no se dibuja ni le pueden pegar (ej: lo desintegró una fatality, o Alca escondido)
+    this.aturdirAlLevantarse = 0;      // frames que queda aturdido cuando se levanta (lo pasaron por arriba las enamoradas de Alca)
     this.emoteIndice = 0;
     this.datosAnimacion = {};
     this.sinControl = false;
@@ -93,6 +94,9 @@ class Luchador {
   }
 
   cambiarEstado(nuevo, duracion = 0) {
+    // Si estaba escondido en un especial (Alca escapándose de las enamoradas) y lo cortan
+    // (le ganaron el round, terminó la pelea...), vuelve a aparecer.
+    if (this.estado === 'especial' && this.especial && this.especial.datos.fase === 'escondido') this.oculto = false;
     this.estado = nuevo;
     this.frameEstado = 0;
     this.spriteForzado = null;         // las imágenes forzadas son de un estado (entrada, victoria...)
@@ -343,7 +347,15 @@ class Luchador {
         if (f >= 40 && this.vida > 0) this.cambiarEstado('levantarse');
         break;
       case 'levantarse':
-        if (f >= 14) this.cambiarEstado('quieto');
+        if (f >= 14) {
+          if (this.aturdirAlLevantarse > 0) {
+            // se levanta todo mareado (estrellitas)
+            this.cambiarEstado('aturdido', this.aturdirAlLevantarse);
+            this.aturdirAlLevantarse = 0;
+          } else {
+            this.cambiarEstado('quieto');
+          }
+        }
         break;
       case 'agarrado':
         if (f > 240) this.cambiarEstado('quieto');   // por las dudas, nunca queda trabado
@@ -393,6 +405,7 @@ class Luchador {
 
   // HURTBOX: donde le pueden pegar. null = no se le puede pegar (está en el piso, etc.)
   hurtbox() {
+    if (this.oculto) return null;
     if (['caido', 'levantarse', 'ko', 'cinematica', 'entrada', 'victoria'].includes(this.estado)) return null;
     const c = this.pj.cuerpo;
     const bajo = this.estado === 'agachado' || (this.estado === 'bloqueo' && this.agachado) ||
@@ -446,6 +459,7 @@ class Luchador {
 
     // Le pegaron
     this.vida = Math.max(0, this.vida - golpe.danio);
+    if (golpe.aturdeAlLevantarse) this.aturdirAlLevantarse = golpe.aturdeAlLevantarse;
     this.mira = -dir;
     if (this.vida <= 0) {
       this.vy = -5; this.vx = dir * 3; this.enAire = true;

@@ -25,6 +25,8 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #             (así todas las poses de la tanda quedan a la misma escala)
 #   ('ancho', n) = que mida n de ancho (para cuando está acostado)
 #   ('altoFijo', n) = que mida n de alto (para los perros chicos)
+#   ('cuadro', n) = una imagen CON su fondo (no se borra el magenta), de n de ancho, con
+#             borde blanco, como una foto pegada (el emote "Meme" de Alca)
 #   ('escalaDe', 'otra_pose') = la misma escala que otra pose ya hecha
 #             (para el 2do cuadro de una carrera: así el perro no cambia de tamaño)
 AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
@@ -278,12 +280,28 @@ def borrar_no_piel(c, rect):
     return Image.fromarray(a, 'RGBA')
 
 
+def cuadro_foto(path, ancho):
+    # foto con su fondo: la achicamos, le ponemos un borde blanco y la paramos en el piso
+    foto = Image.open(path).convert('RGB')
+    alto = round(foto.size[1] * ancho / foto.size[0])
+    foto = foto.resize((ancho, alto), Image.LANCZOS)
+    b = 3
+    marco = Image.new('RGBA', (ancho + 2 * b, alto + 2 * b), (250, 250, 245, 255))
+    marco.paste(foto, (b, b))
+    return marco
+
+
 hechos = {}
 escalas = {}     # nombre de la pose -> cuánto la achicamos (para 'escalaDe')
 for archivo, nombre, modo in POSES:
     ruta = os.path.join(ORIG, archivo)
     if not os.path.exists(ruta):
         print('falta', archivo); continue
+    if isinstance(modo, tuple) and modo[0] == 'cuadro':
+        marco = cuadro_foto(ruta, modo[1])
+        contorno(poner_en_cuadro(marco, marco.size[0] // 2)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+        print(nombre, marco.size, '(foto)')
+        continue
     fig = recortar(ruta)
     if modo == 'alto':
         k = ALTO / fig.size[1]

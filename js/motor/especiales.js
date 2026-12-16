@@ -17,6 +17,7 @@
 //    agarre       -> agarra al rival y le mete una serie de golpes (Alca)
 //    canto        -> canta y suelta una onda que va derecho hasta medio escenario (Raquel)
 //    familia      -> llama a la familia: viene Metralleta a tirar fernet, o Rocky con dos perros (Raquel)
+//    enamoradas   -> Alca sale corriendo asustado y tres enamoradas pasan por arriba al rival (Alca)
 //
 //  Cada tipo tiene:
 //    iniciar(l, def, mundo)            -> se llama una vez al empezar
@@ -249,6 +250,68 @@ const TIPOS_ESPECIAL = {
         Efectos.globo(metra.x, metra.y - 104, '¡Tomá, vieja!', 40);
         d.termino = true;
         return true;
+      }
+      return false;
+    },
+  },
+
+  // ---------------------------------------------------------- ENAMORADAS
+  //  Alca ve venir a sus tres enamoradas y sale corriendo asustado para el lado
+  //  contrario al rival. Ellas entran juntas desde atrás del rival (persiguiendo a
+  //  Alca), lo pasan por arriba y se van. Cuando ya no están, Alca vuelve aliviado
+  //  por el mismo lado por el que se fue.
+  //  Fases (en l.especial.datos.fase): 'huye' -> 'escondido' -> 'vuelve'
+  //  def.huida = { velocidad }, def.vuelta = { velocidad, distancia }
+  //  def.grupo = datos de las Enamoradas (ver entidades.js), def.golpe, def.salenEn
+  enamoradas: {
+    iniciar(l, def, mundo) {
+      const d = l.especial.datos;
+      const rival = mundo.rivalDe(l);
+      d.fase = 'huye';
+      d.lado = rival.x > l.x ? -1 : 1;     // se escapa para el lado contrario al rival
+      d.borde = d.lado === -1 ? CONFIG.BORDE_IZQ : CONFIG.BORDE_DER;
+      l.mira = d.lado;                      // le da la espalda al rival
+      Efectos.globo(l.x, l.y - 108, def.grito || '¡NO, OTRA VEZ ELLAS NO!', 50);
+    },
+    actualizar(l, def, f, mundo) {
+      const d = l.especial.datos;
+      const rival = mundo.rivalDe(l);
+      // 1) Salen las tres desde atrás del rival, corriendo hacia donde se fue Alca
+      if (f === def.salenEn) {
+        const xInicio = d.lado === -1 ? CONFIG.ANCHO + 90 : -90;
+        d.grupo = new Enamoradas(l, xInicio, d.lado, def.grupo, golpeConFuerza(l, def.golpe));
+        mundo.entidades.push(d.grupo);
+        Sonido.reproducir('aire');
+      }
+      if (d.fase === 'huye') {
+        l.mira = d.lado;
+        l.vx = d.lado * def.huida.velocidad;
+        if (f % 6 === 0) Efectos.polvo(l.x - d.lado * 8, CONFIG.SUELO, 1);
+        if (Math.abs(l.x - d.borde) < 2) {   // llegó al borde: se esconde (no se ve y no le pueden pegar)
+          d.fase = 'escondido';
+          l.vx = 0;
+          l.oculto = true;
+        }
+      } else if (d.fase === 'escondido') {
+        l.vx = 0;
+        // cuando ya se fueron (o por las dudas, si tardan mucho), vuelve
+        const yaSeFueron = d.grupo && !d.grupo.vivo;
+        if (yaSeFueron || f > def.maximo) {
+          d.fase = 'vuelve';
+          d.inicioVuelta = f;
+          l.oculto = false;
+          l.mira = -d.lado;                 // ahora mira para el medio
+          Efectos.globo(l.x, l.y - 104, def.alivio || 'Uff... zafé.', 60);
+        }
+      } else {
+        // 3) vuelve caminando aliviado hasta un poco adentro del escenario
+        l.mira = -d.lado;
+        l.vx = -d.lado * def.vuelta.velocidad;
+        if (f - d.inicioVuelta >= def.vuelta.distancia / def.vuelta.velocidad) {
+          l.vx = 0;
+          l.mira = rival.x > l.x ? 1 : -1;
+          return true;
+        }
       }
       return false;
     },
