@@ -195,6 +195,62 @@ class NubeToxica {
   }
 }
 
+class OndaCanto {
+  // La onda de sonido del canto de Raquel: va derecho y se apaga a medio escenario.
+  // Se dibuja como tres arcos ")))" que laten, con notitas musicales.
+  constructor(dueno, x, y, direccion, datos, golpe) {
+    this.dueno = dueno;
+    this.x = x; this.y = y;
+    this.xInicio = x;
+    this.direccion = direccion;
+    this.vx = direccion * datos.velocidad;
+    this.alcance = datos.alcance;
+    this.golpe = golpe;
+    this.frame = 0;
+    this.vivo = true;
+  }
+
+  // 0 = recién sale, 1 = llegó al final del recorrido
+  recorrido() { return Math.abs(this.x - this.xInicio) / this.alcance; }
+
+  actualizar() {
+    this.frame++;
+    this.x += this.vx;
+    if (this.frame % 5 === 0) {
+      Efectos.particula({ x: this.x - this.direccion * 6, y: this.y + azar(-14, 14), vx: this.vx * 0.2, vy: -azar(0.3, 0.9),
+                          vida: 26, color: this.frame % 10 ? '#ffb3e6' : '#fff0fa', tam: 2.5, forma: 'estrella' });
+    }
+    if (this.recorrido() >= 1 || this.x < -30 || this.x > CONFIG.ANCHO + 30) this.vivo = false;
+  }
+
+  hitbox() { return { x: this.x - 10, y: this.y - 18, w: 20, h: 36 }; }
+
+  alPegar() {
+    this.vivo = false;
+    Efectos.texto(this.x, this.y - 26, '♪', { tam: 22, color: '#ffb3e6', vida: 30 });
+  }
+
+  dibujar(ctx) {
+    const se_apaga = 1 - Math.max(0, this.recorrido() - 0.7) / 0.3;   // el último tramo se va borrando
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.scale(this.direccion, 1);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      const late = Math.sin(this.frame * 0.4 - k) * 1.5;
+      const r = 8 + k * 6 + late;
+      ctx.globalAlpha = (0.9 - k * 0.22) * se_apaga;
+      ctx.strokeStyle = '#2a0f24';                       // contorno oscuro
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(-k * 5, 0, r, -0.9, 0.9); ctx.stroke();
+      ctx.strokeStyle = k === 0 ? '#fff0fa' : '#ff8ad4';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(-k * 5, 0, r, -0.9, 0.9); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 class PerroEstampida {
   // Uno de los perros que Rocky llama. Entra corriendo desde atrás del rival.
   constructor(dueno, x, direccion, apariencia, nombre, golpe) {
@@ -228,7 +284,9 @@ class PerroEstampida {
 
   dibujar(ctx) {
     // Si el dueño tiene el dibujo de este perro (ej: jauria_nala.png), usamos el dibujo
-    const falso = { x: this.x, y: CONFIG.SUELO - (Math.sin(this.frame * 0.6) > 0 ? 1 : 0), mira: this.direccion, pj: this.dueno.pj };
+    // (ap.dibujosDe: de qué personaje son los dibujos; ej: Raquel llama a los perros de Rocky)
+    const pjDibujos = this.ap.dibujosDe ? PERSONAJES.find((p) => p.id === this.ap.dibujosDe) : this.dueno.pj;
+    const falso = { x: this.x, y: CONFIG.SUELO - (Math.sin(this.frame * 0.6) > 0 ? 1 : 0), mira: this.direccion, pj: pjDibujos };
     if (this.ap.sprite && Sprites.dibujarImagen(ctx, falso, this.ap.sprite)) {
       this.dibujarNombre(ctx, this.ap.altoDibujo || 34);
       return;

@@ -15,6 +15,8 @@
 //    embestida    -> sale disparado hacia adelante (tacle de Rocky, palomita de Alca)
 //    estampida    -> llama perros que entran por detrás del rival
 //    agarre       -> agarra al rival y le mete una serie de golpes (Alca)
+//    canto        -> canta y suelta una onda que va derecho hasta medio escenario (Raquel)
+//    familia      -> llama a la familia: viene Metralleta a tirar fernet, o Rocky con dos perros (Raquel)
 //
 //  Cada tipo tiene:
 //    iniciar(l, def, mundo)            -> se llama una vez al empezar
@@ -148,6 +150,107 @@ const TIPOS_ESPECIAL = {
         }
       });
       return f >= def.duracion;
+    },
+  },
+
+  // ---------------------------------------------------------- CANTO
+  //  Raquel canta y sale una onda de sonido derecho para adelante.
+  //  def.onda = { velocidad, alcance }: alcance = cuántas unidades recorre antes de apagarse
+  canto: {
+    iniciar(l, def) {
+      if (def.textoCarga) Efectos.texto(l.x, l.y - 104, def.textoCarga, { tam: 16, vida: def.preparacion });
+    },
+    actualizar(l, def, f, mundo) {
+      l.vx = 0;
+      if (f === def.preparacion) {
+        Sonido.reproducir(def.sonido || 'aire');
+        Efectos.texto(l.x + l.mira * 30, l.y - 100, def.textoSuelta || '♪ ¡AAAH! ♪', { tam: 22, color: '#ffd6f2', vida: 40 });
+        mundo.entidades.push(new OndaCanto(l, l.x + l.mira * (def.adelante || 26), l.y - (def.alto || 76), l.mira,
+                                           def.onda, golpeConFuerza(l, def.golpe)));
+      }
+      return f >= def.preparacion + def.recuperacion;
+    },
+  },
+
+  // ---------------------------------------------------------- FAMILIA
+  //  Raquel llama a la familia. Mitad y mitad (como tirar una moneda):
+  //   - "¡Ayudame pue, hijo!": entra Metralleta corriendo y revolea fernet
+  //   - silba: Rocky (el común) entra por detrás del rival con dos perros
+  //  def.metralleta = { botellas: [{ frame, vx, alto }], golpe }
+  //  def.perros     = lista de perros como los de la Estampida de Rocky
+  familia: {
+    iniciar(l, def) {
+      const d = l.especial.datos;
+      d.quien = Math.random() < 0.5 ? 'metralleta' : 'perros';
+      if (d.quien === 'metralleta') Efectos.globo(l.x, l.y - 108, def.gritoHijo || '¡Ayudame pue, hijo!', 60);
+      else Efectos.texto(l.x + l.mira * 10, l.y - 104, def.textoSilbido || '¡FIIIUUU!', { tam: 20, color: '#e8fbff', vida: 40 });
+    },
+    actualizar(l, def, f, mundo) {
+      const d = l.especial.datos;
+      l.vx = 0;
+      const rival = mundo.rivalDe(l);
+      if (d.quien === 'perros') {
+        if (f === 8) Sonido.reproducir('ladrido');
+        // entran desde atrás del rival y corren hacia Raquel (como la Estampida de Rocky)
+        def.perros.forEach((perro, i) => {
+          if (f === 14 + i * 12) {
+            const direccion = rival.x > l.x ? -1 : 1;
+            const xInicio = direccion === -1 ? CONFIG.ANCHO + 40 : -40;
+            mundo.entidades.push(new PerroEstampida(l, xInicio, direccion, perro.apariencia, perro.nombre, golpeConFuerza(l, def.golpePerros)));
+          }
+        });
+        return f >= def.duracionPerros;
+      }
+      // Metralleta: entra corriendo desde atrás de Raquel, se para a su lado y revolea las botellas.
+      // Es un Actor (no pelea, no le pueden pegar); las botellas son de Raquel.
+      const m = def.metralleta;
+      if (f === 0) {
+        d.metra = new Actor('metralleta', l.x - l.mira * 150, l.mira);
+        d.metra.estado = 'caminar';
+        d.metraX = limitar(l.x - l.mira * 34, 15, CONFIG.ANCHO - 15);   // se pone atrás de ella
+        mundo.entidades.push(d.metra);
+        // Si a Raquel le pegan antes de que termine (o cuando ya tiró todo), Metralleta
+        // se va solo caminando por donde vino: le cambiamos el "actualizar" al Actor.
+        const metra = d.metra;
+        const lado = -l.mira;
+        metra.actualizar = function () {
+          this.frameEstado++;
+          const sigue = l.estado === 'especial' && l.especial && l.especial.datos === d && !d.termino;
+          if (sigue) return;
+          this.frameEstado++;
+          this.spriteForzado = null;
+          this.estado = 'caminar';
+          this.mira = lado;
+          this.x += lado * 5;
+          if (this.x < -60 || this.x > CONFIG.ANCHO + 60) this.vivo = false;
+        };
+      }
+      const metra = d.metra;
+      if (!metra) return true;
+      metra.mira = rival.x > metra.x ? 1 : -1;
+      if (f < m.llega) {
+        metra.x = mezclar(l.x - l.mira * 150, d.metraX, suave(f / m.llega));
+        metra.frameEstado += 2;
+      } else {
+        metra.estado = 'quieto';
+        const g = f - m.llega;
+        // alterna los brazos para tirar (dibujos de Metralleta: especial2_tira1 / especial2_tira2)
+        const i = m.botellas.findIndex((b) => g >= b.frame && g < b.frame + 6);
+        metra.spriteForzado = i >= 0 ? (i % 2 ? 'especial2_tira2' : 'especial2_tira1') : null;
+        m.botellas.forEach((b) => {
+          if (g === b.frame) {
+            Sonido.reproducir('aire');
+            mundo.entidades.push(new Botella(l, metra.x + metra.mira * 14, CONFIG.SUELO - b.alto, b.vx * metra.mira, 0, golpeConFuerza(l, m.golpe), 0));
+          }
+        });
+      }
+      // Raquel queda libre apenas Metralleta tira la última; él se despide y se va solo
+      if (f >= m.llega + m.botellas[m.botellas.length - 1].frame + 6) {
+        Efectos.globo(metra.x, metra.y - 104, '¡Tomá, vieja!', 40);
+        d.termino = true;
+        return true;
+      }
+      return false;
     },
   },
 

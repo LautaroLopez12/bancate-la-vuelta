@@ -51,7 +51,8 @@ const PantallaPelea = {
     this.rondas = { 1: 0, 2: 0 };   // rounds ganados por cada lado
     // La CPU maneja al jugador 2 si se eligió "Contra la CPU"
     if (this.modo.rival === 'cpu') CPU.empezar(this.modo.dificultad); else CPU.apagar();
-    this.escenario = datos.escenario || Opciones.escenarioPreferido();   // se eligió en pantallas/escenario.js
+    this.escenario = datos.escenario || Opciones.escenarioPreferido();
+    this.escenarioAntesDelAgua = null;   // se eligió en pantallas/escenario.js
     this.round = 1;
     this.tiempo = 0;
     this.pausa = false;
@@ -61,6 +62,8 @@ const PantallaPelea = {
 
   iniciarRound(conEntrada) {
     Efectos.limpiar();
+    // la reventada de Raquel cambia al río: si quedó cambiado, volvemos al escenario de la pelea
+    if (this.escenarioAntesDelAgua) { this.escenario = this.escenarioAntesDelAgua; this.escenarioAntesDelAgua = null; }
     this.entidades = [];
     // Cada round arranca con todos los del equipo sanos y el primero de cada lista peleando
     for (const l of this.equipos[1]) l.reiniciar(150, 1);
@@ -177,6 +180,8 @@ const PantallaPelea = {
     const saltear = f > 20 && Entrada.algunoApreto('start');
     if (terminaron || saltear) {
       for (const l of this.luchadores) {
+        // si la entrada lo movió (ej: Raquel llega montada en Rocky), lo deja en su lugar
+        if (l.pj.entrada && l.pj.entrada.alTerminar) l.pj.entrada.alTerminar(l);
         l.apariencia = this.aparienciaOriginal(l);
         l.cambiarEstado('quieto');
       }
@@ -363,6 +368,7 @@ const PantallaPelea = {
       l.spriteForzado = null;
       l.datosAnimacion = {};
       l.enfriamientos = [0, 0];
+      l.recorteAgua = null;
     }
     perdedor.y = CONFIG.SUELO;
     perdedor.poseForzada = Object.assign({}, perdedor.pj.tipo === 'perro' ? POSES_PERRO.mareado : POSES_HUMANO.mareado);
@@ -542,7 +548,9 @@ const PantallaPelea = {
     this.escenario.dibujarFondo(ctx, this.tiempo);
 
     // El que está atacando se dibuja adelante
-    const orden = [this.l1, this.l2].sort((a, b) => (a.estado === 'ataque' || a.estado === 'especial' ? 1 : 0) - (b.estado === 'ataque' || b.estado === 'especial' ? 1 : 0));
+    // (alFrente: una cinemática puede pedir que alguien vaya adelante, ej: la tabla de Raquel)
+    const adelante = (l) => (l.alFrente || l.estado === 'ataque' || l.estado === 'especial' ? 1 : 0);
+    const orden = [this.l1, this.l2].sort((a, b) => adelante(a) - adelante(b));
     for (const e of this.entidades) if (e instanceof Actor) e.dibujar(ctx);
     for (const l of orden) {
       if (l.x < -100 || l.x > CONFIG.ANCHO + 100) continue;
@@ -616,16 +624,18 @@ const PantallaPelea = {
       const anchoCaja = 150;
       const bx = alReves ? x + ancho - anchoCaja - i * (anchoCaja + 8) : x + i * (anchoCaja + 8);
       const by = y + 60;
-      const total = esp.enfriamiento || (i === 0 ? CONFIG.ENFRIAMIENTO_1 : CONFIG.ENFRIAMIENTO_2);
-      const listo = 1 - l.enfriamientos[i] / total;
+      const total = l.enfriamientoDe(i);
+      // con cargas (el canto de Raquel): la barra llena si tiene todas; si no, lo que falta para la próxima
+      const llena = esp.cargas ? l.cargas[i] >= esp.cargas : l.enfriamientos[i] === 0;
+      const listo = llena ? 1 : 1 - l.enfriamientos[i] / total;
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       ctx.fillRect(bx, by, anchoCaja, 18);
-      ctx.fillStyle = listo >= 1 ? '#3fd17a' : '#3a6b8f';
+      ctx.fillStyle = listo >= 1 || (esp.cargas && l.cargas[i] > 0) ? '#3fd17a' : '#3a6b8f';
       ctx.fillRect(bx, by, anchoCaja * listo, 18);
       ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fff';
-      ctx.fillText(`[${teclas[i]}] ${esp.nombre}`, bx + 5, by + 13);
+      ctx.fillText(`[${teclas[i]}] ${esp.nombre}` + (esp.cargas ? ` x${l.cargas[i]}` : ''), bx + 5, by + 13);
     });
   },
 

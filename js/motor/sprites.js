@@ -113,7 +113,10 @@ const Sprites = {
     if (giro) ctx.rotate(giro * GRADOS * l.mira);
     ctx.translate(0, alturaGiro);
     ctx.scale(l.mira * escala, escala);
-    ctx.drawImage(img, -sp.ancla.x, -sp.ancla.y);
+    // algunas imágenes son más grandes que el resto (ej: Raquel con la vela de windsurf):
+    // para esas, sprites.anclas dice dónde están los pies
+    const ancla = (sp.anclas && sp.anclas[archivo]) || sp.ancla;
+    ctx.drawImage(img, -ancla.x, -ancla.y);
     ctx.restore();
     return true;
   },

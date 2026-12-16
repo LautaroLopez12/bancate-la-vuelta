@@ -92,7 +92,10 @@ const PantallaSeleccion = {
     textoConBorde(ctx, this.porEquipo === 2 ? 'ELEGÍ TU EQUIPO' : 'ELEGÍ TU LUCHADOR', A / 2, 60, 52, '#ffd23a', '#2a0b2e');
 
     // Tarjetas
-    const anchoTarjeta = 170, altoTarjeta = 210, separacion = 26;
+    // con muchos personajes las tarjetas se achican para que entren todas en la pantalla
+    const separacion = PERSONAJES.length > 4 ? 14 : 26;
+    const anchoTarjeta = Math.min(170, Math.floor((A - 30 - (PERSONAJES.length - 1) * separacion) / PERSONAJES.length));
+    const altoTarjeta = 210;
     const total = PERSONAJES.length * anchoTarjeta + (PERSONAJES.length - 1) * separacion;
     const x0 = A / 2 - total / 2;
     const y0 = 90;
@@ -131,7 +134,11 @@ const PantallaSeleccion = {
       dibujarLuchadorEnRetrato(ctx, r);
       ctx.restore();
 
-      textoConBorde(ctx, pj.nombre.toUpperCase(), x + anchoTarjeta / 2, y0 + altoTarjeta - 16, 26, '#ffffff', '#000');
+      // el nombre se achica si no entra en la tarjeta (ej: METRALLETA LÓPEZ)
+      const nombre = pj.nombre.toUpperCase();
+      ctx.font = '26px Bangers, Impact, "Arial Black", sans-serif';
+      const tamNombre = Math.min(26, Math.floor(26 * (anchoTarjeta - 12) / ctx.measureText(nombre).width));
+      textoConBorde(ctx, nombre, x + anchoTarjeta / 2, y0 + altoTarjeta - 16, tamNombre, '#ffffff', '#000');
       // Algunos dicen algo cuando los eligen (globito arriba del muñeco)
       if (pj.seleccion && pj.seleccion.frase && veces1 + veces2 > 0) this.dibujarGlobo(ctx, pj.seleccion.frase, x + anchoTarjeta / 2, y0 - 4);
       const marca2 = this.contraCPU ? 'CPU' : '2P';
