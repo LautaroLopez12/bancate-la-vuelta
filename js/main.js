@@ -73,6 +73,7 @@ function bucle(ahora) {
     paso();
     acumulado -= DURACION_FRAME;
   }
+  borrarPantalla();
   Juego.pantalla.dibujar(ctx);
   Juego.dibujarFundido(ctx);
   requestAnimationFrame(bucle);
@@ -85,6 +86,17 @@ function paso() {
   Juego.pantalla.actualizar();
   Juego.actualizarFundido();
   Juego.frameGlobal++;
+}
+
+// Antes de cada cuadro dejamos el lienzo en negro y "como nuevo" (sin transparencia ni
+// mezcla de colores que haya quedado de antes). Así nunca quedan restos del cuadro
+// anterior, aunque algo no se dibuje (ver imagenEstaticaDe en config.js).
+function borrarPantalla() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
 }
 
 // ¡Arrancamos!

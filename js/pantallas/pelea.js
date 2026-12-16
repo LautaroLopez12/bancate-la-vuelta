@@ -540,12 +540,6 @@ const PantallaPelea = {
     const E = CONFIG.ESCALA;
     const temblor = Efectos.desplazamientoTemblor();
 
-    // Primero borramos todo (negro). Así, si algún día el escenario no se dibuja entero
-    // (o la pantalla tiembla y se ve el borde), no quedan restos del frame anterior.
-    ponerEscala(ctx, 1);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA);
-
     // ---- El mundo (en coordenadas de 480x270, agrandadas x2 y con el zoom de la cámara) ----
     // Movemos todo para que el borde de la cámara quede en el borde de la pantalla
     // y agrandamos con el zoom (ver motor/camara.js).
