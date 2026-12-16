@@ -7,7 +7,9 @@
 //   entrada   -> animación de entrada de cada personaje (solo en el round 1)
 //   anuncio   -> "ROUND 1" ... "¡A PELEAR!"
 //   pelea     -> se pelea de verdad
-//   relevo    -> (solo 2 contra 2) cayó uno y entra su compañero
+//   relevo    -> (2 contra 2 y 3 contra 3) cayó uno y entra su compañero
+//   (con equipos, en la pelea también se puede LLAMAR a un compañero del
+//    banco para que tire un especial: ver motor/companero.js)
 //   ko        -> alguien ganó el round (cámara lenta)
 //   terminalo -> último round: el perdedor queda mareado y el ganador
 //                puede hacer la FATALITY (Especial 1 + Especial 2 juntos)
@@ -19,10 +21,14 @@
 //  ahí encuentran a su rival y la lista de entidades (botellas, perros...).
 //
 //  EQUIPOS: cada lado es una lista de luchadores (1 en "1 contra 1", 2 en
-//  "2 contra 2"). l1 y l2 son siempre los que están peleando AHORA.
-//  En 2 contra 2 es por relevos: cuando uno cae, entra su compañero con la
-//  vida llena, y el que ganó sigue con la vida que le quedó. Pierde el
-//  equipo que se queda sin luchadores.
+//  "2 contra 2", 3 en "3 contra 3"). l1 y l2 son siempre los que están
+//  peleando AHORA. Con equipos es por relevos: cuando uno cae, entra el
+//  siguiente de su lista con la vida llena, y el que ganó sigue con la vida
+//  que le quedó. Pierde el equipo que se queda sin luchadores.
+//
+//  REVENTADA CON EQUIPOS: la hace el que voltea al ÚLTIMO rival, sea el
+//  primero, el segundo o el tercero de su equipo (el que esté peleando en
+//  ese momento). Ver terminarRound: el ganador es siempre l1 o l2.
 
 // Menú del final de la pelea
 const OPCIONES_RESULTADO = ['Revancha', 'Elegir personajes', 'Cambiar modo'];
@@ -46,7 +52,7 @@ const PantallaPelea = {
       2: equipo2.map((pj) => new Luchador(2, pj, 330, -1, repetido(pj))),
     };
     this.porEquipos = equipo1.length > 1 || equipo2.length > 1;
-    // En 2 contra 2 se juega UN round largo (ver config.js)
+    // Con equipos se juega UN round largo (ver config.js)
     this.roundsParaGanar = this.porEquipos ? CONFIG.ROUNDS_2V2 : CONFIG.ROUNDS_PARA_GANAR;
     this.rondas = { 1: 0, 2: 0 };   // rounds ganados por cada lado
     // La CPU maneja al jugador 2 si se eligió "Contra la CPU"
@@ -65,6 +71,7 @@ const PantallaPelea = {
     // la reventada de Raquel cambia al río: si quedó cambiado, volvemos al escenario de la pelea
     if (this.escenarioAntesDelAgua) { this.escenario = this.escenarioAntesDelAgua; this.escenarioAntesDelAgua = null; }
     this.entidades = [];
+    Companero.empezar(this);   // nadie ayudando y la espera para llamar al compañero desde cero
     // Cada round arranca con todos los del equipo sanos y el primero de cada lista peleando
     for (const l of this.equipos[1]) l.reiniciar(150, 1);
     for (const l of this.equipos[2]) l.reiniciar(330, -1);
@@ -74,7 +81,7 @@ const PantallaPelea = {
     CPU.reiniciar();
     Camara.seguir(this.l1, this.l2, true);   // la cámara arranca centrada entre los dos
     for (const l of this.luchadores) l.apariencia = this.aparienciaOriginal(l);
-    this.reloj = (this.porEquipos ? CONFIG.TIEMPO_ROUND_2V2 : CONFIG.TIEMPO_ROUND) * CONFIG.FPS;
+    this.reloj = this.tiempoDeRound() * CONFIG.FPS;
     this.congelar = 0;
     this.ganadorRound = null;
     this.fatalityHecha = false;
@@ -88,6 +95,14 @@ const PantallaPelea = {
     } else {
       this.cambiarFase('anuncio');
     }
+  },
+
+  // Segundos que dura el round: más luchadores, más tiempo
+  tiempoDeRound() {
+    const cantidad = Math.max(this.equipos[1].length, this.equipos[2].length);
+    if (cantidad >= 3) return CONFIG.TIEMPO_ROUND_3V3;
+    if (cantidad === 2) return CONFIG.TIEMPO_ROUND_2V2;
+    return CONFIG.TIEMPO_ROUND;
   },
 
   aparienciaOriginal(l) {
@@ -202,6 +217,9 @@ const PantallaPelea = {
   fasePelea() {
     this.controlesActivos = true;
     for (const l of this.luchadores) l.actualizar(this);
+    // Con equipos: ¿alguno llamó a un compañero? (E / U / R2)
+    for (const j of [1, 2]) if (Entrada.apreto(j, 'companero')) Companero.llamar(this, j);
+    Companero.actualizar(this);
     this.moverEntidades();
     this.resolverGolpes();
     this.separarCuerpos();
@@ -209,7 +227,7 @@ const PantallaPelea = {
 
     if (this.reloj > 0) this.reloj--;
 
-    // ¿Cayó alguno? En 2 contra 2, si le queda compañero, entra el compañero
+    // ¿Cayó alguno? Con equipos, si le queda compañero, entra el compañero
     // y la pelea sigue. "Afuera" = cayó y no le queda nadie.
     const muerto1 = this.l1.vida <= 0, muerto2 = this.l2.vida <= 0;
     const afuera1 = muerto1 && !this.siguienteDe(this.l1);
@@ -234,10 +252,11 @@ const PantallaPelea = {
   },
 
   // ----------------------------------------------------------
-  //  Relevo (2 contra 2): cayó uno y entra su compañero
+  //  Relevo (2 contra 2 y 3 contra 3): cayó uno y entra su compañero
   // ----------------------------------------------------------
   empezarRelevo(muerto1, muerto2) {
     this.controlesActivos = false;
+    Companero.limpiar(this);   // si había un compañero ayudando, se va (capaz es el que entra ahora)
     this.relevos = [];   // los que tienen que salir
     if (muerto1) this.relevos.push(this.l1);
     if (muerto2) this.relevos.push(this.l2);
@@ -289,6 +308,7 @@ const PantallaPelea = {
 
   terminarRound(ganador, porTiempo) {
     this.controlesActivos = false;
+    Companero.limpiar(this);
     this.ganadorRound = ganador;
     this.porTiempo = porTiempo;
     if (ganador) this.rondas[ganador.jugador]++;
@@ -454,8 +474,8 @@ const PantallaPelea = {
   },
 
   resolverGolpes() {
-    // 1) Golpes de los luchadores
-    for (const atacante of this.luchadores) {
+    // 1) Golpes de los luchadores (y de los compañeros que vinieron a ayudar)
+    for (const atacante of [...this.luchadores, ...Companero.luchadoresAyudando(this)]) {
       const victima = this.rivalDe(atacante);
       const hb = atacante.hitboxActiva();
       const hurt = victima.hurtbox();
@@ -552,6 +572,7 @@ const PantallaPelea = {
     const adelante = (l) => (l.alFrente || l.estado === 'ataque' || l.estado === 'especial' ? 1 : 0);
     const orden = [this.l1, this.l2].sort((a, b) => adelante(a) - adelante(b));
     for (const e of this.entidades) if (e instanceof Actor) e.dibujar(ctx);
+    for (const l of Companero.luchadoresAyudando(this)) if (!l.oculto) dibujarLuchador(ctx, l);   // atrás de los que pelean
     for (const l of orden) {
       if (l.x < -100 || l.x > CONFIG.ANCHO + 100) continue;
       dibujarLuchador(ctx, l);
@@ -615,7 +636,7 @@ const PantallaPelea = {
       ctx.restore();
     }
 
-    // 2 contra 2: los del equipo, en chiquito (amarillo = peleando, blanco = espera, tachado = cayó)
+    // Con equipos: los del equipo, en chiquito (amarillo = peleando, blanco = espera, tachado = cayó)
     if (this.porEquipos) this.dibujarEquipo(ctx, l, alReves ? x + ancho : x, y + 96, alReves);
 
     // Especiales: cuánto falta para poder usarlos
@@ -653,6 +674,14 @@ const PantallaPelea = {
       const w = ctx.measureText(texto).width + 18;
       cx += alReves ? -w : w;
     });
+
+    // Abajo: si puede llamar a un compañero (y cuánto falta)
+    const j = activo.jugador;
+    if (Companero.enElBanco(this, j).length === 0) return;   // ya no queda nadie en el banco
+    const tecla = j === 1 ? 'E' : (CPU.activa ? 'CPU' : 'U/6');
+    const falta = Math.ceil(this.esperaCompanero[j] / CONFIG.FPS);
+    const texto = `[${tecla} · R2] Llamar compañero` + (falta > 0 ? ` (${falta}s)` : ' ¡LISTO!');
+    textoConBorde(ctx, texto, x, y + 20, 14, falta > 0 ? '#c9c2e6' : '#3fd17a', '#000', alReves ? 'right' : 'left');
   },
 
   dibujarAnuncios(ctx) {
@@ -660,7 +689,8 @@ const PantallaPelea = {
     const f = this.frameFase;
     if (this.fase === 'entrada') {
       const nombres = (j) => this.equipos[j].map((l) => l.pj.nombre).join(' & ');
-      const tam = this.porEquipos ? 30 : 46;
+      // con 3 por lado son 6 nombres: más chiquito para que entre
+      const tam = !this.porEquipos ? 46 : (this.equipos[1].length >= 3 || this.equipos[2].length >= 3 ? 22 : 30);
       textoConBorde(ctx, `${nombres(1)}  VS  ${nombres(2)}`, A / 2, 60, tam, '#ffd23a', '#2a0b2e');
       ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
       ctx.fillStyle = '#ddd';

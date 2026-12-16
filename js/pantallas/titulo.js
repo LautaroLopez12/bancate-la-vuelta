@@ -45,10 +45,10 @@ const PantallaTitulo = {
 
     // "Apretá para empezar" titilando
     if (Math.floor(this.frame / 30) % 2 === 0) {
-      textoConBorde(ctx, 'Apretá ENTER, GOLPE o X del joystick para empezar', A / 2, 300, 28, '#ffffff', '#000');
+      textoConBorde(ctx, 'Apretá ENTER, GOLPE o X del joystick para empezar', A / 2, 296, 28, '#ffffff', '#000');
     }
 
-    dibujarControles(ctx, A / 2, 340);
+    dibujarControles(ctx, A / 2, 326);
   },
 };
 
@@ -62,6 +62,7 @@ function dibujarControles(ctx, centroX, y) {
     ['Especial 1', 'R', 'Num 4  ·  I', 'Círculo'],
     ['Especial 2', 'T', 'Num 5  ·  O', 'Triángulo'],
     ['Emotes', '1  2', 'Num 7 8  ·  8 9', 'L1  R1'],
+    ['Llamar compañero (con equipos)', 'E', 'Num 6  ·  U', 'R2'],
     ['Cubrirse', 'mantener ATRÁS (agachado para golpes bajos)', '', ''],
   ];
   const anchos = [240, 150, 150, 150];

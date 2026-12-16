@@ -6,7 +6,7 @@
 //
 //    1) ¿Contra quién?   Jugador vs Jugador  /  Contra la CPU   (o Opciones: volumen y escenario)
 //    2) Dificultad       Fácil / Normal / Difícil   (solo contra la CPU)
-//    3) Formato          1 contra 1  /  2 contra 2
+//    3) Formato          1 contra 1  /  2 contra 2  /  3 contra 3
 //
 //  Arriba/abajo mueve, GOLPE (o ENTER) confirma, PATADA (o Esc) vuelve
 //  un paso para atrás. Al terminar, le pasa a la selección un objeto
@@ -14,7 +14,7 @@
 //
 //    { rival: 'cpu', dificultad: 'normal', porEquipo: 2 }
 //
-//  (porEquipo = cuántos personajes elige cada jugador: 1 o 2)
+//  (porEquipo = cuántos personajes elige cada jugador: 1, 2 o 3)
 
 const PASOS_MENU = {
   rival: {
@@ -37,6 +37,7 @@ const PASOS_MENU = {
     opciones: [
       { texto: '1 contra 1', valor: 1, ayuda: 'Cada uno elige un personaje' },
       { texto: '2 contra 2', valor: 2, ayuda: 'Cada uno elige dos. Cuando cae el primero, entra el compañero' },
+      { texto: '3 contra 3', valor: 3, ayuda: 'Cada uno elige tres. Van entrando de a uno hasta que un equipo se queda sin nadie' },
     ],
   },
 };

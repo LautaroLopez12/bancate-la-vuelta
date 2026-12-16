@@ -91,6 +91,8 @@ const CPU = {
 
   pensarPelea(mundo, yo, rival, boton) {
     const n = this.nivel;
+    // Con equipos, de vez en cuando llama a un compañero del banco (ver motor/companero.js)
+    if (Companero.puedeLlamar(mundo, this.jugador) && azar(0, 1) < 0.006) this.tocar(boton, 'companero');
     const dx = rival.x - yo.x;
     const distancia = Math.abs(dx);
     const haciaRival = dx > 0 ? 'der' : 'izq';

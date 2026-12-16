@@ -1,10 +1,10 @@
 // ============================================================
-//  seleccion.js  -  elegir personaje (o personajes, en 2 contra 2)
+//  seleccion.js  -  elegir personaje (o personajes, en 2 contra 2 y 3 contra 3)
 // ============================================================
 //
 //  Cada jugador mueve su cursor con izquierda/derecha, confirma con GOLPE
-//  y cancela con PATADA. En "2 contra 2" cada uno confirma DOS veces
-//  (el primero que confirma es el que arranca peleando).
+//  y cancela con PATADA. En "2 contra 2" cada uno confirma DOS veces, y en
+//  "3 contra 3" TRES (el orden en que confirmás es el orden en que entran a pelear).
 //  Contra la CPU, el jugador 2 lo elige la computadora, al azar, con una
 //  "ruleta" que gira un ratito.
 //
@@ -89,7 +89,7 @@ const PantallaSeleccion = {
     ctx.fillStyle = 'rgba(5,3,12,0.7)';
     ctx.fillRect(0, 0, A, H);
 
-    textoConBorde(ctx, this.porEquipo === 2 ? 'ELEGÍ TU EQUIPO' : 'ELEGÍ TU LUCHADOR', A / 2, 60, 52, '#ffd23a', '#2a0b2e');
+    textoConBorde(ctx, this.porEquipo > 1 ? 'ELEGÍ TU EQUIPO' : 'ELEGÍ TU LUCHADOR', A / 2, 60, 52, '#ffd23a', '#2a0b2e');
 
     // Tarjetas
     // con muchos personajes las tarjetas se achican para que entren todas en la pantalla
@@ -177,7 +177,7 @@ const PantallaSeleccion = {
     ctx.fillText(texto, x, y + 3);
   },
 
-  // En 2 contra 2: "Metralleta López + ?" (los que ya eligió y los que faltan)
+  // En 2 contra 2 (o 3 contra 3): "Metralleta López + ?" (los que ya eligió y los que faltan)
   textoEquipo(j) {
     if (this.porEquipo === 1) return '';
     const nombres = this.elegidos[j].map((pj) => pj.nombre);
