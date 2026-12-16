@@ -104,6 +104,7 @@ const SONIDOS_SINTETIZADOS = {
   estornudo:   (s) => { s.ruido(0.35, 1.4, 4000); s.tono(500, 120, 0.2, 'sawtooth', 0.4); },
   vidrio:      (s) => { s.ruido(0.18, 0.9, 7000); s.tono(2400, 1800, 0.12, 'triangle', 0.5); },
   ladrido:     (s) => { s.tono(320, 180, 0.09, 'sawtooth', 0.7); setTimeout(() => s.tono(340, 170, 0.09, 'sawtooth', 0.7), 140); },
+  chiflido:    (s) => { s.tono(1800, 2600, 0.18, 'sine', 0.6); setTimeout(() => s.tono(2600, 1700, 0.28, 'sine', 0.6), 220); },
   tacle:       (s) => { s.ruido(0.25, 1.5, 500); },
   caida:       (s) => { s.ruido(0.2, 1.3, 300); },
   ko:          (s) => { s.tono(400, 50, 0.9, 'sawtooth', 0.8); },

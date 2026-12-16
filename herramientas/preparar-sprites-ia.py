@@ -61,6 +61,8 @@ PERSONAJES = {
             ('fatality_achu_boca.png', 'fatality_achu', 550),
             ('fatality_carga_boca.png', 'fatality_carga', 550),
             ('fatality_senia_boca.png', 'fatality_senia', 550),
+            ('fatality_limpia_nariz_boca.png', 'fatality_limpia_nariz', 550),   # final del mega estornudo
+            # fatality_chiflido.png NO sale de acá: es fatality_senia con la remera pintada de negro
             # le lleva la corona a Raquel en su victoria (original a tamaño completo: lo ajustamos a su alto)
             ('corona_caminando.png', 'corona_caminando_1', 'alto'),
         ],
