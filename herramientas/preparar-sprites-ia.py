@@ -25,6 +25,10 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #             (así todas las poses de la tanda quedan a la misma escala)
 #   ('ancho', n) = que mida n de ancho (para cuando está acostado)
 #   ('altoFijo', n) = que mida n de alto (para los perros chicos)
+#   ('cuadro', n) = una imagen CON su fondo (no se borra el magenta), de n de ancho, con
+#             borde blanco, como una foto pegada (el emote "Meme" de Alca)
+#   ('escalaDe', 'otra_pose') = la misma escala que otra pose ya hecha
+#             (para el 2do cuadro de una carrera: así el perro no cambia de tamaño)
 AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
                 'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05, 'perreo2': 1.05}
 
@@ -86,6 +90,12 @@ PERSONAJES = {
             ('perro_nala.png', 'jauria_nala', ('altoFijo', 96, 0.9)),   # apenas más alta que la China y más flaca
             ('perro_shulei.png', 'jauria_shulei', ('altoFijo', 66)),
             ('perro_china.png', 'jauria_china', ('altoFijo', 88)),
+            # 2do cuadro de la carrera de cada perro (misma escala que el 1ro) y Rocky común corriendo
+            ('perro_nala2.png', 'jauria_nala_2', ('escalaDe', 'jauria_nala', 0.9)),
+            ('perro_shulei2.png', 'jauria_shulei_2', ('escalaDe', 'jauria_shulei')),
+            ('perro_china2.png', 'jauria_china_2', ('escalaDe', 'jauria_china')),
+            ('rocky_chico_corre1.png', 'chico_corre_1', ('altoFijo', 72)),
+            ('rocky_chico_corre2.png', 'chico_corre_2', ('escalaDe', 'chico_corre_1')),
         ],
         'boca': [],
     },
@@ -112,7 +122,16 @@ PERSONAJES = {
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
             ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
+            # emote "Meme" (una de las dos, 50% y 50%): sentado gritándole al libro / consumido en la cama
+            ('meme_libro.png', 'meme_grito', ('altoFijo', 120)),
+            ('meme_cama.png', 'meme_viejo', ('ancho', 190)),
+            # especial "Las Enamoradas": huye asustado (2 cuadros), vuelve aliviado, y ellas tres juntas
+            ('huye1.png', 'huye_1', 507), ('huye2.png', 'huye_2', ('escalaDe', 'huye_1')),
+            ('vuelve_aliviado.png', 'vuelve_1', 507),
+            ('enamoradas1.png', 'enamoradas_1', ('altoFijo', 150)),
+            ('enamoradas2.png', 'enamoradas_2', ('escalaDe', 'enamoradas_1')),
         ],
+        'grandes': ['enamoradas_1', 'enamoradas_2'],   # las tres juntas no entran en el cuadro normal
         'boca': [],
     },
     'ignasape19': {
@@ -270,20 +289,40 @@ def borrar_no_piel(c, rect):
     return Image.fromarray(a, 'RGBA')
 
 
+def cuadro_foto(path, ancho):
+    # foto con su fondo: la achicamos, le ponemos un borde blanco y la paramos en el piso
+    foto = Image.open(path).convert('RGB')
+    alto = round(foto.size[1] * ancho / foto.size[0])
+    foto = foto.resize((ancho, alto), Image.LANCZOS)
+    b = 3
+    marco = Image.new('RGBA', (ancho + 2 * b, alto + 2 * b), (250, 250, 245, 255))
+    marco.paste(foto, (b, b))
+    return marco
+
+
 hechos = {}
+escalas = {}     # nombre de la pose -> cuánto la achicamos (para 'escalaDe')
 for archivo, nombre, modo in POSES:
     ruta = os.path.join(ORIG, archivo)
     if not os.path.exists(ruta):
         print('falta', archivo); continue
+    if isinstance(modo, tuple) and modo[0] == 'cuadro':
+        marco = cuadro_foto(ruta, modo[1])
+        contorno(poner_en_cuadro(marco, marco.size[0] // 2)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+        print(nombre, marco.size, '(foto)')
+        continue
     fig = recortar(ruta)
     if modo == 'alto':
         k = ALTO / fig.size[1]
     elif isinstance(modo, tuple) and modo[0] == 'ancho':
         k = modo[1] / fig.size[0]
+    elif isinstance(modo, tuple) and modo[0] == 'escalaDe':
+        k = escalas[modo[1]]
     elif isinstance(modo, tuple):
         k = modo[1] / fig.size[1]
     else:
         k = ALTO / modo
+    escalas[nombre] = k
     chico = escalar(fig, k)
     if isinstance(modo, tuple) and len(modo) > 2:   # 3er valor: estirar/achicar solo el ancho (ej: Nala más flaca)
         chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)

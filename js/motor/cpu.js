@@ -197,6 +197,7 @@ const CPU = {
       embestida: distancia > 50 && distancia < 230,  // tacle / palomita
       rafaga: distancia < 120,                   // estornudo: de cerca
       agarre: distancia < 55,                    // agarre: pegadito
+      enamoradas: distancia > 70,                // las enamoradas entran por detrás del rival
       nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube
       canto: distancia > 70 && distancia < 230,  // la onda del canto llega a medio escenario
       familia: distancia > 60,                   // Metralleta o los perros vienen a ayudar

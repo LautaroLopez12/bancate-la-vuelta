@@ -179,9 +179,9 @@ const Raquel = {
         botellas: [{ frame: 4, vx: 6.5, alto: 74 }, { frame: 12, vx: 6.5, alto: 62 }, { frame: 20, vx: 6.5, alto: 74 }],
         golpe: { danio: Math.round(40 * FUERZA_ESPECIALES_RAQUEL), hitstun: 16, blockstun: 10, empuje: 2 },
       },
-      // los perros: Rocky (el común, chiquito) adelante y atrás Shulei y Nala (dibujos de Rocky)
+      // los perros: Rocky (el común, chiquito, corriendo en 2 cuadros) adelante y atrás Shulei y Nala (dibujos de Rocky)
       perros: [
-        { nombre: 'Rocky', apariencia: { sprite: 'chico_caminar_1', altoDibujo: 46, dibujosDe: 'rocky', velocidad: 5.4,
+        { nombre: 'Rocky', apariencia: { sprite: 'chico_corre_1', sprites: ['chico_corre_1', 'chico_corre_2'], altoDibujo: 42, dibujosDe: 'rocky', velocidad: 5.4,
                                          color: '#1d1b1b', pecho: '#f2f2f2', largo: 54, grosor: 32, alto: 22, escala: 0.62, orejas: 'rosa', nariz: '#000' } },
         { nombre: 'Shulei', apariencia: null },   // (se completan abajo con los de PERROS_ESTAMPIDA)
         { nombre: 'Nala', apariencia: null },

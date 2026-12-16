@@ -2,7 +2,7 @@
 //  entidades.js  -  cosas que existen en la pelea aparte de los luchadores
 // ============================================================
 //
-//  Botellas de fernet volando, los perros de la estampida, y "actores"
+//  Botellas de fernet volando, los perros de la estampida, las enamoradas de Alca, y "actores"
 //  que aparecen solo en las animaciones (ej: Rocky en la fatality de Metralleta).
 //
 //  Acá usamos CLASES. Es lo mismo que en Python:
@@ -287,7 +287,14 @@ class PerroEstampida {
     // (ap.dibujosDe: de qué personaje son los dibujos; ej: Raquel llama a los perros de Rocky)
     const pjDibujos = this.ap.dibujosDe ? PERSONAJES.find((p) => p.id === this.ap.dibujosDe) : this.dueno.pj;
     const falso = { x: this.x, y: CONFIG.SUELO - (Math.sin(this.frame * 0.6) > 0 ? 1 : 0), mira: this.direccion, pj: pjDibujos };
-    if (this.ap.sprite && Sprites.dibujarImagen(ctx, falso, this.ap.sprite)) {
+    // Si tiene 2 dibujos de carrera (ap.sprites), los va alternando: patas estiradas / patas juntas.
+    // Cada cuántos frames cambia: ap.cadaCuadro (si no dice nada, cada 6 = 10 veces por segundo).
+    let dibujo = this.ap.sprite;
+    if (this.ap.sprites) {
+      const cuadro = Math.floor(this.frame / (this.ap.cadaCuadro || 6)) % this.ap.sprites.length;
+      if (Sprites.tiene(pjDibujos, this.ap.sprites[cuadro])) dibujo = this.ap.sprites[cuadro];
+    }
+    if (dibujo && Sprites.dibujarImagen(ctx, falso, dibujo)) {
       this.dibujarNombre(ctx, this.ap.altoDibujo || 34);
       return;
     }
@@ -305,6 +312,91 @@ class PerroEstampida {
     ctx.textAlign = 'center';
     ctx.fillText(this.nombre, this.x, CONFIG.SUELO - altura);
   }
+}
+
+class Enamoradas {
+  // Las tres enamoradas de Alca (su especial). Entran corriendo JUNTAS, como un bloque,
+  // desde atrás del rival, re contentas y con corazones en los ojos, persiguiendo a Alca.
+  // Al rival lo pasan por arriba: lo tiran al piso y se levanta mareado.
+  // Esquivarlas se puede, pero hay que saltar en el frame justo (ver hitbox()).
+  //   datos = { sprites: [cuadro1, cuadro2], cadaCuadro, velocidad, gritos: [{ frame, texto }],
+  //             ancho, alto }  (ancho/alto = tamaño de la caja que pega)
+  constructor(dueno, x, direccion, datos, golpe) {
+    this.dueno = dueno;          // Alca
+    this.x = x;                  // el medio del grupo
+    this.direccion = direccion;  // 1 = corren a la derecha, -1 = a la izquierda
+    this.datos = datos;
+    this.golpe = golpe;
+    this.frame = 0;
+    this.vivo = true;
+    this.yaPego = false;
+  }
+
+  actualizar() {
+    this.frame++;
+    this.x += this.direccion * this.datos.velocidad;
+    if (this.frame % 5 === 0) Efectos.polvo(this.x - this.direccion * 30 + azar(-10, 10), CONFIG.SUELO, 1);
+    // corazoncitos que les salen mientras corren
+    if (this.frame % 8 === 0) {
+      Efectos.particula({ x: this.x + azar(-30, 30), y: CONFIG.SUELO - 90, vx: azar(-0.3, 0.3), vy: -0.6, vida: 34,
+                          color: '#ff4f8b', tam: 4, forma: 'corazon' });
+    }
+    // lo llaman a los gritos
+    for (const g of this.datos.gritos) {
+      if (this.frame === g.frame) Efectos.texto(this.x + azar(-20, 20), CONFIG.SUELO - 104, g.texto, { tam: 14, color: '#ff9cc6', vida: 45 });
+    }
+    if (this.x < -120 || this.x > CONFIG.ANCHO + 120) this.vivo = false;
+  }
+
+  hitbox() {
+    // La caja es más baja que ellas (las piernas y la panza) para que un salto
+    // justo, en el frame exacto, las pueda pasar por arriba. Pegan una sola vez.
+    if (this.yaPego) return null;
+    const { ancho, alto } = this.datos;
+    return { x: this.x - ancho / 2, y: CONFIG.SUELO - alto, w: ancho, h: alto };
+  }
+
+  alPegar() {
+    this.yaPego = true;
+    Efectos.texto(this.x, CONFIG.SUELO - 96, '¡PERMISO, QUERIDO!', { tam: 15, color: '#ffe066', vida: 45 });
+  }
+
+  dibujar(ctx) {
+    // Los dibujos son de Alca (assets/sprites/alca/enamoradas_1.png y _2): las tres juntas.
+    // Alternando los 2 cuadros se ve pie izquierdo adelante, pie derecho adelante...
+    const cuadro = Math.floor(this.frame / this.datos.cadaCuadro) % 2;
+    const falso = { x: this.x, y: CONFIG.SUELO - (cuadro ? 1 : 0), mira: this.direccion, pj: this.dueno.pj };
+    if (Sprites.dibujarImagen(ctx, falso, this.datos.sprites[cuadro])) return;
+    // Por si todavía no están los dibujos: tres señoras redonditas hechas con formas
+    [['#c0392b', '#e8833a', -22], ['#2c2320', '#5b8def', 0], ['#ff8c2a', '#d9467a', 22]].forEach(([pelo, vestido, dx], i) => {
+      this.dibujarSimple(ctx, this.x + dx * this.direccion, (cuadro + i) % 2, pelo, vestido);
+    });
+  }
+
+  dibujarSimple(ctx, x, cuadro, pelo, vestido) {
+    const y = CONFIG.SUELO, d = this.direccion;
+    const paso = cuadro ? 7 : -7;
+    linea(ctx, { x: x - 6, y: y - 26 }, { x: x - 6 + paso, y }, 7, '#e9b48f');      // piernas
+    linea(ctx, { x: x + 6, y: y - 26 }, { x: x + 6 - paso, y }, 7, '#e9b48f');
+    elipse(ctx, x, y - 44, 20, 25, 0, vestido);                                       // cuerpo redondo
+    linea(ctx, { x: x + d * 12, y: y - 56 }, { x: x + d * 28, y: y - 70 }, 6, '#e9b48f');   // brazos estirados
+    elipse(ctx, x + d * 2, y - 80, 12, 12, 0, '#efc29f');                            // cabeza
+    elipse(ctx, x - d * 3, y - 88, 13, 8, 0, pelo);                                   // pelo
+    dibujarCorazon(ctx, x + d * 5, y - 81, 3, '#ff2d6f');                             // ojos de corazón
+    dibujarCorazon(ctx, x + d * 11, y - 81, 3, '#ff2d6f');
+  }
+}
+
+// Corazoncito (para los ojos de las enamoradas). (x, y) = el medio.
+function dibujarCorazon(ctx, x, y, tam, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y + tam);
+  ctx.bezierCurveTo(x - tam * 1.6, y - tam * 0.2, x - tam * 0.8, y - tam * 1.4, x, y - tam * 0.5);
+  ctx.bezierCurveTo(x + tam * 0.8, y - tam * 1.4, x + tam * 1.6, y - tam * 0.2, x, y + tam);
+  ctx.fill();
+  ctx.restore();
 }
 
 class Actor {

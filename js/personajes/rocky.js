@@ -14,12 +14,13 @@
 //  d1/d2 (patas delanteras), t1/t2 (patas traseras), cola.
 
 // ---------- Los perros de la estampida ----------
+// sprite  = su dibujo principal; sprites = los 2 cuadros de la carrera, que se van alternando
 const PERROS_ESTAMPIDA = [
   // salen en este orden: Shulei, la China y Nala
   {
     nombre: 'Shulei',  // peludito casi negro, cara de sabio (más chico y flaco que Rocky común)
     apariencia: {
-      sprite: 'jauria_shulei', altoDibujo: 45,   // su dibujo (sprites de Rocky)
+      sprite: 'jauria_shulei', sprites: ['jauria_shulei', 'jauria_shulei_2'], altoDibujo: 45,   // su dibujo (sprites de Rocky)
       color: '#27221f', largo: 46, grosor: 30, alto: 18, escala: 0.62, orejas: 'caidas', peludo: true,
       hocico: 0.8, velocidad: 4.6, nariz: '#000',
       detalleCabeza(ctx, rc) {
@@ -32,7 +33,7 @@ const PERROS_ESTAMPIDA = [
   {
     nombre: 'la China',  // pitbull marroncita (un poco más grande y ancha que Rocky común)
     apariencia: {
-      sprite: 'jauria_china', altoDibujo: 56,   // su dibujo (sprites de Rocky)
+      sprite: 'jauria_china', sprites: ['jauria_china', 'jauria_china_2'], altoDibujo: 56,   // su dibujo (sprites de Rocky)
       color: '#c9905a', pecho: '#f1dcc0', largo: 56, grosor: 32, alto: 26, escala: 0.64, orejas: 'rosa',
       colorHocico: '#d7a578', velocidad: 5.6, nariz: '#6d4a3a',
     },
@@ -40,7 +41,7 @@ const PERROS_ESTAMPIDA = [
   {
     nombre: 'Nala',   // tipo galgo, blanca con manchas marrones (apenas más alta que la China, pero más flaca)
     apariencia: {
-      sprite: 'jauria_nala', altoDibujo: 60,   // su dibujo (sprites de Rocky)
+      sprite: 'jauria_nala', sprites: ['jauria_nala', 'jauria_nala_2'], altoDibujo: 60,   // su dibujo (sprites de Rocky)
       color: '#f3efe6', largo: 62, grosor: 22, alto: 38, escala: 0.62, orejas: 'caidas', hocico: 1.45,
       colaColor: '#f3efe6', anchoPata: 5, velocidad: 6.5, nariz: '#5a3a2a',
       manchas(ctx, L, G) {
@@ -135,7 +136,9 @@ const Rocky = {
     extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
              'jueguitos_pies_1', 'jueguitos_rodilla_1', 'perreo2_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
-             'jauria_nala', 'jauria_shulei', 'jauria_china'],
+             'jauria_nala', 'jauria_shulei', 'jauria_china',
+             // 2do cuadro de la carrera de cada perro, y Rocky común corriendo (estampida de Raquel)
+             'jauria_nala_2', 'jauria_shulei_2', 'jauria_china_2', 'chico_corre_1', 'chico_corre_2'],
   },
 
   // ---------- 3) Golpes: rasguños y mordiscos ----------

@@ -28,7 +28,7 @@ const MetralletaLopez = {
   apodo: 'El dueño del juego',
   descripcion: 'Deportista, inteligente y estratégico. Boxeo de base y patadas bajas de taekwondo.',
   tipo: 'humano',
-  stats: { vida: 4, fuerza: 3.5, velocidad: 3 },   // escala 1 a 5
+  stats: { vida: 4, fuerza: 4, velocidad: 3 },   // escala 1 a 5
   salto: 8.2,
   cuerpo: { ancho: 24, alto: 84, altoAgachado: 56 },   // tamaño de su hurtbox
 
