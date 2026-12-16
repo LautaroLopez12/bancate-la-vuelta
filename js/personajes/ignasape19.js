@@ -51,6 +51,8 @@ const Ignasape19 = {
   sprites: {
     carpeta: 'assets/sprites/ignasape19/',
     ancla: { x: 160, y: 232 },
+    // la insulina que vuela en la reventada: su "ancla" es cerca de la aguja (la punta que se clava)
+    anclas: { fatality_jeringa: { x: 26, y: 4 } },
     pixelesPorUnidad: 2,
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
@@ -73,7 +75,7 @@ const Ignasape19 = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+    extras: ['especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
              'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
 
     elegir(l) {
@@ -318,8 +320,11 @@ const Ignasape19 = {
   dibujarExtra(ctx, l) {
     const d = l.datosAnimacion;
     if (l.estado !== 'cinematica' || !d) return;
+    const conDibujo = Sprites.tiene(Ignasape19, 'fatality_jeringa');
     for (const dardo of d.dardos || []) {
       const s = Math.sign(dardo.vx) || 1;
+      // la insulina dibujada por Gemini (recortada con herramientas/recortar-insulina-igna.py)
+      if (conDibujo && Sprites.dibujarImagen(ctx, { x: dardo.x, y: dardo.y, mira: s, pj: Ignasape19 }, 'fatality_jeringa')) continue;
       ctx.save();
       ctx.translate(dardo.x, dardo.y);
       ctx.scale(s, 1);
