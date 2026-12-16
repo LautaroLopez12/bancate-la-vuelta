@@ -133,8 +133,7 @@ const Rocky = {
       }
       return null;
     },
-    extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
-             // cuando esté el dibujo del final del swing (hueso del otro lado), sumar acá 'batazo_final_1'
+    extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1', 'batazo_final_1',
              'jueguitos_pies_1', 'jueguitos_rodilla_1', 'perreo2_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
              'jauria_nala', 'jauria_shulei', 'jauria_china',

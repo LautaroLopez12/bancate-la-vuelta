@@ -81,7 +81,7 @@ PERSONAJES = {
             'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
             'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
             'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos',
-            'batazo_cargando', 'batazo_terminado', 'perreo2', 'jueguitos_pies', 'jueguitos_rodilla']] + [
+            'batazo_cargando', 'batazo_terminado', 'batazo_final', 'perreo2', 'jueguitos_pies', 'jueguitos_rodilla']] + [
             # Rocky común (chiquito, en 4 patas) y los perros de la estampida
             ('rocky_chico_feliz1.png', 'chico_feliz_1', ('altoFijo', 80)),
             ('rocky_chico_feliz2.png', 'chico_feliz_2', ('altoFijo', 80)),
