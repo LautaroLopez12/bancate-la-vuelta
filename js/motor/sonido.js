@@ -22,7 +22,14 @@ const ARCHIVOS_DE_SONIDO = {
 const Sonido = {
   contexto: null,       // el "motor de audio" del navegador
   audios: {},           // audios grabados que sí se pudieron cargar
-  volumen: 0.25,
+  volumen: 0.25,        // volumen de los sonidos sintetizados (lo cambia ponerNivel)
+  nivel: 5,             // el volumen de Opciones, de 0 a 10
+
+  // Lo llama el menú de Opciones. 5 = como sonaba siempre; 0 = mudo; 10 = el doble.
+  ponerNivel(nivel) {
+    this.nivel = nivel;
+    this.volumen = 0.05 * nivel;
+  },
 
   // Los navegadores no dejan reproducir sonido hasta que el usuario toca algo.
   despertar() {
@@ -41,9 +48,10 @@ const Sonido = {
   },
 
   reproducir(nombre) {
+    if (this.nivel === 0) return;   // mudo
     if (this.audios[nombre]) {
       const copia = this.audios[nombre].cloneNode();
-      copia.volume = 0.9;
+      copia.volume = Math.min(1, 0.18 * this.nivel);
       copia.play().catch(() => {});
       return;
     }

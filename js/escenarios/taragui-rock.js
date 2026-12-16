@@ -21,6 +21,7 @@ const ESCENARIOS = [];
 const TaraguiRock = {
   id: 'taragui-rock',
   nombre: 'Taragüí Rock - Estadio Cocomarola',
+  nombreCorto: 'Taragüí Rock',
   imagenEstatica: null,
 
   // ----------------------------------------------------------

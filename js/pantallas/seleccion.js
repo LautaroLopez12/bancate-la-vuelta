@@ -55,7 +55,8 @@ const PantallaSeleccion = {
 
     if (this.listo(1) && this.listo(2) && this.cuentaFinal < 0) this.cuentaFinal = 50;
     if (this.cuentaFinal > 0 && --this.cuentaFinal === 0) {
-      Juego.irA(PantallaPelea, { equipo1: this.elegidos[1], equipo2: this.elegidos[2], modo: this.modo });
+      // Ahora se elige el escenario (pantallas/escenario.js)
+      Juego.irA(PantallaEscenario, { equipo1: this.elegidos[1], equipo2: this.elegidos[2], modo: this.modo });
     }
   },
 

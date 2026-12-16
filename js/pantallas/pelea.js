@@ -34,7 +34,7 @@ const PantallaPelea = {
   // ----------------------------------------------------------
   iniciar(datos) {
     this.datos = datos;   // lo guardamos para la revancha
-    // datos = { equipo1: [personajes], equipo2: [personajes], modo }
+    // datos = { equipo1: [personajes], equipo2: [personajes], modo, escenario }
     // (también acepta el formato viejo { pj1, pj2 })
     const equipo1 = datos.equipo1 || [datos.pj1];
     const equipo2 = datos.equipo2 || [datos.pj2];
@@ -51,7 +51,7 @@ const PantallaPelea = {
     this.rondas = { 1: 0, 2: 0 };   // rounds ganados por cada lado
     // La CPU maneja al jugador 2 si se eligió "Contra la CPU"
     if (this.modo.rival === 'cpu') CPU.empezar(this.modo.dificultad); else CPU.apagar();
-    this.escenario = TaraguiRock;
+    this.escenario = datos.escenario || Opciones.escenarioPreferido();   // se eligió en pantallas/escenario.js
     this.round = 1;
     this.tiempo = 0;
     this.pausa = false;

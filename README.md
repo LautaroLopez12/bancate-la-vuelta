@@ -76,7 +76,8 @@ bancate-la-vuelta/
     │   ├── especiales.js      ← los TIPOS de especial (ráfaga, lanzamiento, embestida, nube, ...)
     │   └── luchador.js        ← el luchador: máquina de estados, física, hitbox/hurtbox
     ├── escenarios/
-    │   └── taragui-rock.js    ← el escenario (cielo, estructura, pantallas, luces)
+    │   ├── taragui-rock.js    ← escenario del Taragüí Rock (cielo, estructura, pantallas, luces)
+    │   └── costanera-corrientes.js ← la Costanera (arena) + el río (exclusivo de la reventada de Raquel)
     ├── personajes/            ← UN archivo por personaje (datos + sus animaciones)
     │   ├── metralleta-lopez.js
     │   ├── rocky.js
@@ -84,8 +85,10 @@ bancate-la-vuelta/
     │   └── ignasape19.js
     ├── pantallas/
     │   ├── titulo.js          ← pantalla de inicio con los controles
-    │   ├── modos.js           ← menú de modos: contra quién, dificultad, 1v1 o 2v2
+    │   ├── modos.js           ← menú de modos: contra quién, dificultad, 1v1 o 2v2 (y Opciones)
+    │   ├── opciones.js        ← volumen y escenario preferido (se guardan en el navegador)
     │   ├── seleccion.js       ← elegir personaje (o dos, en 2 contra 2)
+    │   ├── escenario.js       ← elegir dónde se pelea (después de los personajes)
     │   └── pelea.js           ← rounds, golpes, K.O., fatality y victoria
     └── main.js                ← arranca todo y corre el bucle a 60 FPS
 ```
