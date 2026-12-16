@@ -61,6 +61,8 @@ PERSONAJES = {
             ('fatality_achu_boca.png', 'fatality_achu', 550),
             ('fatality_carga_boca.png', 'fatality_carga', 550),
             ('fatality_senia_boca.png', 'fatality_senia', 550),
+            ('fatality_limpia_nariz_boca.png', 'fatality_limpia_nariz', 550),   # final del mega estornudo
+            # fatality_chiflido.png NO sale de acá: es fatality_senia con la remera pintada de negro
         ],
         # Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
         'boca': [],   # (antes: pintaba la camiseta azul y amarilla por código; ver camiseta_boca)
