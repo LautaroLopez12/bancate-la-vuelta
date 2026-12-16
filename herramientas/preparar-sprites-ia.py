@@ -251,6 +251,8 @@ PERSONAJES = {
             ('porro_sopla.png', 'porro_sopla', ('escalaDe', 'porro_1')),   # el porro también sopla
             # Leroy, el perro (por ahora un solo cuadro de carrera)
             ('leroy.png', 'leroy_corre_1', ('altoFijo', 74)),
+            # la nube de humo de la reventada (el juego la agranda según el rival)
+            ('humo_nube.png', 'humo_nube', ('altoFijo', 230)),
         ],
         'boca': [],
         'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla'],
