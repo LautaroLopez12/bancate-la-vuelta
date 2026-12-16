@@ -55,6 +55,8 @@ const Alca = {
   sprites: {
     carpeta: 'assets/sprites/alca/',
     ancla: { x: 160, y: 232 },
+    // las tres enamoradas juntas no entran en el cuadro normal: van en uno más grande (480x400)
+    anclas: { enamoradas_1: { x: 240, y: 392 }, enamoradas_2: { x: 240, y: 392 } },
     pixelesPorUnidad: 2,
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
@@ -191,10 +193,11 @@ const Alca = {
       salenEn: 22,                               // frame en el que aparecen ellas
       maximo: 360,                               // por las dudas: a los 6 segundos vuelve sí o sí
       // Las tres juntas. La caja que pega es más BAJA que ellas: con un salto en el frame
-      // justo se pasan por arriba (salto de 39 frames; arriba de 56 de alto está ~21 frames,
-      // y en ese tiempo ellas recorren 94: el bloque de 56 + el rival de ~30 entra casi justo).
+      // justo se pasan por arriba. Cuentas: el salto dura 39 frames y los pies están arriba
+      // de 52 de alto unos 23 frames; en ese tiempo ellas corren 138, y tienen que pasar
+      // el bloque (90) + el ancho del rival (~30) = 120. Sobran ~3 frames: hay que saltar justo.
       grupo: {
-        sprites: ['enamoradas_1', 'enamoradas_2'], cadaCuadro: 6, velocidad: 4.5, ancho: 56, alto: 56,
+        sprites: ['enamoradas_1', 'enamoradas_2'], cadaCuadro: 6, velocidad: 6, ancho: 90, alto: 52,
         gritos: [{ frame: 10, texto: '¡ALQUITAAA! ♥' }, { frame: 45, texto: '¡Vení, mi amor!' }, { frame: 80, texto: '¡No te escapés, bebé! ♥' }],
       },
       // lo tiran al piso y, cuando se levanta, queda mareado 1 segundo y medio

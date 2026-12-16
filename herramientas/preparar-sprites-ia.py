@@ -122,7 +122,16 @@ PERSONAJES = {
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
             ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
+            # emote "Meme" (una de las dos, 50% y 50%): sentado gritándole al libro / consumido en la cama
+            ('meme_libro.png', 'meme_grito', ('altoFijo', 120)),
+            ('meme_cama.png', 'meme_viejo', ('ancho', 190)),
+            # especial "Las Enamoradas": huye asustado (2 cuadros), vuelve aliviado, y ellas tres juntas
+            ('huye1.png', 'huye_1', 507), ('huye2.png', 'huye_2', ('escalaDe', 'huye_1')),
+            ('vuelve_aliviado.png', 'vuelve_1', 507),
+            ('enamoradas1.png', 'enamoradas_1', ('altoFijo', 150)),
+            ('enamoradas2.png', 'enamoradas_2', ('escalaDe', 'enamoradas_1')),
         ],
+        'grandes': ['enamoradas_1', 'enamoradas_2'],   # las tres juntas no entran en el cuadro normal
         'boca': [],
     },
     'ignasape19': {
