@@ -41,7 +41,8 @@ class NubeHumo {
     this.mira = mira;
     this.altoFinal = altoFinal;   // lo que tiene que medir para tapar al rival entero
     this.distancia = 0;           // se calcula en el primer frame (lo que tiene que viajar)
-    this.alto = altoFinal * 0.3;  // arranca chiquita, en la boca
+    this.altoInicial = Math.min(altoFinal, 60);   // arranca del tamaño de la nube del dibujo
+    this.alto = this.altoInicial;
     this.frame = 0;
     this.vivo = true;
     this.rastro = [];             // las copias que va dejando: { x, y, alto, edad }
@@ -49,7 +50,7 @@ class NubeHumo {
 
   // avance = 0 en la boca, 1 cuando llegó al rival
   crecer(avance) {
-    this.alto = this.altoFinal * (0.3 + 0.7 * avance);
+    this.alto = this.altoInicial + (this.altoFinal - this.altoInicial) * avance;
   }
 
   dejarRastro() {
@@ -131,7 +132,9 @@ const Charlie = {
     carpeta: 'assets/sprites/charlie/',
     ancla: { x: 160, y: 232 },
     // la moto, el porro gigante y el soplido van en un cuadro de 480x400 con los pies en 240,392
-    anclas: Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla', 'juntos_sopla', 'juntos_brazos'].map((n) => [n, { x: 240, y: 392 }])),
+    anclas: Object.assign(Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla'].map((n) => [n, { x: 240, y: 392 }])),
+      // Charlie y el porro juntos: el ancla va en los pies de Charlie (el porro queda al lado, adelante)
+      { juntos_sopla: { x: 209, y: 392 }, juntos_brazos: { x: 212, y: 392 } }),
     pixelesPorUnidad: 2,
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
@@ -176,7 +179,8 @@ const Charlie = {
         return 'bloqueo_1';                        // ve venir a Leroy y se asusta
       }
       if (l.estado === 'emote') return l.emoteIndice === 0 ? 'emote1_1' : 'emote2_1';
-      if (l.estado === 'victoria') return 'fatality_brazos';
+      // después de la reventada festeja junto al porro gigante
+      if (l.estado === 'victoria') return l.conPorro ? 'juntos_brazos' : 'fatality_brazos';
       // easter egg: muy fumado, en guardia con los ojos rojos
       if (l.fumado && (l.estado === 'quieto' || l.estado === 'entrada')) return 'guardia_fumado';
       return null;
@@ -365,7 +369,9 @@ const Charlie = {
       }
       // 2) Del humo sale el porro gigante (atrás de Charlie), que hace fuerza para consumirse
       if (f === 120) {
-        d.porro = { x: limitar(g.x - g.mira * 52, 24, CONFIG.ANCHO - 24) };
+        // con el dibujo conjunto, el porro sale al lado de Charlie, un poquito adelante (donde queda en ese dibujo)
+        d.juntos = Sprites.tiene(g.pj, 'juntos_sopla');
+        d.porro = { x: limitar(g.x + g.mira * (d.juntos ? 24 : -52), 24, CONFIG.ANCHO - 24) };
         // es un Actor con su dibujo: así queda atrás de los luchadores
         d.objPorro = new Actor('charlie', d.porro.x, g.mira);
         d.objPorro.spriteForzado = 'porro_1';
@@ -392,14 +398,13 @@ const Charlie = {
       //    Si ya está el dibujo de los dos juntos ("juntos_sopla"), Charlie lo usa y el porro
       //    suelto se va; si no, cada uno con su dibujo.
       if (f === 250) {
-        d.juntos = Sprites.tiene(g.pj, 'juntos_sopla');
         if (d.juntos) { g.spriteForzado = 'juntos_sopla'; d.objPorro.oculto = true; }
         else { g.spriteForzado = 'fatality_sopla'; d.objPorro.spriteForzado = 'porro_sopla'; }
         Efectos.texto(g.x + g.mira * 20, CONFIG.SUELO - 130, '¡FUUUUH!', { tam: 20, color: '#f2efe9', vida: 50 });
         Sonido.reproducir('aire');
         // la nube arranca justo donde se juntan los dos chorros y crece hasta tapar al rival
         const altoRival = (p.pj.cuerpo ? p.pj.cuerpo.alto : 80) + 42;
-        d.nube = new NubeHumo(g.x + g.mira * 46, CONFIG.SUELO - 80, g.mira, altoRival);
+        d.nube = new NubeHumo(g.x + g.mira * (d.juntos ? 70 : 46), CONFIG.SUELO - (d.juntos ? 60 : 80), g.mira, altoRival);
         d.nube.distancia = Math.abs(p.x - d.nube.x);
         mundo.entidades.push(d.nube);
       }
@@ -424,7 +429,7 @@ const Charlie = {
       }
       // 4) Los dos de brazos cruzados tirando facha
       if (d.tapo && f === d.tapo + 70) {
-        if (d.juntos && Sprites.tiene(g.pj, 'juntos_brazos')) g.spriteForzado = 'juntos_brazos';
+        if (d.juntos && Sprites.tiene(g.pj, 'juntos_brazos')) { g.spriteForzado = 'juntos_brazos'; g.conPorro = true; }
         else {
           g.spriteForzado = 'fatality_brazos';
           d.objPorro.oculto = false;

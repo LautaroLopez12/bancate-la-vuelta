@@ -253,9 +253,12 @@ PERSONAJES = {
             ('leroy.png', 'leroy_corre_1', ('altoFijo', 74)),
             # la nube de humo de la reventada (el juego la agranda según el rival)
             ('humo_nube.png', 'humo_nube', ('altoFijo', 230)),
+            # Charlie y el porro juntos (originales a la mitad: Charlie parado mide ~285 px)
+            ('juntos_sopla.png', 'juntos_sopla', 285),
+            ('juntos_brazos.png', 'juntos_brazos', 285),
         ],
         'boca': [],
-        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla'],
+        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla', 'juntos_sopla', 'juntos_brazos'],
     },
 }
 DATOS = PERSONAJES[PERSONAJE]
