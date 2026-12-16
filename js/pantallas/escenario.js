@@ -71,11 +71,10 @@ const PantallaEscenario = {
       ctx.strokeStyle = marcada ? '#ffd23a' : '#4a3d66';
       ctx.stroke();
       // Miniatura: usamos la imagen estática que el escenario ya tiene dibujada
-      if (!e.imagenEstatica) e.imagenEstatica = e.crearImagenEstatica();
       ctx.save();
       ponerEscala(ctx, 1);
       // recortamos la parte de abajo (donde se pelea), que es la que se ve en la pelea
-      const img = e.imagenEstatica;
+      const img = imagenEstaticaDe(e);
       const recorteAlto = img.height * 0.77;
       ctx.drawImage(img, 0, img.height - recorteAlto, img.width, recorteAlto, x, y0 + sube, w, h);
       if (!marcada) { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x, y0 + sube, w, h); }

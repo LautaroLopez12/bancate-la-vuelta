@@ -82,11 +82,12 @@ const Raquel = {
       levantarse:     { archivos: ['agachado_1'] },
     },
     extras: ['emote1_1', 'emote1_2', 'emote2_1', 'especial1_1', 'especial2_hijo', 'especial2_silbido',
-             'entrada_1', 'entrada_2', 'victoria_1', 'fatality_celular', 'fatality_windsurf', 'fatality_sonrisa'],
+             'entrada_1', 'entrada_2', 'victoria_1', 'fatality_celular', 'fatality_windsurf', 'fatality_sonrisa', 'seleccion_1'],
 
     elegir(l) {
       const f = l.frameEstado;
-      if (!(l instanceof Luchador)) return null;     // (pantalla de selección: lo normal)
+      // Pantalla de selección (ahí es un Actor, no un luchador): cuando la eligen, posa.
+      if (!(l instanceof Luchador)) return l.estado === 'victoria' && Sprites.tiene(Raquel, 'seleccion_1') ? 'seleccion_1' : 'guardia_1';
       if (l.estado === 'especial') {
         if (l.especial.def.tipo === 'canto') return f < l.especial.def.preparacion ? 'guardia_1' : 'especial1_1';
         return l.especial.datos.quien === 'metralleta' ? 'especial2_hijo' : 'especial2_silbido';

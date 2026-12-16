@@ -26,8 +26,7 @@ const TaraguiRock = {
 
   // ----------------------------------------------------------
   dibujarFondo(ctx, t) {
-    if (!this.imagenEstatica) this.imagenEstatica = this.crearImagenEstatica();
-    ctx.drawImage(this.imagenEstatica, 0, 0, CONFIG.ANCHO, CONFIG.ALTO);
+    ctx.drawImage(imagenEstaticaDe(this), 0, 0, CONFIG.ANCHO, CONFIG.ALTO);   // (ver config.js)
     this.dibujarPantallaGrande(ctx, t);
     this.dibujarPantallasCostado(ctx, t);
     this.dibujarHaces(ctx, t);
