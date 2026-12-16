@@ -132,6 +132,57 @@ class Mancuerna {
   }
 }
 
+class Pocion {
+  // La poción violeta de Quirce: la revolea en ARCO (como la mancuerna) y
+  // revienta con un chapuzón violeta cuando pega o toca el piso.
+  constructor(dueno, x, y, vx, vy, golpe, gravedad = 0.18) {
+    this.dueno = dueno;
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.gravedad = gravedad;
+    this.golpe = golpe;
+    this.angulo = 0;
+    this.vivo = true;
+  }
+
+  actualizar() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += this.gravedad;
+    this.angulo += 0.3 * Math.sign(this.vx);
+    if (this.y >= CONFIG.SUELO - 3) this.romper();
+    if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;
+  }
+
+  hitbox() { return { x: this.x - 5, y: this.y - 6, w: 10, h: 12 }; }
+
+  alPegar() { this.romper(); }
+
+  romper() {
+    if (!this.vivo) return;
+    this.vivo = false;
+    Sonido.reproducir('vidrio');
+    for (let i = 0; i < 16; i++) {
+      Efectos.particula({ x: this.x, y: this.y, vx: azar(-2.5, 2.5), vy: azar(-3.5, -0.5), gravedad: 0.22,
+                          vida: azar(15, 30), color: i % 3 === 0 ? '#f0d6ff' : '#9b3fe0', tam: azar(1.5, 3) });
+    }
+  }
+
+  dibujar(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angulo);
+    // frasco redondo con cuello y corcho
+    circulo(ctx, 0, 1.5, 4.4, '#1c0f24');
+    circulo(ctx, 0, 1.5, 3.6, '#9b3fe0');
+    circulo(ctx, -1.2, 0.3, 1.1, '#e6c8ff');
+    ctx.fillStyle = '#1c0f24'; ctx.fillRect(-1.8, -6, 3.6, 4);
+    ctx.fillStyle = '#c7a6e8'; ctx.fillRect(-1.2, -5.4, 2.4, 3);
+    ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-1.5, -7.6, 3, 2);
+    ctx.restore();
+  }
+}
+
 class NubeToxica {
   // El "pedo" de Ignasape19: una nube verde que avanza despacito, se agranda
   // y le va sacando vida al rival mientras esté adentro (dura 5 segundos).
@@ -167,7 +218,7 @@ class NubeToxica {
     if (!adentro) return;
     if (!this.avisado) {
       this.avisado = true;
-      Efectos.texto(rival.x, rival.y - 100, '¡QUÉ OLOR!', { tam: 20, color: '#b6f26a', vida: 50 });
+      Efectos.texto(rival.x, rival.y - 100, this.datos.texto || '¡QUÉ OLOR!', { tam: 20, color: '#b6f26a', vida: 50 });
     }
     // cada tantos frames le saca un poquito (nunca lo mata: lo deja con 1)
     if (this.frame % this.datos.cada === 0) {

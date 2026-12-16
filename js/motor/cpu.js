@@ -203,6 +203,9 @@ const CPU = {
       nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube
       canto: distancia > 70 && distancia < 230,  // la onda del canto llega a medio escenario
       familia: distancia > 60,                   // Metralleta o los perros vienen a ayudar
+      quimica: distancia > 60,                   // las pociones de Quirce (la verde y la violeta, de lejos)
+      tijeras: distancia > 40 && distancia < 140,   // el salto con tijeretazos de Charlie
+      leroy: distancia > 50,                     // Leroy arrastra a Charlie hasta el rival
     };
     const opciones = [];
     yo.pj.especiales.forEach((esp, i) => {

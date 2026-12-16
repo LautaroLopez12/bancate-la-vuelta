@@ -18,6 +18,9 @@
 //    canto        -> canta y suelta una onda que va derecho hasta medio escenario (Raquel)
 //    familia      -> llama a la familia: viene Metralleta a tirar fernet, o Rocky con dos perros (Raquel)
 //    enamoradas   -> Alca sale corriendo asustado y tres enamoradas pasan por arriba al rival (Alca)
+//    quimica      -> mezcla químicos y le sale una de tres pociones al azar (Quirce)
+//    tijeras      -> salta derecho al rival tirando tijeretazos en el aire (Charlie)
+//    leroy        -> entra Leroy corriendo y arrastra a Charlie de la correa (Charlie)
 //
 //  Cada tipo tiene:
 //    iniciar(l, def, mundo)            -> se llama una vez al empezar
@@ -97,7 +100,8 @@ const TIPOS_ESPECIAL = {
 
   // ---------------------------------------------------------- EMBESTIDA
   embestida: {
-    iniciar(l) {
+    iniciar(l, def) {
+      if (def.grito) Efectos.texto(l.x, l.y - 110, def.grito, { tam: 20, color: def.colorGrito || '#ffe066', vida: 50 });
       l.especial.datos.pego = false;
       l.especial.datos.desdeAire = l.enAire;     // si arrancó en el aire, casi no se prepara
     },
@@ -388,6 +392,137 @@ const TIPOS_ESPECIAL = {
       });
       const ultima = def.serie[def.serie.length - 1];
       return g >= ultima.frame + def.recuperacion;
+    },
+  },
+
+  // ---------------------------------------------------------- QUÍMICA
+  //  Quirce mezcla químicos y le sale una poción al azar (como tirar un dado de 3):
+  //   - roja:    se la toma y recupera vida (def.roja.vida = qué parte de su vida máxima)
+  //   - verde:   la tira al piso adelante suyo y queda un gas que envenena (def.verde.nube)
+  //   - violeta: la revolea en arco hasta medio escenario (def.violeta = { vx, vy, gravedad, golpe })
+  quimica: {
+    iniciar(l, def) {
+      const d = l.especial.datos;
+      d.cual = elegirAlAzar(['roja', 'verde', 'violeta']);
+      Efectos.texto(l.x, l.y - 104, def.textoCarga || '*mezcla*', { tam: 14, vida: def.preparacion, color: '#d8f5ff' });
+    },
+    actualizar(l, def, f, mundo) {
+      const d = l.especial.datos;
+      l.vx = 0;
+      if (f === def.preparacion) {
+        if (d.cual === 'roja') {
+          l.vida = Math.min(l.vidaMax, l.vida + Math.round(l.vidaMax * def.roja.vida));
+          Sonido.reproducir('festejo');
+          Efectos.texto(l.x, l.y - 112, def.roja.texto || '¡+VIDA!', { tam: 22, color: '#ff5a5a', vida: 50 });
+          Efectos.chispas(l.x, l.y - 60, '#ff5a5a', 14);
+        } else if (d.cual === 'verde') {
+          Sonido.reproducir('vidrio');
+          Efectos.texto(l.x + l.mira * 40, l.y - 70, def.verde.texto || '¡CRASH!', { tam: 18, color: '#9df26a', vida: 40 });
+          mundo.entidades.push(new NubeToxica(l, l.x + l.mira * def.verde.adelante, CONFIG.SUELO - 12, l.mira, def.verde.nube));
+        } else {
+          Sonido.reproducir('aire');
+          const v = def.violeta;
+          mundo.entidades.push(new Pocion(l, l.x + l.mira * 16, l.y - 80, v.vx * l.mira, v.vy, golpeConFuerza(l, v.golpe), v.gravedad));
+        }
+      }
+      return f >= def.preparacion + def.recuperacion;
+    },
+  },
+
+  // ---------------------------------------------------------- TIJERAS
+  //  Charlie salta derecho hacia el rival con una tijera en cada mano y, en el aire,
+  //  tira def.cortes tijeretazos cruzando los brazos (cada corte puede pegar una vez).
+  tijeras: {
+    iniciar(l) { l.especial.datos.cortes = 0; },
+    actualizar(l, def, f) {
+      const d = l.especial.datos;
+      l.golpeEspecial = null;
+      if (f < def.preparacion) { l.vx = 0; return false; }
+      if (f === def.preparacion) {
+        Sonido.reproducir('salto');
+        l.vx = l.mira * def.vx;
+        l.vy = -def.salto;
+        l.enAire = true;
+      }
+      if (l.enAire) {
+        // cada "cadaCorte" frames, un tijeretazo nuevo (que puede volver a pegar)
+        const g = f - def.preparacion;
+        const corte = Math.floor(g / def.cadaCorte);
+        if (corte < def.cortes && corte !== d.ultimo) {
+          d.ultimo = corte;
+          l.conecto = false;
+          Sonido.reproducir('aire');
+          Efectos.texto(l.x + l.mira * 26, l.y - 70 - corte * 6, '¡TIC!', { tam: 14, color: '#e8f6ff', vida: 18 });
+        }
+        // cuando pega, frena en el aire para que los demás cortes también le lleguen
+        if (corte < def.cortes) l.golpeEspecial = { hitbox: def.hitbox, golpe: golpeConFuerza(l, def.golpe), alConectar: () => { l.vx *= 0.15; } };
+        return false;
+      }
+      if (!d.aterrizo) { d.aterrizo = f; l.vx = 0; Efectos.polvo(l.x, CONFIG.SUELO, 5); }
+      return f >= d.aterrizo + def.recuperacion;
+    },
+  },
+
+  // ---------------------------------------------------------- LEROY
+  //  Entra Leroy (el perro de Charlie) corriendo desde atrás de Charlie. Charlie lo
+  //  quiere frenar de la correa y sale volando atrás, asustado. Leroy tira al rival
+  //  y sigue de largo; Charlie se suelta y cae de pie, secándose el sudor.
+  //  Fases: 'llega' (viene Leroy) -> 'vuela' (Charlie colgado de la correa) -> 'cae'
+  //  def.perro = apariencia del perro, def.golpe, def.velocidad, def.sueltaDespues
+  leroy: {
+    iniciar(l, def, mundo) {
+      const d = l.especial.datos;
+      d.fase = 'llega';
+      d.lado = l.mira;                                     // Leroy corre hacia el rival
+      const xInicio = d.lado === 1 ? Camara.x - 40 : Camara.x + Camara.ancho() + 40;
+      d.perro = new PerroEstampida(l, xInicio, d.lado, Object.assign({}, def.perro, { velocidad: def.velocidad }), 'Leroy', golpeConFuerza(l, def.golpe));
+      mundo.entidades.push(d.perro);
+      Sonido.reproducir('ladrido');
+      Efectos.globo(l.x, l.y - 104, def.grito || '¡LEROY, NO!', 50);
+    },
+    actualizar(l, def, f, mundo) {
+      const d = l.especial.datos;
+      const perro = d.perro;
+      const rival = mundo.rivalDe(l);
+      l.vx = 0;
+      if (d.fase === 'llega') {
+        // cuando Leroy lo alcanza, agarra la correa y sale volando
+        if ((perro.x - l.x) * d.lado >= 0) {
+          d.fase = 'vuela';
+          d.inicioVuelo = f;
+          l.libreDeCamara = true;
+          l.mira = d.lado;
+          Efectos.texto(l.x, l.y - 96, '¡AAAAAH!', { tam: 20, color: '#ffe066', vida: 40 });
+        }
+        return f > 240;            // por las dudas
+      }
+      if (d.fase === 'vuela') {
+        // va colgado atrás del perro, en el aire
+        l.x = limitar(perro.x - d.lado * def.largoCorrea, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
+        l.y = CONFIG.SUELO - def.altoVuelo - Math.sin(f * 0.5) * 2;
+        if (f % 4 === 0) Efectos.particula({ x: l.x - d.lado * 20, y: l.y + 6, vx: -d.lado, vy: 0, vida: 12, color: '#e8fbff', tam: 2 });
+        // se suelta cuando Leroy ya pasó al rival (o llegó al borde)
+        const pasoRival = (perro.x - rival.x) * d.lado > def.sueltaDespues;
+        const borde = d.lado === 1 ? perro.x > CONFIG.BORDE_DER - 10 : perro.x < CONFIG.BORDE_IZQ + 10;
+        if (pasoRival || borde || f - d.inicioVuelo > 120) {
+          d.fase = 'cae';
+          d.vy = 0;
+        }
+        return false;
+      }
+      // cae de pie
+      if (!d.aterrizo) {
+        d.vy += CONFIG.GRAVEDAD;
+        l.y = Math.min(CONFIG.SUELO, l.y + d.vy);
+        if (l.y >= CONFIG.SUELO) {
+          d.aterrizo = f;
+          l.libreDeCamara = false;
+          Efectos.polvo(l.x, CONFIG.SUELO, 6);
+          Efectos.globo(l.x, l.y - 100, def.alivio || 'Uff...', 50);
+        }
+        return false;
+      }
+      return f >= d.aterrizo + def.recuperacion;
     },
   },
 };
