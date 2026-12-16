@@ -177,7 +177,28 @@ const PantallaPelea = {
       case 'victoria': this.faseVictoria(f); break;
       case 'resultado': this.faseResultado(); break;
     }
-    Camara.seguir(this.l1, this.l2);   // la cámara va siguiendo el punto medio entre los dos
+    this.moverCamara();
+  },
+
+  // La cámara va siguiendo el punto medio entre los dos que pelean.
+  // En la reventada se aleja para que se vea todo (ganador, rival y ayudantes), y
+  // recién cuando terminó (festejo) se acerca solo al que ganó.
+  moverCamara() {
+    if (this.fase === 'fatality') {
+      const ganador = this.ganadorRound, perdedor = this.rivalDe(ganador);
+      const cosas = [ganador];
+      if (!perdedor.oculto) cosas.push(perdedor);
+      for (const e of this.entidades) if (e instanceof Actor && !e.oculto) cosas.push(e);
+      for (const l of Companero.luchadoresAyudando(this)) if (!l.oculto) cosas.push(l);
+      Camara.encuadrar(cosas);
+    } else if ((this.fase === 'victoria' || this.fase === 'resultado') && this.ganadorRound) {
+      // festejo: solo el ganador (y los que festejan con él, ej: Metralleta acariciando a Rocky)
+      const cosas = [this.ganadorRound];
+      for (const e of this.entidades) if (e instanceof Actor && !e.oculto) cosas.push(e);
+      Camara.encuadrar(cosas);
+    } else {
+      Camara.seguir(this.l1, this.l2);
+    }
   },
 
   faseEntrada(f) {
@@ -563,7 +584,7 @@ const PantallaPelea = {
     // ---- El mundo (en coordenadas de 480x270, agrandadas x2 y con el zoom de la cámara) ----
     // Movemos todo para que el borde de la cámara quede en el borde de la pantalla
     // y agrandamos con el zoom (ver motor/camara.js).
-    const Z = Camara.ZOOM;
+    const Z = Camara.zoom;
     ponerEscala(ctx, E * Z, (temblor.x - Camara.x * Z) * E, (temblor.y - Camara.y * Z) * E);
     this.escenario.dibujarFondo(ctx, this.tiempo);
 
