@@ -501,35 +501,114 @@ const CostaneraAgua = {
   especial: true,          // no aparece en el menú de escenarios
   imagenEstatica: null,
 
-  PIXELES_POR_UNIDAD: 2,
+  PIXELES_POR_UNIDAD: 1,   // más pixeleado que la Costanera, para que se note el agua corriendo
   HORIZONTE: 150,
   SOL: { x: 205, y: 151, r: 7 },
+
+  // El río está hecho de "pixeles" de 1 unidad (el doble que los de los personajes).
+  // pix() redondea una posición a esa grilla, así todo lo que se mueve
+  // salta de a un pixel, como en los juegos viejos.
+  PIXEL: 1,
+  pix(v) { return Math.round(v / this.PIXEL) * this.PIXEL; },
 
   dibujarFondo(ctx, t) {
     if (!this.imagenEstatica) this.imagenEstatica = this.crearImagenEstatica();
     copiarImagenEstatica(ctx, this);
-    dibujarDestellos(ctx, t, this.SOL.x, this.HORIZONTE + 4, CONFIG.ALTO, 60);
-    this.dibujarOlas(ctx, t, 0.35);
+    this.dibujarCorriente(ctx, t);
+    this.dibujarBrilloSol(ctx, t);
+    this.dibujarEstela(ctx, t);
   },
 
-  // Olitas por delante de los luchadores (como si estuvieran metidos en el agua)
+  // La corriente: rayitas de luz que van corriendo despacio para la derecha
+  // (el Paraná baja hacia ese lado). Las de cerca (abajo) son más largas y
+  // van más rápido; las de lejos (arriba, cerca del horizonte) más chiquitas y lentas.
+  dibujarCorriente(ctx, t) {
+    const desde = this.HORIZONTE + 4;
+    for (let y = desde; y < CONFIG.ALTO; y += 1.5) {
+      const cerca = (y - desde) / (CONFIG.ALTO - desde);       // 0 = lejos, 1 = cerca
+      const velocidad = 0.03 + cerca * 0.18;
+      const largo = this.pix(1 + cerca * 6);
+      const cuantas = 3 + Math.floor(cerca * 4);
+      for (let k = 0; k < cuantas; k++) {
+        const semilla = y * 13 + k * 7;
+        const x = (azarFijo(semilla) * (CONFIG.ANCHO + 40) + t * velocidad) % (CONFIG.ANCHO + 40) - 20;
+        // cada rayita se prende y se apaga despacio
+        const luz = Math.sin(t * 0.03 + azarFijo(semilla + 1) * 6.3);
+        if (luz < 0) continue;
+        ctx.fillStyle = k % 3 === 0 ? `rgba(40,20,45,${0.35 * luz})` : `rgba(255,${(190 - cerca * 50) | 0},150,${0.35 * luz})`;
+        ctx.fillRect(this.pix(x), this.pix(y), largo, this.PIXEL);
+      }
+    }
+  },
+
+  // Brillos del sol en el agua, también en pixeles
+  dibujarBrilloSol(ctx, t) {
+    const desde = this.HORIZONTE + 4;
+    ctx.fillStyle = 'rgba(255,235,170,0.8)';
+    for (let i = 0; i < 40; i++) {
+      const p = azarFijo(500 + i);
+      const y = desde + p * (CONFIG.ALTO - desde);
+      const abre = mezclar(12, 60, p);
+      const x = this.SOL.x + (azarFijo(600 + i) - 0.5) * 2 * abre + ((t * 0.08 * (0.5 + p)) % 6);
+      if (Math.sin(t * 0.06 + i * 1.7) < 0.3) continue;
+      ctx.fillRect(this.pix(x), this.pix(y), this.pix(1 + p * 4), this.PIXEL);
+    }
+  },
+
+  // ----------------------------------------------------------
+  //  ESTELA: el rastro de agua que deja la tabla de windsurf
+  // ----------------------------------------------------------
+  //  La reventada de Raquel llama, cada frame mientras navega:
+  //      CostaneraAgua.dejarEstela(x, y, t)
+  //  con la posición de la tabla. Se guarda una lista de puntos y cada
+  //  uno, con el tiempo, se abre para arriba y abajo y se va borrando,
+  //  como la espuma que queda atrás de una lancha.
+  estela: [],
+  VIDA_ESTELA: 140,     // frames que tarda en desaparecer cada pedacito
+
+  dejarEstela(x, y, t) {
+    const ultimo = this.estela[this.estela.length - 1];
+    if (ultimo && Math.abs(ultimo.x - x) < 1.5) return;   // no hace falta un punto por frame
+    this.estela.push({ x, y, nace: t });
+  },
+
+  limpiarEstela() { this.estela = []; },
+
+  dibujarEstela(ctx, t) {
+    // sacamos los que ya se borraron (filter = quedarse con los que cumplen, como una lista por comprensión)
+    this.estela = this.estela.filter((e) => t - e.nace < this.VIDA_ESTELA);
+    const P = this.PIXEL;
+    for (const e of this.estela) {
+      const edad = (t - e.nace) / this.VIDA_ESTELA;          // 0 recién hecho, 1 a punto de borrarse
+      const abre = 1 + edad * 10;                             // cuánto se abrió la espuma
+      const fuerza = 1 - edad;
+      // agua removida (más oscura) en el medio
+      ctx.fillStyle = `rgba(40,18,40,${0.35 * fuerza})`;
+      ctx.fillRect(this.pix(e.x), this.pix(e.y - abre * 0.4), 2 * P, this.pix(abre * 0.9) + P);
+      // espuma blanca: pixeles sueltos que se van desparramando
+      ctx.fillStyle = `rgba(255,245,230,${0.9 * fuerza})`;
+      for (let k = 0; k < 4; k++) {
+        const dy = (azarFijo(e.x * 3 + k) - 0.5) * abre;
+        const dx = (azarFijo(e.x * 5 + k) - 0.5) * 2;
+        ctx.fillRect(this.pix(e.x + dx), this.pix(e.y + dy), fuerza > 0.5 ? 2 * P : P, P);
+      }
+      // las dos olitas que se separan (la "V" que queda atrás de la tabla)
+      ctx.fillStyle = `rgba(255,215,180,${0.7 * fuerza})`;
+      ctx.fillRect(this.pix(e.x), this.pix(e.y - abre), 2 * P, P);
+      ctx.fillRect(this.pix(e.x), this.pix(e.y + abre * 0.7), 2 * P, P);
+    }
+  },
+
+  // Línea del agua por delante (para el que queda flotando del hombro para arriba)
   dibujarFrente(ctx, t) {
-    ctx.fillStyle = 'rgba(70,40,70,0.45)';
-    ctx.beginPath();
-    ctx.moveTo(0, CONFIG.ALTO);
-    for (let x = 0; x <= CONFIG.ANCHO; x += 6) {
-      ctx.lineTo(x, CONFIG.SUELO - 2 + Math.sin(x * 0.06 + t * 0.06) * 1.8 + Math.sin(x * 0.17 - t * 0.04));
+    const base = CONFIG.SUELO - 2;
+    for (let x = 0; x < CONFIG.ANCHO; x += 1) {
+      const y = this.pix(base + Math.sin(x * 0.06 + t * 0.06) * 1.8 + Math.sin(x * 0.17 - t * 0.04));
+      ctx.fillStyle = 'rgba(70,40,70,0.45)';
+      ctx.fillRect(x, y, 1, CONFIG.ALTO - y);
+      ctx.fillStyle = 'rgba(255,210,170,0.55)';
+      ctx.fillRect(x, y, 1, this.PIXEL);
     }
-    ctx.lineTo(CONFIG.ANCHO, CONFIG.ALTO);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,210,170,0.5)';
-    ctx.lineWidth = 0.7;
-    ctx.beginPath();
-    for (let x = 0; x <= CONFIG.ANCHO; x += 6) {
-      const y = CONFIG.SUELO - 2 + Math.sin(x * 0.06 + t * 0.06) * 1.8 + Math.sin(x * 0.17 - t * 0.04);
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
   },
 
   crearImagenEstatica() {
@@ -568,21 +647,6 @@ const CostaneraAgua = {
     dibujarBarco(ctx, 380, 200, 1.6, '#1c1020', '#ffcf6e');
     dibujarReflejo(ctx, 378, 200, 125, 22, 'rgba(25,10,22,0.5)');
     return lienzo;
-  },
-
-  // Líneas de olas que se mueven despacio (atrás de los luchadores)
-  dibujarOlas(ctx, t, intensidad) {
-    ctx.strokeStyle = `rgba(255,200,160,${intensidad})`;
-    ctx.lineWidth = 0.6;
-    for (let k = 0; k < 6; k++) {
-      const y0 = 172 + k * 12;
-      ctx.beginPath();
-      for (let x = 0; x <= CONFIG.ANCHO; x += 10) {
-        const y = y0 + Math.sin(x * 0.05 + t * 0.03 + k) * (1 + k * 0.3);
-        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
   },
 };
 
