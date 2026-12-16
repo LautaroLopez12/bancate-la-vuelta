@@ -366,7 +366,7 @@ const Raquel = {
       }
       // 5) Se la pone: la corona sube desde sus manos y baja en la cabeza de Raquel
       const k = t - d.llego;
-      const cabeza = { x: l.x + 2, y: l.y - 49 };     // arriba de la cabeza, en el dibujo sentada
+      const cabeza = { x: l.x + 2, y: l.y - 55 };     // arriba de la cabeza, en el dibujo sentada
       if (k >= 20 && k <= 44) {
         if (k === 20) { c.enElDibujo = false; c.desde = { x: c.x, y: c.y }; m.spriteForzado = null; m.poseForzada = POSES_HUMANO.guardia; }
         const p = suave((k - 20) / 24);
