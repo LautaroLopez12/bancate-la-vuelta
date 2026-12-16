@@ -4,7 +4,7 @@
 //
 //  Después del título aparece este menú, que va por PASOS:
 //
-//    1) ¿Contra quién?   Jugador vs Jugador  /  Contra la CPU
+//    1) ¿Contra quién?   Jugador vs Jugador  /  Contra la CPU   (o Opciones: volumen y escenario)
 //    2) Dificultad       Fácil / Normal / Difícil   (solo contra la CPU)
 //    3) Formato          1 contra 1  /  2 contra 2
 //
@@ -22,6 +22,7 @@ const PASOS_MENU = {
     opciones: [
       { texto: 'Jugador vs Jugador', valor: 'jugadores', ayuda: 'Jugador 1 contra Jugador 2, en la misma compu' },
       { texto: 'Contra la CPU', valor: 'cpu', ayuda: 'Jugador 1 contra la computadora' },
+      { texto: 'Opciones', valor: 'opciones', ayuda: 'Volumen y escenario' },
     ],
   },
   dificultad: {
@@ -74,6 +75,8 @@ const PantallaModos = {
     // Confirmar
     if (this.frame > 10 && (Entrada.algunoApreto('golpe') || Entrada.algunoApreto('start'))) {
       Sonido.reproducir('elegir');
+      // "Opciones" no es un modo: abre el menú de opciones (y después vuelve acá)
+      if (opciones[this.cursor].valor === 'opciones') { Juego.irA(PantallaOpciones, PantallaModos); return; }
       this.modo[paso] = opciones[this.cursor].valor;
       if (paso === 'rival') this.pasos.push(this.modo.rival === 'cpu' ? 'dificultad' : 'porEquipo');
       else if (paso === 'dificultad') this.pasos.push('porEquipo');

@@ -31,6 +31,33 @@ const Juego = {
     this.pantalla = pantalla;
     if (pantalla.iniciar) pantalla.iniciar(datos);
   },
+
+  // Igual que irA, pero la pantalla se oscurece, cambia y se vuelve a aclarar.
+  // Se usa al entrar a la pelea. Es muy barato: un rectángulo negro encima de todo.
+  FUNDIDO: 18,          // frames que tarda en oscurecerse (y otros tantos en aclararse)
+  fundido: null,        // { frame, pantalla, datos } mientras hay un fundido en marcha
+
+  irConFundido(pantalla, datos) {
+    this.fundido = { frame: 0, pantalla, datos };
+  },
+
+  actualizarFundido() {
+    const f = this.fundido;
+    if (!f) return;
+    f.frame++;
+    if (f.frame === this.FUNDIDO) this.irA(f.pantalla, f.datos);   // en el momento más oscuro, cambiamos
+    if (f.frame >= this.FUNDIDO * 2) this.fundido = null;
+  },
+
+  dibujarFundido(ctx) {
+    const f = this.fundido;
+    if (!f) return;
+    // sube de 0 a 1 (se oscurece) y después baja de 1 a 0 (se aclara)
+    const opacidad = f.frame < this.FUNDIDO ? f.frame / this.FUNDIDO : 2 - f.frame / this.FUNDIDO;
+    ponerEscala(ctx, 1);
+    ctx.fillStyle = `rgba(0,0,0,${limitar(opacidad, 0, 1)})`;
+    ctx.fillRect(0, 0, ANCHO_PANTALLA, ALTO_PANTALLA);
+  },
 };
 
 const DURACION_FRAME = 1000 / CONFIG.FPS;   // 16.67 milisegundos
@@ -47,6 +74,7 @@ function bucle(ahora) {
     acumulado -= DURACION_FRAME;
   }
   Juego.pantalla.dibujar(ctx);
+  Juego.dibujarFundido(ctx);
   requestAnimationFrame(bucle);
 }
 
@@ -55,12 +83,14 @@ function paso() {
   Entrada.actualizar();
   if (Entrada.usarDebug()) CONFIG.DEBUG = !CONFIG.DEBUG;
   Juego.pantalla.actualizar();
+  Juego.actualizarFundido();
   Juego.frameGlobal++;
 }
 
 // ¡Arrancamos!
 for (const pj of PERSONAJES) Sprites.cargar(pj);   // pide los dibujos a mano (si los hay)
 Entrada.iniciar();
+Opciones.cargar();                                  // volumen y escenario guardados
 // Si el juego está metido dentro de otra página, un clic le da el foco del teclado
 lienzo.addEventListener('pointerdown', () => window.focus());
 Juego.irA(PantallaTitulo);
