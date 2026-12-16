@@ -63,6 +63,8 @@ PERSONAJES = {
             ('fatality_senia_boca.png', 'fatality_senia', 550),
             ('fatality_limpia_nariz_boca.png', 'fatality_limpia_nariz', 550),   # final del mega estornudo
             # fatality_chiflido.png NO sale de acá: es fatality_senia con la remera pintada de negro
+            # le lleva la corona a Raquel en su victoria (original a tamaño completo: lo ajustamos a su alto)
+            ('corona_caminando.png', 'corona_caminando_1', 'alto'),
         ],
         # Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
         'boca': [],   # (antes: pintaba la camiseta azul y amarilla por código; ver camiseta_boca)
@@ -144,6 +146,33 @@ PERSONAJES = {
         # adentro se borra todo lo que no sea piel (así la mano queda).
         'borrar': {'fatality_insulinas': (197, 78, 228, 114)},
     },
+    'raquel': {
+        'alto': 164,      # 1,78 m, como Alca
+        # originales de Gemini a 864x1152: parada mide ~1022 px. Todas a la misma escala.
+        'poses': [(archivo + '.png', nombre, 1022) for archivo, nombre in [
+            ('guardia_base', 'guardia_1'), ('caminar', 'caminar_1'), ('agachada', 'agachado_1'),
+            ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpe1_cuchillazo', 'golpe1_1'),
+            ('golpe2_cruce', 'golpe2_1'), ('patada', 'patada_1'), ('patada_aerea_diagonal', 'patadaAire_1'),
+            ('golpe_agachada', 'golpeAgachado_1'), ('golpeada', 'golpeado_1'),
+            ('emote_samba_A', 'emote1_1'), ('emote_samba_B', 'emote1_2'), ('emote_ejem', 'emote2_1'),
+            ('especial_canto', 'especial1_1'), ('especial_ayudame_hijo', 'especial2_hijo'),
+            ('especial_silbido', 'especial2_silbido'), ('reventada_celular', 'fatality_celular'),
+        ]] + [
+            ('barrida.png', 'patadaAgachada_1', ('altoFijo', 97)),
+            ('ko_tumbada.png', 'tumbado_1', ('altoFijo', 58)),
+            # sentada en el trono: a la misma escala que las de pelea
+            ('victoria_trono.png', 'victoria_1', 1022),
+            # la entrada montada en Rocky gigante (en 4 patas): ella del mismo tamaño que en la pelea
+            ('entrada_rocky_llegando.png', 'entrada_1', ('altoFijo', 160)),
+            ('entrada_rocky_beso.png', 'entrada_2', ('altoFijo', 148)),
+            # windsurf: con la vela no entra en el cuadro de 320x240 -> cuadro GRANDE (ver 'grandes')
+            ('reventada_windsurf.png', 'fatality_windsurf', ('altoFijo', 333)),
+            ('reventada_sonrisa_final.png', 'fatality_sonrisa', ('altoFijo', 333)),
+        ],
+        'boca': [],
+        # Estas van en un cuadro más grande (480x400, pies en 240,392). En el .js: sprites.anclas
+        'grandes': ['fatality_windsurf', 'fatality_sonrisa'],
+    },
 }
 DATOS = PERSONAJES[PERSONAJE]
 ALTO = DATOS['alto']
@@ -199,10 +228,13 @@ def contorno(c):
     return Image.fromarray(a, 'RGBA')
 
 
-def poner_en_cuadro(img, cx):
-    c = Image.new('RGBA', (320, 240), (0, 0, 0, 0))
+def poner_en_cuadro(img, cx, grande=False):
+    # cuadro normal: 320x240 con los pies en (160, 232)
+    # cuadro grande: 480x400 con los pies en (240, 392) (para el windsurf con la vela)
+    ancho, alto, px, py = (480, 400, 240, 392) if grande else (320, 240, 160, 232)
+    c = Image.new('RGBA', (ancho, alto), (0, 0, 0, 0))
     w, h = img.size
-    c.paste(img, (160 - cx, 232 - h), img)
+    c.paste(img, (px - cx, py - h), img)
     return c
 
 
@@ -256,7 +288,7 @@ for archivo, nombre, modo in POSES:
         chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)
     cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)   # acostados y perros: al medio
     hechos[nombre] = (chico, cx)
-    cuadro = poner_en_cuadro(chico, cx)
+    cuadro = poner_en_cuadro(chico, cx, nombre in DATOS.get('grandes', []))
     if nombre in DATOS.get('borrar', {}):
         cuadro = borrar_no_piel(cuadro, DATOS['borrar'][nombre])
     contorno(cuadro).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)

@@ -198,10 +198,12 @@ const CPU = {
       rafaga: distancia < 120,                   // estornudo: de cerca
       agarre: distancia < 55,                    // agarre: pegadito
       nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube
+      canto: distancia > 70 && distancia < 230,  // la onda del canto llega a medio escenario
+      familia: distancia > 60,                   // Metralleta o los perros vienen a ayudar
     };
     const opciones = [];
     yo.pj.especiales.forEach((esp, i) => {
-      if (yo.enfriamientos[i] === 0 && sirve[esp.tipo]) opciones.push(i);
+      if (yo.especialListo(i) && sirve[esp.tipo]) opciones.push(i);
     });
     return opciones.length ? elegirAlAzar(opciones) : null;
   },

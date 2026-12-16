@@ -43,7 +43,8 @@ class Luchador {
     this.vidaMax = statAVida(pj.stats.vida);
     this.fuerzaBase = statAFuerza(pj.stats.fuerza);
     this.fuerza = this.fuerzaBase;
-    this.velocidad = statAVelocidad(pj.stats.velocidad);
+    this.velocidadBase = statAVelocidad(pj.stats.velocidad);
+    this.velocidad = this.velocidadBase;
 
     // Apariencia: si los dos eligen el mismo personaje, el J2 usa otros colores
     this.apariencia = Object.assign({}, pj.apariencia, colorAlternativo ? pj.aparienciaAlternativa : {});
@@ -62,7 +63,12 @@ class Luchador {
     this.fuerza = this.fuerzaBase;     // sin boost al empezar el round
     this.boostFuerza = 0;              // frames que le quedan de "boost de fuerza" (ej: la birra de Metralleta)
     this.esperaBirra = 0;              // frames hasta que la birra vuelva a hacer efecto
+    this.velocidad = this.velocidadBase;
+    this.boostVelocidad = 0;           // frames que le quedan de "boost de velocidad" (la samba de Raquel)
     this.enfriamientos = [0, 0];       // frames que faltan para poder usar cada especial
+    // Especiales con CARGAS (el canto de Raquel): cuántas le quedan. Mientras le falte
+    // alguna, el enfriamiento cuenta lo que falta para recuperar la próxima.
+    this.cargas = this.pj.especiales.map((e) => e.cargas || 0);
     this.estado = 'quieto';
     this.frameEstado = 0;
     this.ataque = null;
@@ -77,6 +83,8 @@ class Luchador {
     this.poseForzada = null;           // pose que imponen las animaciones
     this.spriteForzado = null;         // imagen suelta que imponen las animaciones (ver sprites.js)
     this.alfa = 1;                     // 1 = se ve entero, 0 = invisible (para desintegrarse)
+    this.alFrente = false;             // true = se dibuja delante del otro (cinemáticas)
+    this.recorteAgua = null;           // y de la línea del agua: abajo de eso no se dibuja (reventada de Raquel)
     this.oculto = false;               // true = no se dibuja (ej: lo desintegró una fatality)
     this.emoteIndice = 0;
     this.datosAnimacion = {};
@@ -107,9 +115,31 @@ class Luchador {
     this.boostFuerza = frames;
   }
 
+  // Boost de velocidad: camina (y salta para los costados) "extra" veces más rápido por un rato
+  darBoostVelocidad(extra, frames) {
+    this.velocidad = this.velocidadBase * extra;
+    this.boostVelocidad = frames;
+  }
+
   actualizar(mundo) {
     const rival = mundo.rivalDe(this);
-    for (let i = 0; i < 2; i++) if (this.enfriamientos[i] > 0) this.enfriamientos[i]--;
+    for (let i = 0; i < 2; i++) {
+      if (this.enfriamientos[i] > 0) this.enfriamientos[i]--;
+      // especial con cargas: cuando termina de recargarse una, si todavía falta otra, sigue recargando
+      const def = this.pj.especiales[i];
+      if (def && def.cargas && this.enfriamientos[i] === 0 && this.cargas[i] < def.cargas) {
+        this.cargas[i]++;
+        if (this.cargas[i] < def.cargas) this.enfriamientos[i] = this.enfriamientoDe(i);
+      }
+    }
+    if (this.boostVelocidad > 0) {
+      this.boostVelocidad--;
+      if (this.boostVelocidad % 4 === 0) {   // rayitas de viento en los pies
+        Efectos.particula({ x: this.x - this.mira * azar(6, 16), y: this.y - azar(2, 20), vx: -this.mira * 1.5, vy: 0,
+                            vida: 14, color: '#ffe9a8', tam: 2 });
+      }
+      if (this.boostVelocidad === 0) this.velocidad = this.velocidadBase;
+    }
     if (this.esperaBirra > 0) this.esperaBirra--;
     // Boost de fuerza: mientras dura pega más fuerte y le salen chispitas naranjas
     if (this.boostFuerza > 0) {
@@ -228,14 +258,34 @@ class Luchador {
     Sonido.reproducir('aire');
   }
 
+  // Cuántos frames tarda en recargarse un especial
+  enfriamientoDe(indice) {
+    const def = this.pj.especiales[indice];
+    if (def && def.enfriamiento) return def.enfriamiento;
+    return indice === 0 ? CONFIG.ENFRIAMIENTO_1 : CONFIG.ENFRIAMIENTO_2;
+  }
+
+  // ¿Puede usar este especial ahora?
+  especialListo(indice) {
+    const def = this.pj.especiales[indice];
+    if (!def) return false;
+    if (def.cargas) return this.cargas[indice] > 0;   // con cargas: alcanza con que le quede una
+    return this.enfriamientos[indice] === 0;
+  }
+
   iniciarEspecial(indice, mundo) {
     const def = this.pj.especiales[indice];
-    if (!def || this.enfriamientos[indice] > 0) return false;
+    if (!this.especialListo(indice)) return false;
     this.cambiarEstado('especial');
     this.especial = { def, indice, datos: {} };
     this.conecto = false;
-    this.enfriamientos[indice] = indice === 0 ? CONFIG.ENFRIAMIENTO_1 : CONFIG.ENFRIAMIENTO_2;
-    if (def.enfriamiento) this.enfriamientos[indice] = def.enfriamiento;
+    if (def.cargas) {
+      // gasta una carga; si no se estaba recargando ninguna, empieza a recargar
+      this.cargas[indice]--;
+      if (this.enfriamientos[indice] === 0) this.enfriamientos[indice] = this.enfriamientoDe(indice);
+    } else {
+      this.enfriamientos[indice] = this.enfriamientoDe(indice);
+    }
     TIPOS_ESPECIAL[def.tipo].iniciar(this, def, mundo);
     Efectos.texto(this.x, this.y - 118, def.nombre, { tam: 16, color: '#ffe066', vida: 45, sube: 0.3 });
     return true;
@@ -448,12 +498,22 @@ function dibujarLuchador(ctx, l) {
   if (!pose) pose = pj.tipo === 'perro' ? posePerroBase(l) : poseHumanaBase(l);
   if (l.oculto) return;                // lo desintegraron: no se dibuja nada
 
-  // Sombra en el piso
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  const anchoSombra = pj.cuerpo.ancho * (l.apariencia.escalaSombra || 1) * 0.9;
-  ctx.beginPath();
-  ctx.ellipse(l.x, CONFIG.SUELO + 1, anchoSombra, 3, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // "Recorte": si está metido en el agua (reventada de Raquel), solo se ve de la
+  // línea del agua para arriba. ctx.clip() hace que todo lo que se dibuje después
+  // quede adentro del rectángulo (lo de abajo no aparece).
+  if (l.recorteAgua !== undefined && l.recorteAgua !== null) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(l.x - 200, -1000, 400, 1000 + l.recorteAgua);
+    ctx.clip();
+  } else {
+    // Sombra en el piso
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    const anchoSombra = pj.cuerpo.ancho * (l.apariencia.escalaSombra || 1) * 0.9;
+    ctx.beginPath();
+    ctx.ellipse(l.x, CONFIG.SUELO + 1, anchoSombra, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // 2) Dibujar con su rig
   const ap = l.apariencia;
@@ -469,6 +529,7 @@ function dibujarLuchador(ctx, l) {
   // 3) Cosas extra del personaje (plato de comida, etc.)
   if (pj.dibujarExtra) pj.dibujarExtra(ctx, l, pose);
   ctx.globalAlpha = 1;
+  if (l.recorteAgua !== undefined && l.recorteAgua !== null) ctx.restore();
 
   // 4) Mareado: pajaritos pitogüé dando vueltas sobre la cabeza
   if (pose.pajaritos) dibujarPajaritos(ctx, l);
