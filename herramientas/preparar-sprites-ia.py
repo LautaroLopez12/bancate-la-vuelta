@@ -61,6 +61,8 @@ PERSONAJES = {
             ('fatality_achu_boca.png', 'fatality_achu', 550),
             ('fatality_carga_boca.png', 'fatality_carga', 550),
             ('fatality_senia_boca.png', 'fatality_senia', 550),
+            # le lleva la corona a Raquel en su victoria (original a tamaño completo: lo ajustamos a su alto)
+            ('corona_caminando.png', 'corona_caminando_1', 'alto'),
         ],
         # Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
         'boca': [],   # (antes: pintaba la camiseta azul y amarilla por código; ver camiseta_boca)

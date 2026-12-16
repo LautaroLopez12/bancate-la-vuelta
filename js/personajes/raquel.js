@@ -353,8 +353,10 @@ const Raquel = {
           m.spriteForzado = 'corona_caminando_1';
           m.y = CONFIG.SUELO - (Math.floor(t / 8) % 2);   // el paso
         }
-        c.x = m.x + m.mira * 12;
-        c.y = m.y - (conDibujoCorona ? 60 : 58);
+        // donde tiene la corona en el dibujo (o en las manos del muñeco)
+        c.x = m.x + m.mira * (conDibujoCorona ? 12.5 : 12);
+        c.y = m.y - 58;
+        c.escala = conDibujoCorona ? 1.4 : 0.85;
         c.enElDibujo = conDibujoCorona;         // el dibujo ya la trae en las manos
         if (Math.abs(m.x - d.metraX) < 1) {
           d.llego = t;
@@ -368,8 +370,13 @@ const Raquel = {
       const k = t - d.llego;
       const cabeza = { x: l.x + 2.5, y: l.y - 67 };   // arriba de la cabeza, en el dibujo sentada
       if (k >= 20 && k <= 44) {
-        if (k === 20) { c.enElDibujo = false; c.desde = { x: c.x, y: c.y }; m.spriteForzado = null; m.poseForzada = POSES_HUMANO.guardia; }
+        if (k === 20) {
+          c.enElDibujo = false;
+          c.desde = { x: c.x, y: c.y, escala: c.escala };
+          m.spriteForzado = Sprites.tiene(MetralletaLopez, 'guardia_1') ? 'guardia_1' : null;
+        }
         const p = suave((k - 20) / 24);
+        c.escala = mezclar(c.desde.escala, 0.85, p);     // en el dibujo de Metralleta la corona se ve más grande
         c.x = mezclar(c.desde.x, cabeza.x, p);
         c.y = mezclar(c.desde.y, cabeza.y, p) - Math.sin(p * Math.PI) * 18;   // en arco
       }
@@ -527,7 +534,7 @@ const Raquel = {
     const d = l.datosAnimacion;
     if (l.estado !== 'victoria' || !d || !d.corona) return;
     if (d.corona.enElDibujo) return;       // la trae Metralleta en su dibujo
-    dibujarCorona(ctx, d.corona.x, d.corona.y);
+    dibujarCorona(ctx, d.corona.x, d.corona.y, d.corona.escala);
   },
 };
 
@@ -537,6 +544,9 @@ for (const perro of Raquel.especiales[1].perros) {
   const deRocky = PERROS_ESTAMPIDA.find((p) => p.nombre === perro.nombre);
   perro.apariencia = Object.assign({}, deRocky.apariencia, { dibujosDe: 'rocky' });
 }
+
+// La pose de Metralleta trayendo la corona es de él, pero solo la usa la victoria de Raquel
+MetralletaLopez.sprites.extras.push('corona_caminando_1');
 
 // ------------------------------------------------------------
 //  La corona y el trono (dibujados con código)
