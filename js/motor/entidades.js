@@ -287,7 +287,14 @@ class PerroEstampida {
     // (ap.dibujosDe: de qué personaje son los dibujos; ej: Raquel llama a los perros de Rocky)
     const pjDibujos = this.ap.dibujosDe ? PERSONAJES.find((p) => p.id === this.ap.dibujosDe) : this.dueno.pj;
     const falso = { x: this.x, y: CONFIG.SUELO - (Math.sin(this.frame * 0.6) > 0 ? 1 : 0), mira: this.direccion, pj: pjDibujos };
-    if (this.ap.sprite && Sprites.dibujarImagen(ctx, falso, this.ap.sprite)) {
+    // Si tiene 2 dibujos de carrera (ap.sprites), los va alternando: patas estiradas / patas juntas.
+    // Cada cuántos frames cambia: ap.cadaCuadro (si no dice nada, cada 6 = 10 veces por segundo).
+    let dibujo = this.ap.sprite;
+    if (this.ap.sprites) {
+      const cuadro = Math.floor(this.frame / (this.ap.cadaCuadro || 6)) % this.ap.sprites.length;
+      if (Sprites.tiene(pjDibujos, this.ap.sprites[cuadro])) dibujo = this.ap.sprites[cuadro];
+    }
+    if (dibujo && Sprites.dibujarImagen(ctx, falso, dibujo)) {
       this.dibujarNombre(ctx, this.ap.altoDibujo || 34);
       return;
     }
