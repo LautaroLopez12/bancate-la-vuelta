@@ -86,7 +86,9 @@ const Raquel = {
 
     elegir(l) {
       const f = l.frameEstado;
-      if (!(l instanceof Luchador)) return null;     // (pantalla de selección: lo normal)
+      // Pantalla de selección (ahí es un Actor, no un luchador): cuando la eligen posa.
+      // (mientras no tenga su dibujo de selección, queda en guardia)
+      if (!(l instanceof Luchador)) return l.estado === 'victoria' && Sprites.tiene(Raquel, 'seleccion_1') ? 'seleccion_1' : 'guardia_1';
       if (l.estado === 'especial') {
         if (l.especial.def.tipo === 'canto') return f < l.especial.def.preparacion ? 'guardia_1' : 'especial1_1';
         return l.especial.datos.quien === 'metralleta' ? 'especial2_hijo' : 'especial2_silbido';

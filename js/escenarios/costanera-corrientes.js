@@ -52,7 +52,7 @@ function lienzoEstatico(pixelesPorUnidad) {
 function copiarImagenEstatica(ctx, escenario) {
   const antes = ctx.imageSmoothingEnabled;
   if (escenario.PIXELES_POR_UNIDAD) ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(escenario.imagenEstatica, 0, 0, CONFIG.ANCHO, CONFIG.ALTO);
+  ctx.drawImage(imagenEstaticaDe(escenario), 0, 0, CONFIG.ANCHO, CONFIG.ALTO);   // (ver config.js)
   ctx.imageSmoothingEnabled = antes;
 }
 
@@ -372,7 +372,6 @@ const CostaneraCorrientes = {
   SOL: { x: 262, y: 149, r: 8 },
 
   dibujarFondo(ctx, t) {
-    if (!this.imagenEstatica) this.imagenEstatica = this.crearImagenEstatica();
     copiarImagenEstatica(ctx, this);
     dibujarDestellos(ctx, t, this.SOL.x, this.HORIZONTE + 3, this.ORILLA - 4, 30);
     dibujarPajaros(ctx, t, 'rgba(40,20,30,0.8)', 3);
@@ -512,7 +511,6 @@ const CostaneraAgua = {
   pix(v) { return Math.round(v / this.PIXEL) * this.PIXEL; },
 
   dibujarFondo(ctx, t) {
-    if (!this.imagenEstatica) this.imagenEstatica = this.crearImagenEstatica();
     copiarImagenEstatica(ctx, this);
     this.dibujarCorriente(ctx, t);
     this.dibujarBrilloSol(ctx, t);

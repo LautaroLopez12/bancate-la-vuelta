@@ -66,6 +66,28 @@ function ponerEscala(ctx, escala, dx = 0, dy = 0) {
 }
 
 // ------------------------------------------------------------
+//  La "imagen estática" de un escenario (lo que no se mueve: estadio, piso, puente...)
+// ------------------------------------------------------------
+// Se dibuja UNA vez en un lienzo aparte (bien grande, para que se vea nítido) y después
+// se copia cada frame. Pero ojo: si la compu se queda corta de memoria de video, el
+// navegador puede "tirar" ese lienzo y dejarlo vacío (se llama "context lost").
+// Si pasaba eso, el escenario dejaba de borrarse: el piso se lavaba con las luces y
+// los luchadores dejaban un caminito de copias. Por eso pedimos la imagen con esta
+// función: si el navegador la tiró, la volvemos a dibujar.
+function imagenEstaticaDe(escenario) {
+  const img = escenario.imagenEstatica;
+  const ctxImg = img && img.getContext && img.getContext('2d');
+  const perdida = ctxImg && ctxImg.isContextLost && ctxImg.isContextLost();
+  if (!img || perdida) {
+    const nueva = escenario.crearImagenEstatica();
+    // el navegador avisa cuando la tira: la marcamos para rehacerla en el próximo frame
+    nueva.addEventListener('contextlost', () => { if (escenario.imagenEstatica === nueva) escenario.imagenEstatica = null; });
+    escenario.imagenEstatica = nueva;
+  }
+  return escenario.imagenEstatica;
+}
+
+// ------------------------------------------------------------
 //  Funciones matemáticas chiquitas que se usan en todos lados
 // ------------------------------------------------------------
 
