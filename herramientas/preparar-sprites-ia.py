@@ -193,6 +193,71 @@ PERSONAJES = {
         # Estas van en un cuadro más grande (480x400, pies en 240,392). En el .js: sprites.anclas
         'grandes': ['fatality_windsurf', 'fatality_sonrisa'],
     },
+    'quirce': {
+        'alto': 168,      # mide como Metralleta (1,80), pero es el más flaco
+        # originales de Gemini a la mitad (432x576): parado mide ~505 px. Todas a la misma escala.
+        'poses': [(archivo + '.png', nombre, 505) for archivo, nombre in [
+            ('guardia', 'guardia_1'), ('caminar', 'caminar_1'), ('agachado', 'agachado_1'),
+            ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpeado', 'golpeado_1'),
+            ('golpe1', 'golpe1_1'), ('golpe2', 'golpe2_1'), ('golpeAgachado', 'golpeAgachado_1'),
+            ('patada', 'patada_1'), ('patadaAire', 'patadaAire_1'), ('patadaAgachada', 'patadaAgachada_1'),
+            ('entrada_sacude', 'entrada_1'), ('entrada_peina', 'entrada_2'),
+            ('emote_pelota_1', 'emote1_1'), ('emote_pelota_2', 'emote1_2'), ('emote_dab', 'emote2_1'),
+            ('especial_mezcla', 'especial1_mezcla'), ('especial_roja', 'especial1_roja'),
+            ('especial_verde', 'especial1_verde'), ('especial_violeta', 'especial1_violeta'),
+            ('especial_setup', 'especial2_1'), ('especial_setup_silla', 'especial2_silla'),
+            ('reventada_coctelera', 'fatality_coctelera'), ('reventada_toma', 'fatality_toma'),
+            ('reventada_runa', 'fatality_runa'),
+            ('reventada_portal_1', 'fatality_portal1'), ('reventada_portal_2', 'fatality_portal2'),
+            ('reventada_salto', 'fatality_salto'), ('reventada_corte_2', 'fatality_corte2'),
+            ('pose_final', 'fatality_pose'), ('seleccion', 'seleccion_1'),
+        ]] + [
+            ('tumbado.png', 'tumbado_1', ('ancho', 160)),
+            # estas dos son apaisadas (432x243): ahí Gemini lo dibujó más chico
+            ('reventada_corte_1.png', 'fatality_corte1', 280),
+            ('reventada_golpe_final.png', 'fatality_final', 280),
+        ],
+        'boca': [],
+        # con la espada gigante no entran en 320x240 -> cuadro grande (480x400, pies en 240,392)
+        'grandes': ['fatality_portal1', 'fatality_portal2', 'fatality_salto', 'fatality_corte1',
+                    'fatality_corte2', 'fatality_final', 'fatality_pose'],
+    },
+    'charlie': {
+        'alto': 156,      # el petiso: entre Raquel y Alca
+        # originales de Gemini a la mitad (432x576): parado mide ~507 px. Todas a la misma escala.
+        'poses': [(archivo + '.png', nombre, 507) for archivo, nombre in [
+            ('guardia', 'guardia_1'), ('caminar', 'caminar_1'), ('agachado', 'agachado_1'),
+            ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpeado', 'golpeado_1'),
+            ('golpe1', 'golpe1_1'), ('golpe2', 'golpe2_1'), ('golpeAgachado', 'golpeAgachado_1'),
+            ('patada', 'patada_1'), ('patadaAire', 'patadaAire_1'), ('patadaAgachada', 'patadaAgachada_1'),
+            ('entrada_baja', 'entrada_2'), ('emote_porro', 'emote1_1'), ('emote_tijeras', 'emote2_1'),
+            ('especial_tijeras_1', 'especial1_1'), ('especial_tijeras_2', 'especial1_2'),
+            # el juego de tijeras: corta con una mientras carga con la otra
+            ('especial1_A', 'especial1_A'), ('especial1_B', 'especial1_B'),
+            ('especial_aterriza', 'especial2_aterriza'),
+            ('reventada_fuma', 'fatality_fuma'), ('reventada_sopla', 'fatality_sopla'),
+            ('reventada_final', 'fatality_brazos'), ('guardia_fumado', 'guardia_fumado'),
+            ('seleccion', 'seleccion_1'),
+        ]] + [
+            ('tumbado.png', 'tumbado_1', ('ancho', 150)),
+            ('especial_vuela.png', 'especial2_vuela', ('ancho', 185)),
+            # la moto: con él arriba (derrapando) y sola (cuando se baja)
+            # (con el ancho elegido para que Charlie arriba de la moto mida lo mismo que peleando)
+            ('entrada_moto.png', 'entrada_1', ('ancho', 262)),
+            ('moto.png', 'moto_1', ('ancho', 238)),
+            # el porro gigante de la reventada (del alto de una persona, con el humo)
+            ('porro_gigante.png', 'porro_1', ('altoFijo', 196)),
+            ('porro_gigante_2.png', 'porro_2', ('escalaDe', 'porro_1')),
+            ('porro_sopla.png', 'porro_sopla', ('escalaDe', 'porro_1')),   # el porro también sopla
+            ('porro_brazos.png', 'porro_brazos', ('escalaDe', 'porro_1')),  # y festeja de brazos cruzados
+            # Leroy, el perro (por ahora un solo cuadro de carrera)
+            ('leroy.png', 'leroy_corre_1', ('altoFijo', 74)),
+            # la nube de humo de la reventada (el juego la agranda según el rival)
+            ('humo_nube.png', 'humo_nube', ('altoFijo', 230)),
+        ],
+        'boca': [],
+        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'porro_brazos', 'fatality_sopla'],
+    },
 }
 DATOS = PERSONAJES[PERSONAJE]
 ALTO = DATOS['alto']
