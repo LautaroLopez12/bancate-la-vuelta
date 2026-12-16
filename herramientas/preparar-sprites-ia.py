@@ -249,16 +249,14 @@ PERSONAJES = {
             ('porro_gigante.png', 'porro_1', ('altoFijo', 196)),
             ('porro_gigante_2.png', 'porro_2', ('escalaDe', 'porro_1')),
             ('porro_sopla.png', 'porro_sopla', ('escalaDe', 'porro_1')),   # el porro también sopla
+            ('porro_brazos.png', 'porro_brazos', ('escalaDe', 'porro_1')),  # y festeja de brazos cruzados
             # Leroy, el perro (por ahora un solo cuadro de carrera)
             ('leroy.png', 'leroy_corre_1', ('altoFijo', 74)),
             # la nube de humo de la reventada (el juego la agranda según el rival)
             ('humo_nube.png', 'humo_nube', ('altoFijo', 230)),
-            # Charlie y el porro juntos (originales a la mitad: Charlie parado mide ~285 px)
-            ('juntos_sopla.png', 'juntos_sopla', 285),
-            ('juntos_brazos.png', 'juntos_brazos', 285),
         ],
         'boca': [],
-        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'fatality_sopla', 'juntos_sopla', 'juntos_brazos'],
+        'grandes': ['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'porro_brazos', 'fatality_sopla'],
     },
 }
 DATOS = PERSONAJES[PERSONAJE]
