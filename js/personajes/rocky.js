@@ -134,6 +134,7 @@ const Rocky = {
       return null;
     },
     extras: ['recien_transformado_1', 'poniendose_anteojos_1', 'victoria_1', 'bateo_1', 'batazo_cargando_1', 'batazo_terminado_1',
+             // cuando esté el dibujo del final del swing (hueso del otro lado), sumar acá 'batazo_final_1'
              'jueguitos_pies_1', 'jueguitos_rodilla_1', 'perreo2_1',
              'chico_feliz_1', 'chico_feliz_2', 'chico_caminar_1', 'chico_comiendo_1',
              'jauria_nala', 'jauria_shulei', 'jauria_china',
@@ -358,22 +359,35 @@ const Rocky = {
           Efectos.sacudir(6, 14);
           Sonido.reproducir('golpeFuerte');
           Efectos.chispas(p.x, p.y - 60, '#fff2a8', 20);
-          d.vy = -8.5;
+          // Vuelo calculado para que el rival suba y caiga JUSTO sobre el hueso de Rocky:
+          // sale de donde está y termina VUELO_BATAZO frames después delante de Rocky.
+          d.desde = { x: p.x, y: p.y };
+          d.hasta = { x: g.x + g.mira * ALCANCE_HUESO, y: CONFIG.SUELO - ALTURA_BATAZO };
           // Rocky agarra el hueso gigante (el dibujo ya lo trae; el muñeco lo dibuja aparte)
           d.hueso = true;
           g.spriteForzado = Sprites.tiene(Rocky, 'batazo_cargando_1') ? 'batazo_cargando_1' : 'bateo_1';
         }
       }
-      // 2) El rival sube y baja; cuando pasa a la altura justa, Rocky batea
+      // 2) El rival sube con el gancho y cae hacia Rocky, que espera con el hueso atrás.
+      //    El vuelo es una parábola (como un tiro en física): en x avanza parejo y en y
+      //    sube rápido, frena y cae. Elegimos la "gravedad" para que llegue a Rocky
+      //    justo en el frame VUELO_BATAZO.
       if (d.lanzo && !d.bateo) {
-        d.vy += 0.3;
-        p.y += d.vy;
-        p.poseForzada = poseDe(p, 'volando', { rot: (f - d.lanzo) * 10 });
+        const t = f - d.lanzo, T = VUELO_BATAZO, v0 = -8.5;
+        const gravedad = 2 * ((d.hasta.y - d.desde.y) - v0 * T) / (T * T);
+        p.x = mezclar(d.desde.x, d.hasta.x, t / T);
+        p.y = d.desde.y + v0 * t + 0.5 * gravedad * t * t;
+        p.poseForzada = poseDe(p, 'volando', { rot: t * 10 });
         g.poseForzada = Object.assign({}, POSES_PERRO.parado, { incl: 40, d1: 70, d2: 60, cab: -10, cola: 80 });
         d.anguloHueso = -2.2;
         // con dibujos: lleva el hueso para atrás (se inclina hacia atrás, cargando el batazo)
-        g.giroSprite = -Math.min(10, (f - d.lanzo) * 0.8);
-        if (d.vy > 0 && p.y >= CONFIG.SUELO - 90) {
+        g.giroSprite = -Math.min(10, t * 0.5);
+        // Empieza el swing un poquito antes de que llegue, así el hueso pega justo
+        if (t === T - 5 && Sprites.tiene(Rocky, 'batazo_terminado_1')) {
+          g.spriteForzado = 'batazo_terminado_1';   // el hueso barre para adelante
+          g.giroSprite = 0;
+        }
+        if (t >= T) {
           d.bateo = f;
           Sonido.reproducir('golpeFuerte');
           Efectos.sacudir(9, 24);
@@ -381,17 +395,18 @@ const Rocky = {
           Efectos.texto(CONFIG.ANCHO / 2, 80, '¡HOME RUN!', { fijo: true, tam: 60, color: '#ffe066', vida: 120, sube: 0 });
           d.vx = g.mira * 9;
           d.vy = -5;
-          // con dibujos: el swing. Pasa al dibujo con el brazo estirado y el hueso barre para adelante
-          if (Sprites.tiene(Rocky, 'batazo_terminado_1')) {
-            g.spriteForzado = 'batazo_terminado_1';   // el swing terminado, con el hueso adelante
-            g.giroSprite = 6;
-          }
         }
+      }
+      // 2b) Termina el swing: el hueso sigue de largo hasta quedar del otro lado
+      if (d.bateo) {
+        const t = f - d.bateo;
+        if (t === 5 && Sprites.tiene(Rocky, 'bateo_1')) { g.spriteForzado = 'bateo_1'; g.giroSprite = 8; }
+        if (t === 11 && Sprites.tiene(Rocky, 'batazo_final_1')) { g.spriteForzado = 'batazo_final_1'; g.giroSprite = 0; }
       }
       // 3) Sale volando de la pantalla
       if (d.bateo) {
         d.anguloHueso = Math.min(g.spriteForzado === 'rasguno1_1' ? 0.5 : 1.4, d.anguloHueso + 0.5);   // ...y barre para adelante
-        g.giroSprite = Math.max(0, (g.giroSprite || 0) - 0.5);
+        if (f - d.bateo > 11) g.giroSprite = Math.max(0, (g.giroSprite || 0) - 0.5);
         p.x += d.vx;
         p.y += d.vy;
         d.vy += 0.05;
@@ -400,7 +415,7 @@ const Rocky = {
           d.estrella = true;
           Efectos.particula({ x: limitar(p.x, 20, 460), y: Math.max(30, p.y), vida: 60, color: '#fff', tam: 6, forma: 'estrella' });
         }
-        if (f === d.bateo + 30) { Efectos.globo(g.x, g.y - 116, '...', 60); g.spriteForzado = 'victoria_1'; g.giroSprite = 0; }
+        if (f === d.bateo + 40) { Efectos.globo(g.x, g.y - 116, '...', 60); g.spriteForzado = 'victoria_1'; g.giroSprite = 0; }
       }
       return d.bateo && f >= d.bateo + 110;
     },
@@ -437,7 +452,7 @@ const Rocky = {
       circulo(ctx, x - 2.5, y + 2, 1.2, '#222');
     }
     const d = l.datosAnimacion;
-    if (l.estado === 'cinematica' && d.hueso && l.spriteForzado === 'batazo_terminado_1') {
+    if (l.estado === 'cinematica' && d.hueso && d.bateo && ['batazo_terminado_1', 'bateo_1', 'batazo_final_1'].includes(l.spriteForzado)) {
       // estela del batazo (el hueso ya viene en el dibujo)
       const t = l.frameEstado - (d.bateo || 0);
       if (t < 10) {
@@ -450,7 +465,7 @@ const Rocky = {
         ctx.restore();
       }
     }
-    const conDibujoDeHueso = ['bateo_1', 'victoria_1', 'batazo_cargando_1', 'batazo_terminado_1'].includes(l.spriteForzado);
+    const conDibujoDeHueso = ['bateo_1', 'victoria_1', 'batazo_cargando_1', 'batazo_terminado_1', 'batazo_final_1'].includes(l.spriteForzado);
     if (l.estado === 'cinematica' && d.hueso && !conDibujoDeHueso) {
       // hueso-churro gigante (con dibujos: en la mano estirada del swing)
       const enMano = l.spriteForzado === 'rasguno1_1';
@@ -541,6 +556,12 @@ const Rocky = {
 };
 
 PERSONAJES.push(Rocky);
+
+// Batazo de la reventada: cuánto tarda el rival en caer sobre el hueso (frames),
+// a qué distancia de Rocky le pega y a qué altura (desde el piso hasta los pies del rival)
+const VUELO_BATAZO = 62;
+const ALCANCE_HUESO = 44;
+const ALTURA_BATAZO = 70;
 
 // Hueso gigante con contorno y sombra, del tamaño del que trae el dibujo del batazo.
 // Se dibuja acostado sobre el eje x: la mano agarra en x = 0 y la punta queda en x = 44.

@@ -56,7 +56,10 @@ const Alca = {
     carpeta: 'assets/sprites/alca/',
     ancla: { x: 160, y: 232 },
     // las tres enamoradas juntas no entran en el cuadro normal: van en uno más grande (480x400)
-    anclas: { enamoradas_1: { x: 240, y: 392 }, enamoradas_2: { x: 240, y: 392 } },
+    anclas: { enamoradas_1: { x: 240, y: 392 }, enamoradas_2: { x: 240, y: 392 },
+              // la botella de caña suelta (la recortó herramientas/separar-botella-alca.py):
+              // su "ancla" es el centro de la botella, así gira sobre sí misma
+              fatality_botella: { x: 14, y: 14 } },
     pixelesPorUnidad: 2,
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
@@ -84,7 +87,7 @@ const Alca = {
              'emote1_1', 'emote2_1', 'emote2_2',
              'meme_grito', 'meme_viejo',                              // emote "Meme" (uno de los dos, 50% y 50%)
              'huye_1', 'huye_2', 'vuelve_1', 'enamoradas_1', 'enamoradas_2',   // especial "Las Enamoradas"
-             'fatality_cana', 'fatality_tira', 'fatality_machete', 'fatality_corte1', 'fatality_corte2',
+             'fatality_cana', 'fatality_tira', 'fatality_tira_vacia', 'fatality_botella', 'fatality_machete', 'fatality_corte1', 'fatality_corte2',
              'fatality_pina', 'fatality_ahi_tenes'],
     // Elige el dibujo en los momentos que no son un golpe común
     elegir(l) {
@@ -261,8 +264,13 @@ const Alca = {
       if (f === 30) Efectos.texto(g.x, g.y - 110, 'glu glu glu', { tam: 14, vida: 30 });
       // 1) Tira la botella para atrás
       if (f === 62) {
-        if (conDibujos) g.spriteForzado = 'fatality_tira';
-        d.botella = { x: g.x - g.mira * 10, y: g.y - 100, vx: -g.mira * 3.5, vy: -4, rot: 0 };
+        // Con dibujos: Alca queda con la mano vacía y la botella de Gemini sale volando
+        // desde donde estaba en el dibujo (18 unidades atrás y 71 arriba de los pies).
+        const separada = conDibujos && Sprites.tiene(Alca, 'fatality_tira_vacia') && Sprites.tiene(Alca, 'fatality_botella');
+        if (conDibujos) g.spriteForzado = separada ? 'fatality_tira_vacia' : 'fatality_tira';
+        d.botella = separada
+          ? { x: g.x - g.mira * 18, y: g.y - 71, vx: -g.mira * 3.5, vy: -4, rot: 0, dibujo: true, mira: g.mira }
+          : { x: g.x - g.mira * 10, y: g.y - 100, vx: -g.mira * 3.5, vy: -4, rot: 0 };
         Sonido.reproducir('aire');
       }
       if (d.botella) {
@@ -343,7 +351,11 @@ const Alca = {
   dibujarExtra(ctx, l) {
     const d = l.datosAnimacion;
     if (l.estado !== 'cinematica' || !d) return;
-    if (d.botella) {
+    if (d.botella && d.botella.dibujo) {
+      // la botella dibujada por Gemini, girando mientras vuela (rot está en radianes)
+      const b = d.botella;
+      Sprites.dibujarImagen(ctx, { x: b.x, y: b.y, mira: b.mira, pj: Alca }, 'fatality_botella', -b.rot / GRADOS);
+    } else if (d.botella) {
       const b = d.botella;
       ctx.save();
       ctx.translate(b.x, b.y);
