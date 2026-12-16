@@ -157,6 +157,7 @@ PERSONAJES = {
             ('emote_samba_A', 'emote1_1'), ('emote_samba_B', 'emote1_2'), ('emote_ejem', 'emote2_1'),
             ('especial_canto', 'especial1_1'), ('especial_ayudame_hijo', 'especial2_hijo'),
             ('especial_silbido', 'especial2_silbido'), ('reventada_celular', 'fatality_celular'),
+            ('seleccion', 'seleccion_1'),   # posa cuando la eligen
         ]] + [
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 97)),
             ('ko_tumbada.png', 'tumbado_1', ('altoFijo', 58)),
