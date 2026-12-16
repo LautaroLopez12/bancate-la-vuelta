@@ -9,7 +9,7 @@
 //
 //  Acciones posibles:
 //   izq, der, arriba, abajo, golpe, patada, especial1, especial2,
-//   emote1, emote2, start
+//   emote1, emote2, companero (llamar al compañero, con equipos), start
 
 // ---------- Teclado ----------
 // e.code es el nombre "físico" de la tecla (no cambia si el teclado está en español o inglés).
@@ -17,16 +17,16 @@ const TECLAS = {
   1: {
     KeyA: 'izq', KeyD: 'der', KeyW: 'arriba', KeyS: 'abajo',
     KeyF: 'golpe', KeyG: 'patada', KeyR: 'especial1', KeyT: 'especial2',
-    Digit1: 'emote1', Digit2: 'emote2', Enter: 'start', Space: 'start',
+    Digit1: 'emote1', Digit2: 'emote2', KeyE: 'companero', Enter: 'start', Space: 'start',
   },
   2: {
     ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'arriba', ArrowDown: 'abajo',
     // Con teclado numérico...
     Numpad1: 'golpe', Numpad2: 'patada', Numpad4: 'especial1', Numpad5: 'especial2',
-    Numpad7: 'emote1', Numpad8: 'emote2', NumpadEnter: 'start',
+    Numpad7: 'emote1', Numpad8: 'emote2', Numpad6: 'companero', NumpadEnter: 'start',
     // ...y alternativa para notebooks sin teclado numérico
     KeyK: 'golpe', KeyL: 'patada', KeyI: 'especial1', KeyO: 'especial2',
-    Digit8: 'emote1', Digit9: 'emote2',
+    Digit8: 'emote1', Digit9: 'emote2', KeyU: 'companero',
   },
 };
 
@@ -39,12 +39,13 @@ const BOTONES_JOYSTICK = {
   3: 'especial2',  // Triángulo
   4: 'emote1',     // L1
   5: 'emote2',     // R1
+  7: 'companero',  // R2 (llamar al compañero)
   9: 'start',      // Options
   12: 'arriba', 13: 'abajo', 14: 'izq', 15: 'der',  // cruceta
 };
 
 const ACCIONES = ['izq', 'der', 'arriba', 'abajo', 'golpe', 'patada',
-                  'especial1', 'especial2', 'emote1', 'emote2', 'start'];
+                  'especial1', 'especial2', 'emote1', 'emote2', 'companero', 'start'];
 
 // Un "objeto con funciones adentro". Es parecido a un módulo de Python:
 // Entrada.actualizar(), Entrada.mantiene(1, 'golpe'), etc.

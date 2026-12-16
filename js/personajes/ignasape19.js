@@ -154,6 +154,7 @@ const Ignasape19 = {
       // sale para arriba (vy negativo) y la gravedad la baja: pega entre ~110 y ~160 de distancia
       // sale de donde queda su mano al soltarla (arriba y adelante de la cabeza)
       proyectiles: [{ frame: 10, vx: 3.4, vy: -4.2, gravedad: 0.25, alto: 78, adelante: 32 }],
+      distanciaAyuda: 130,        // cuando viene como compañero, cae a esta distancia del rival (ver motor/companero.js)
       golpe: { danio: 80, hitstun: 22, blockstun: 12, empuje: 2.6, lanza: 3 },
     },
     {

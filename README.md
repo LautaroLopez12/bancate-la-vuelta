@@ -16,9 +16,10 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 
 **Modos de juego** (se eligen después del título):
 
-- **Jugador vs Jugador** → **1 contra 1** (cada uno elige un personaje) o **2 contra 2** (cada uno elige dos).
-- **Contra la CPU** → dificultad **Fácil / Normal / Difícil**, y después 1 contra 1 o 2 contra 2. La CPU elige sus personajes al azar.
-- **2 contra 2 es por relevos:** cuando a uno se le acaba la vida, entra su compañero con la vida llena y el que ganó sigue con lo que le quedó. Es un solo round largo (150 s): gana el equipo que voltea a los dos rivales, y el último K.O. tiene reventada.
+- **Jugador vs Jugador** → **1 contra 1** (cada uno elige un personaje), **2 contra 2** (cada uno elige dos) o **3 contra 3** (cada uno elige tres).
+- **Contra la CPU** → dificultad **Fácil / Normal / Difícil**, y después 1 contra 1, 2 contra 2 o 3 contra 3. La CPU elige sus personajes al azar.
+- **2 contra 2 y 3 contra 3 son por relevos:** cuando a uno se le acaba la vida, entra el siguiente de su equipo con la vida llena y el que ganó sigue con lo que le quedó. Es un solo round largo (150 s en 2 contra 2, 210 s en 3 contra 3): gana el equipo que voltea a todos los rivales. **La reventada la hace el que voltea al último rival**, sea el primero, el segundo o el tercero de su equipo.
+- **Llamar compañero (solo con equipos):** el que está peleando llama a uno de los que esperan en el banco (si hay dos, 50% y 50%), que cae, tira uno de sus dos especiales (también 50% y 50%) y se va. Mientras ayuda no le pueden pegar. Se puede usar cada 20 s (al arrancar, después de 5 s). El último de cada equipo ya no tiene a quién llamar.
 
 | Acción | Jugador 1 | Jugador 2 | Joystick PS4 |
 |---|---|---|---|
@@ -28,6 +29,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 | Especial 1 | `R` | `Num 4` o `I` | ⭕ Círculo |
 | Especial 2 | `T` | `Num 5` o `O` | 🔺 Triángulo |
 | Emotes | `1` `2` | `Num 7` `Num 8` o `8` `9` | L1 · R1 |
+| Llamar compañero (con equipos) | `E` | `Num 6` o `U` | R2 |
 | Cubrirse | mantener **atrás** (agachado para golpes bajos) | | |
 | Pausa | `Esc` | `Esc` | Share |
 
@@ -68,6 +70,7 @@ bancate-la-vuelta/
     │   ├── efectos.js         ← chispas, papelitos, textos flotantes, temblor de pantalla
     │   ├── camara.js          ← la cámara con zoom que sigue a los luchadores
     │   ├── cpu.js             ← la computadora como jugador 2 (y las 3 dificultades)
+    │   ├── companero.js       ← llamar a un compañero del banco para que tire un especial (con equipos)
     │   ├── dibujo.js          ← herramientas de dibujo: colores, contorno, sombras (el "estilo sprite")
     │   ├── dibujo-humano.js   ← el muñeco articulado de los humanos: cuerpo, ropa, cara, pelo y poses base
     │   ├── dibujo-perro.js    ← el muñeco articulado de los perros (Rocky y la estampida)
@@ -87,7 +90,7 @@ bancate-la-vuelta/
     │   ├── titulo.js          ← pantalla de inicio con los controles
     │   ├── modos.js           ← menú de modos: contra quién, dificultad, 1v1 o 2v2 (y Opciones)
     │   ├── opciones.js        ← volumen y escenario preferido (se guardan en el navegador)
-    │   ├── seleccion.js       ← elegir personaje (o dos, en 2 contra 2)
+    │   ├── seleccion.js       ← elegir personaje (o dos o tres, con equipos)
     │   ├── escenario.js       ← elegir dónde se pelea (después de los personajes)
     │   └── pelea.js           ← rounds, golpes, K.O., fatality y victoria
     └── main.js                ← arranca todo y corre el bucle a 60 FPS
