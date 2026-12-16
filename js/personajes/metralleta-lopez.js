@@ -118,8 +118,11 @@ const MetralletaLopez = {
       entrada:        { archivos: ['guardia_1', 'entrada_1', 'entrada_1', 'entrada_1'] },  // a los 30 frames: pulgar
       victoria:       { cuadros: 1 },
     },
-    // Imágenes sueltas para la fatality (con la camiseta de Boca)
-    extras: ['fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu',
+    // Imágenes sueltas para la fatality (casi todas con la camiseta de Boca)
+    //   fatality_chiflido     -> chifla con la remera negra, ANTES de que aparezca Rocky
+    //   fatality_limpia_nariz -> al final del mega estornudo se pasa la mano por la nariz, canchero
+    extras: ['fatality_chiflido', 'fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu',
+             'fatality_limpia_nariz',
              'acariciando_1'],   // acariciando a Rocky en su victoria
   },
 
@@ -244,11 +247,16 @@ const MetralletaLopez = {
     duracion: 400,
     actualizar(g, p, f, mundo) {
       const d = g.datosAnimacion;
+      // 1) Primero chifla para llamar a Rocky (todavía con la remera negra)...
       if (f === 0) {
         g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { mirarCamara: true, bF1: 150, bF2: 20, manoF: 'abierta' });
-        g.spriteForzado = 'entrada_1';          // le hace señas a Rocky (dibujo)
-        Efectos.globo(g.x, g.y - 106, '¡Rocky, dale!', 60);
-        // Aparece Rocky corriendo desde atrás de Metralleta
+        g.spriteForzado = 'fatality_chiflido';
+        Efectos.globo(g.x, g.y - 106, '¡Fiuuu fiu!', 45);
+        Sonido.reproducir('chiflido');
+      }
+      // 2) ...y recién ahí aparece Rocky corriendo desde atrás de Metralleta
+      if (f === ESPERA_CHIFLIDO) {
+        Efectos.globo(g.x, g.y - 106, '¡Rocky, dale!', 50);
         d.rocky = new Actor('rocky', g.mira === 1 ? -40 : CONFIG.ANCHO + 40, g.mira);
         d.rocky.estado = 'caminar';
         d.rocky.spriteForzado = 'tacle_hombro_1';   // con dibujos: viene cargando con el hombro
@@ -281,7 +289,7 @@ const MetralletaLopez = {
         Efectos.chispas(g.x, g.y - 45, '#ffd200', 30);
         Efectos.chispas(g.x, g.y - 45, '#1a3fa0', 30);
         Sonido.reproducir('transformar');
-        g.spriteForzado = 'fatality_senia';     // ya con la camiseta de Boca
+        g.spriteForzado = 'fatality_grito';     // ya con la camiseta de Boca
         g.apariencia = Object.assign({}, g.apariencia, {
           remera: '#123c9c', mangas: '#123c9c', pantalon: '#123c9c',
           // la franja amarilla de la camiseta, de lado a lado
@@ -307,7 +315,9 @@ const MetralletaLopez = {
       //   +200  "¡ACHÁ!"      -> sale el rayo azul y amarillo hacia el rival
       //   +200..+255          -> el rival se va desarmando en partículas
       //   +255                -> el rival desaparece
-      //   +290                -> se apaga el rayo, termina
+      //   +290                -> se apaga el rayo
+      //   +292                -> se limpia la nariz, canchero
+      //   +350                -> termina
       const T = d.taclo ? f - d.taclo : -1;
       if (T === 160) {
         Efectos.globo(g.x, g.y - 106, '¡¡CHAQUE!!', 40);
@@ -361,11 +371,14 @@ const MetralletaLopez = {
         Efectos.sacudir(6, 14);
         Sonido.reproducir('caida');
       }
-      if (T === 275) {
-        g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { cara: 'contento', mirarCamara: true, bF1: 55, bF2: 25, manoF: 'pulgar' });
-        g.spriteForzado = 'fatality_senia';
+      // Terminó el estornudo: se pasa la mano por la nariz, sonriendo canchero ("¿viste el estornudo que metí?")
+      if (T === 292) {
+        g.poseForzada = Object.assign({}, POSES_HUMANO.guardia, { cara: 'contento', mirarCamara: true, bF1: 120, bF2: 60, manoF: 'abierta' });
+        // si todavía no está el dibujo nuevo, festeja con los puños arriba
+        g.spriteForzado = Sprites.tiene(MetralletaLopez, 'fatality_limpia_nariz') ? 'fatality_limpia_nariz' : 'fatality_grito';
+        Efectos.globo(g.x, g.y - 106, '*snif*', 45);
       }
-      return f >= (d.taclo || 999) + 320;
+      return f >= (d.taclo || 999) + 350;
     },
   },
 
@@ -430,6 +443,9 @@ const MetralletaLopez = {
 // ------------------------------------------------------------
 //  Ayudas para la fatality
 // ------------------------------------------------------------
+
+// Cuántos frames chifla antes de que aparezca Rocky (60 frames = 1 segundo)
+const ESPERA_CHIFLIDO = 40;
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
 // Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).

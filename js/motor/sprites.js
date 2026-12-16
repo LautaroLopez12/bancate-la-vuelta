@@ -150,6 +150,8 @@ const Sprites = {
       case 'emote': return { nombre: 'emote' + (l.emoteIndice + 1), progreso: progreso(l.duracionEstado) };
       case 'entrada': return { nombre: 'entrada', progreso: progreso(l.pj.entrada ? l.pj.entrada.duracion : 100) };
       case 'victoria': return { nombre: 'victoria', progreso: progreso(l.pj.victoria ? l.pj.victoria.duracion : 100) };
+      // cinemática (reventada) sin dibujo elegido todavía: en guardia, así nunca aparece el muñeco viejo
+      case 'cinematica': return { nombre: 'guardia', tiempo: f };
       default: return null;
     }
   },
