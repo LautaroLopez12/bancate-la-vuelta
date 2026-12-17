@@ -64,7 +64,7 @@ const Quirce = {
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
     // dibujos que salieron de otro tamaño: se agrandan/achican para que Quirce mida siempre lo mismo
-    escalas: { agachado_1: 0.8, entrada_1: 0.94, entrada_3: 0.94, fatality_coctelera: 1.1, fatality_toma: 1.1, fatality_portal1: 0.94, fatality_portal2: 0.94,
+    escalas: { agachado_1: 0.8, especial2_silla: 0.92, entrada_1: 0.94, entrada_3: 0.94, fatality_coctelera: 1.1, fatality_toma: 1.1, fatality_portal1: 0.94, fatality_portal2: 0.94,
                fatality_salto: 0.94, fatality_corte1: 0.94, fatality_corte2: 0.94, fatality_final: 0.94,
                fatality_runa: 0.9, fatality_pose: 0.94, seleccion_1: 1.05 },
     animaciones: {
@@ -173,7 +173,7 @@ const Quirce = {
     },
     {
       nombre: 'Setup Gamer',
-      descripcion: 'Sale disparado contra el rival en su silla gamer con rueditas, con los brazos arriba: ¡UUUUUUUHH!',
+      descripcion: 'Sale disparado contra el rival en su silla gamer con rueditas y su escritorio gamer, con los brazos arriba: ¡UUUUUUUHH!',
       tipo: 'embestida',
       grito: '¡UUUUUUUHH!', colorGrito: '#7df9ff',
       enfriamiento: 330,

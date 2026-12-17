@@ -184,7 +184,7 @@ const Charlie = {
     anclas: Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'porro_brazos', 'fatality_sopla'].map((n) => [n, { x: 240, y: 392 }])),
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
-    escalas: { agachado_1: 0.8 },
+    escalas: { agachado_1: 0.8, golpe1_1: 0.93, golpe2_1: 0.93, emote2_2: 0.93, emote2_3: 0.93 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 5 },
@@ -192,7 +192,7 @@ const Charlie = {
       salto:          { cuadros: 1 },
       bloqueo:        { cuadros: 1 },
       bloqueoBajo:    { archivos: ['agachado_1'] },
-      golpe1:         { archivos: ['guardia_1', 'golpe1_1', 'golpe1_1', 'golpe1_1'] },   // piña recta de novato
+      golpe1:         { archivos: ['guardia_1', 'golpe1_1', 'golpe1_1', 'golpe1_1'] },   // piña recta de novato, pero segura
       golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },
       golpe3:         { archivos: ['golpe2_1', 'golpe1_1', 'golpe1_1', 'golpe1_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },   // recta al pecho
@@ -206,7 +206,7 @@ const Charlie = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['entrada_1', 'entrada_2', 'moto_1', 'emote1_1', 'emote2_1', 'especial1_A', 'especial1_B',
+    extras: ['entrada_1', 'entrada_2', 'moto_1', 'emote1_1', 'emote2_1', 'emote2_2', 'emote2_3', 'especial1_A', 'especial1_B',
              'especial2_vuela', 'especial2_aterriza', 'leroy_corre_1', 'fatality_fuma', 'fatality_sopla',
              'fatality_brazos', 'porro_1', 'porro_2', 'porro_sopla', 'guardia_fumado', 'seleccion_1',
              'humo_nube', 'porro_brazos'],
@@ -227,7 +227,12 @@ const Charlie = {
         if (d.fase === 'cae') return 'especial2_aterriza';
         return 'bloqueo_1';                        // ve venir a Leroy y se asusta
       }
-      if (l.estado === 'emote') return l.emoteIndice === 0 ? 'emote1_1' : 'emote2_1';
+      if (l.estado === 'emote') {
+        if (l.emoteIndice === 0) return 'emote1_1';
+        // tijera: la gira en el dedo, la tira para arriba (truco 1) y hace el truco 2
+        const f = l.frameEstado;
+        return f < 40 ? 'emote2_1' : f < 75 ? 'emote2_2' : 'emote2_3';
+      }
       if (l.estado === 'victoria') return 'fatality_brazos';
       // easter egg: muy fumado, en guardia con los ojos rojos
       if (l.fumado && (l.estado === 'quieto' || l.estado === 'entrada')) return 'guardia_fumado';
@@ -237,7 +242,7 @@ const Charlie = {
 
   // ---------- 3) Golpes (novato que nunca peleó) ----------
   ataques: {
-    golpe1: {  // piña recta, torpe
+    golpe1: {  // piña recta: sin técnica, pero firme
       startup: 5, active: 3, recovery: 11, danio: 36, hitstun: 14, blockstun: 8, empuje: 1.3, avance: 1.4,
       hitbox: { x: 10, y: -70, w: 30, h: 14 }, siguiente: 'golpe2',
       pose: { lean: 14, bF1: 90, bF2: 0, bA1: -10, bA2: 20 },
@@ -334,7 +339,7 @@ const Charlie = {
     },
     {
       nombre: 'Tijera en el dedo',
-      duracion: 100,
+      duracion: 115,
       alEmpezar(l) { Efectos.globo(l.x, l.y - 104, 'Tenés el pelo largo, mono.', 80); },
       cadaFrame(l, f) {
         if (f % 12 === 0) Efectos.chispas(l.x + l.mira * 14, l.y - 82, '#e8f6ff', 2);
