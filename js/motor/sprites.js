@@ -106,7 +106,9 @@ const Sprites = {
     const sp = l.pj.sprites;
     const img = this.imagenes.get(`${sp.carpeta}${archivo}.png`);
     if (!img || !img.complete || !img.naturalWidth) return false;
-    const escala = (l.escalaSprite || 1) / (sp.pixelesPorUnidad || 1);   // escalaSprite: para crecer al transformarse
+    // escalaSprite: para crecer al transformarse. sp.escalas: algún dibujo que salió más grande
+    // que el resto (ej: agachados donde la cabeza queda más grande que parado)
+    const escala = (l.escalaSprite || 1) * ((sp.escalas && sp.escalas[archivo]) || 1) / (sp.pixelesPorUnidad || 1);
     ctx.save();
     ctx.imageSmoothingEnabled = false;               // pixel art: sin suavizar
     ctx.translate(l.x, l.y - alturaGiro);
@@ -116,7 +118,22 @@ const Sprites = {
     // algunas imágenes son más grandes que el resto (ej: Raquel con la vela de windsurf):
     // para esas, sprites.anclas dice dónde están los pies
     const ancla = (sp.anclas && sp.anclas[archivo]) || sp.ancla;
-    ctx.drawImage(img, -ancla.x, -ancla.y);
+    const pm = l.parteMovil;
+    if (pm && pm.archivo === archivo) {
+      // Un pedazo del dibujo se mueve solo (ej: la cabeza que dice que no, la coctelera que sube y baja).
+      // pm = { x0, y0, x1, y1 (el rectángulo, en píxeles del dibujo), dx, dy (cuánto se corre) }
+      const w = pm.x1 - pm.x0, h = pm.y1 - pm.y0;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-ancla.x, -ancla.y, img.naturalWidth, img.naturalHeight);
+      ctx.rect(pm.x0 - ancla.x, pm.y0 - ancla.y, w, h);
+      ctx.clip('evenodd');                           // todo menos el rectángulo
+      ctx.drawImage(img, -ancla.x, -ancla.y);
+      ctx.restore();
+      ctx.drawImage(img, pm.x0, pm.y0, w, h, pm.x0 - ancla.x + Math.round(pm.dx || 0), pm.y0 - ancla.y + Math.round(pm.dy || 0), w, h);
+    } else {
+      ctx.drawImage(img, -ancla.x, -ancla.y);
+    }
     ctx.restore();
     return true;
   },
@@ -185,8 +202,12 @@ const Sprites = {
     }
     const que = this.queMostrar(l);
     if (!que) return false;
-    const anim = sp.animaciones[que.nombre];
+    // si el personaje no tiene dibujo para esto (ej: el final de la entrada), queda en guardia
+    // en vez de aparecer el muñeco
+    const nombreAnim = sp.animaciones[que.nombre] ? que.nombre : 'guardia';
+    const anim = sp.animaciones[nombreAnim];
     if (!anim) return false;
+    if (nombreAnim !== que.nombre) { que.nombre = nombreAnim; que.tiempo = l.frameEstado; }
     const archivos = this.archivosDe(que.nombre, anim);
     const general = ANIMACIONES_SPRITE[que.nombre] || {};
     const repite = anim.repite !== undefined ? anim.repite : general.repite;

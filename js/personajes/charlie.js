@@ -28,12 +28,49 @@
 //  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
 //  Originales en assets/sprites/charlie/_originales-ia/.
 
+// ---------- La marca del derrape de la moto (entrada) ----------
+// Una raya negra en el piso, de donde arrancó la rueda de atrás hasta donde está ahora.
+// Al final, cuando derrapa, la raya se hace más gruesa. Dura unos segundos y se borra.
+// Es un Actor para que se dibuje atrás de los luchadores (como el piso).
+class MarcaDerrape extends Actor {
+  constructor(x) {
+    super('charlie', x, 1);
+    this.puntos = [{ x, grueso: 1 }];
+    this.oculto = false;
+  }
+  hasta(x, derrapando) {
+    const ultimo = this.puntos[this.puntos.length - 1];
+    if (Math.abs(x - ultimo.x) >= 2) this.puntos.push({ x, grueso: derrapando ? 4 : 2 });
+  }
+  actualizar() {
+    this.frameEstado++;
+    if (this.frameEstado > 280) this.alfa = Math.max(0, 1 - (this.frameEstado - 280) / 60);
+    if (this.frameEstado > 340) this.vivo = false;
+  }
+  dibujar(ctx) {
+    ctx.save();
+    ctx.globalAlpha = 0.9 * this.alfa;
+    ctx.fillStyle = '#050406';
+    // de a "píxeles gordos" de 2 unidades, así se ve pixelado como el resto
+    for (let i = 1; i < this.puntos.length; i++) {
+      const a = this.puntos[i - 1], b = this.puntos[i];
+      const x0 = Math.round(Math.min(a.x, b.x) / 2) * 2, x1 = Math.round(Math.max(a.x, b.x) / 2) * 2;
+      const g = Math.round(b.grueso);
+      ctx.fillRect(x0, CONFIG.SUELO - g, Math.max(2, x1 - x0), g + 1);
+    }
+    ctx.restore();
+  }
+}
+
 // ---------- La nube de humo de la reventada ----------
 // Es el dibujo de humo de Gemini (humo_nube.png). Para que parezca que se mueve "por
 // píxeles", se dibuja en tiritas horizontales y cada tirita se corre un poquito para
-// los costados con una onda (como el humo cuando hierve). Mientras viaja va dejando
-// copias más chicas atrás (el chorro), que se agrandan y se esfuman.
+// los costados con una onda (como el humo cuando hierve). El chorro que sale de las bocas
+// son bocanadas del mismo humo, chiquitas al salir, que se agrandan y viajan hasta meterse
+// en la nube: así es UN solo humo, sin cortes.
 const IMG_HUMO = 'assets/sprites/charlie/humo_nube.png';
+// dónde está la brasa en cada dibujo del porro gigante: [adelante, altura] (en unidades, desde sus pies)
+const BRASA_PORRO = { porro_1: [1, 76], porro_2: [6, 60], porro_sopla: [-8, 76], porro_brazos: [5, 76] };
 
 class NubeHumo {
   constructor(x, y, mira, altoFinal) {
@@ -45,7 +82,7 @@ class NubeHumo {
     this.alto = this.altoInicial;
     this.frame = 0;
     this.vivo = true;
-    this.rastro = [];             // las copias que va dejando: { x, y, alto, edad }
+    this.rastro = [];             // las bocanadas del chorro: { x, y, vx, vy, alto, crece, edad, vida }
     this.adelante = null;         // algo que se dibuja ENCIMA del humo (el porro, que está adelante de Charlie)
   }
 
@@ -54,21 +91,21 @@ class NubeHumo {
     this.alto = this.altoInicial + (this.altoFinal - this.altoInicial) * avance;
   }
 
-  // humo que sigue saliendo de la boca (tapa la punta del chorro del dibujo)
-  soplarDesde(x, y) {
-    this.rastro.push({ x, y: y + azar(-3, 3), alto: azar(26, 34), edad: 0, vuelta: Math.random() < 0.5 ? -1 : 1 });
-  }
-
-  dejarRastro() {
-    // cada copia distinta (tamaño, altura y a veces dada vuelta) para que no se note que se repite
-    this.rastro.push({ x: this.x - this.mira * this.alto * 0.3, y: this.y + this.alto * azar(-0.05, 0.15),
-                       alto: this.alto * azar(0.4, 0.65), edad: 0, vuelta: Math.random() < 0.5 ? -1 : 1 });
+  // Una bocanada que sale de una boca en (x, y) y viaja derecho hasta la nube.
+  // Sale chiquita y llega casi del tamaño de la nube, así el chorro se va abriendo.
+  soplarDesde(x, y, velocidad) {
+    const dx = this.x - x, dy = this.y - y;
+    const vida = Math.max(6, Math.abs(dx) / velocidad);
+    const inicial = azar(7, 10), final = this.alto * azar(0.55, 0.75);
+    this.rastro.push({ x, y: y + azar(-1.5, 1.5), vx: dx / vida, vy: dy / vida + azar(-0.05, 0.05),
+                       alto: inicial, crece: (final - inicial) / vida, edad: 0, vida: vida + 8,
+                       vuelta: Math.random() < 0.5 ? -1 : 1 });
   }
 
   actualizar() {
     this.frame++;
-    for (const r of this.rastro) { r.edad++; r.alto += 0.35; r.y -= 0.15; }
-    this.rastro = this.rastro.filter((r) => r.edad < 70);
+    for (const r of this.rastro) { r.edad++; r.x += r.vx; r.y += r.vy; r.alto += r.crece; }
+    this.rastro = this.rastro.filter((r) => r.edad < r.vida);
   }
 
   hitbox() { return null; }
@@ -95,7 +132,7 @@ class NubeHumo {
     const img = Sprites.imagenes.get(IMG_HUMO);
     if (!img || !img.complete || !img.naturalWidth) return;
     for (const r of this.rastro) {
-      const alfa = r.edad < 30 ? 0.9 : 0.9 * (1 - (r.edad - 30) / 40);
+      const alfa = 0.95 * Math.min(1, (r.vida - r.edad) / 8) * Math.min(1, r.edad / 2 + 0.4);
       NubeHumo.pintar(ctx, img, r.x, r.y, r.alto, this.mira * r.vuelta, this.frame + r.edad * 7, alfa);
     }
     // la nube de adelante "respira" un poquito
@@ -146,6 +183,8 @@ const Charlie = {
     // la moto, el porro gigante y el soplido van en un cuadro de 480x400 con los pies en 240,392
     anclas: Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'porro_brazos', 'fatality_sopla'].map((n) => [n, { x: 240, y: 392 }])),
     pixelesPorUnidad: 2,
+    // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
+    escalas: { agachado_1: 0.8 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 5 },
@@ -273,8 +312,8 @@ const Charlie = {
       alEmpezar(l) { Efectos.texto(l.x, l.y - 108, '*fuma*', { tam: 14, vida: 40, color: '#d8d2c3' }); },
       cadaFrame(l, f) {
         if (f % 10 === 0) {
-          Efectos.particula({ x: l.x + l.mira * 12, y: l.y - 82, vx: azar(-0.3, 0.3), vy: -azar(0.4, 0.9),
-                              vida: 40, color: '#d9d4cc', tam: azar(3, 5), forma: 'circulo' });
+          Efectos.particula({ x: l.x + l.mira * 12, y: l.y - 82, vx: azar(-0.2, 0.2) + l.mira * 0.1, vy: -azar(0.35, 0.6),
+                              vida: 60, color: '#d9d4cc', tam: azar(7, 10), forma: 'humo', giro: azar(-0.02, 0.02) });
         }
         if (f !== 100) return;
         // Para que no se pueda abusar, cura una vez cada 12 segundos (como la birra de Metralleta).
@@ -322,12 +361,18 @@ const Charlie = {
       if (f < LLEGA) {
         l.x = mezclar(d.xInicio, d.xFinal, 1 - Math.pow(1 - f / LLEGA, 2));
         l.spriteForzado = 'entrada_1';
-        if (f % 3 === 0) Efectos.polvo(l.x - l.mira * 44, CONFIG.SUELO, 2);
+        // la rueda de atrás va dejando la marca negra del derrape en el piso
+        if (!d.marca) { d.marca = new MarcaDerrape(l.x - l.mira * 48); d.mundo.entidades.push(d.marca); }
+        d.marca.hasta(l.x - l.mira * 48, f > LLEGA - 20);
+        // al derrapar salta un poquito de goma/tierra (cuadraditos, nada de nubes)
+        if (f > LLEGA - 20 && f % 2 === 0) {
+          Efectos.particula({ x: l.x - l.mira * 48 + azar(-3, 3), y: CONFIG.SUELO - 1, vx: -l.mira * azar(0.4, 1.4), vy: -azar(0.3, 1.2),
+                              gravedad: 0.08, vida: azar(14, 24), color: azar(0, 1) < 0.5 ? '#3a3036' : '#6b5f63', tam: 2 });
+        }
         if (f > LLEGA - 20) l.giroSprite = -6 * Math.sin(((f - (LLEGA - 20)) / 20) * Math.PI);   // el derrape
       } else if (f === LLEGA) {
         l.x = d.xFinal;
         l.giroSprite = 0;
-        Efectos.polvo(l.x - l.mira * 30, CONFIG.SUELO, 14);
         Efectos.sacudir(3, 8);
         Efectos.texto(l.x, l.y - 80, '¡SKRRR!', { tam: 18, color: '#e8e8e8', vida: 40 });
       } else if (f === LLEGA + 30) {
@@ -373,8 +418,9 @@ const Charlie = {
       // 1) Anteojos de sol y fuma
       if (f === 0) g.spriteForzado = 'fatality_fuma';
       if (f > 60 && f < 170 && f % 5 === 0) {
-        Efectos.particula({ x: g.x + g.mira * 10 + azar(-4, 4), y: g.y - 86, vx: azar(-0.4, 0.4), vy: -azar(0.5, 1),
-                            vida: 50, color: '#d9d4cc', tam: azar(3, 6), forma: 'circulo' });
+        // sale de la punta del porro que tiene en la mano
+        Efectos.particula({ x: g.x + g.mira * 12 + azar(-1, 1), y: g.y - 66, vx: azar(-0.25, 0.25), vy: -azar(0.4, 0.7),
+                            vida: 60, color: '#d9d4cc', tam: azar(6, 9), forma: 'humo', giro: azar(-0.02, 0.02) });
       }
       // 2) Del humo sale el porro gigante (atrás de Charlie), que hace fuerza para consumirse
       if (f === 120) {
@@ -388,7 +434,7 @@ const Charlie = {
         Efectos.polvo(d.porro.x, CONFIG.SUELO, 12);
         for (let i = 0; i < 24; i++) {
           Efectos.particula({ x: d.porro.x + azar(-26, 26), y: CONFIG.SUELO - azar(0, 90), vx: azar(-0.8, 0.8), vy: -azar(0.2, 1),
-                              vida: azar(30, 50), color: '#e3ded6', tam: azar(5, 9), forma: 'circulo' });
+                              vida: azar(30, 50), color: '#e3ded6', tam: azar(10, 16), forma: 'humo', giro: azar(-0.02, 0.02) });
         }
       }
       if (d.porro) {
@@ -396,9 +442,11 @@ const Charlie = {
         d.objPorro.x = d.porro.x + (f > 150 && f < 240 ? azar(-1, 1) : 0);
         if (f === 160) Efectos.texto(d.porro.x, CONFIG.SUELO - 110, '¡NGGGHHH!', { tam: 18, color: '#ff8a5a', vida: 50 });
         if (f === 200) { d.objPorro.spriteForzado = 'porro_2'; Efectos.chispas(d.porro.x, CONFIG.SUELO - 90, '#ff8a1e', 12); }
-        if (f % 6 === 0 && f < 400) {
-          Efectos.particula({ x: d.porro.x + azar(-8, 8), y: CONFIG.SUELO - 100, vx: azar(-0.3, 0.3), vy: -azar(0.4, 1),
-                              vida: 40, color: '#d9d4cc', tam: azar(4, 7), forma: 'circulo' });
+        // el humito que sale de la brasa (cada dibujo del porro tiene la punta en otro lugar)
+        if (f % 5 === 0) {
+          const [bx, by] = BRASA_PORRO[d.objPorro.spriteForzado] || [0, 76];
+          Efectos.particula({ x: d.porro.x + g.mira * bx + azar(-3, 3), y: CONFIG.SUELO - by, vx: azar(-0.25, 0.25), vy: -azar(0.4, 0.8),
+                              vida: 55, color: '#d9d4cc', tam: azar(8, 12), forma: 'humo', giro: azar(-0.02, 0.02) });
         }
       }
       // 3) Charlie y el porro soplan JUNTOS: sale UNA sola nube de humo (el dibujo de Gemini)
@@ -410,7 +458,7 @@ const Charlie = {
         Sonido.reproducir('aire');
         // la nube arranca justo donde terminan los dos chorros (tapa la punta de los dos) y crece hasta tapar al rival
         const altoRival = (p.pj.cuerpo ? p.pj.cuerpo.alto : 80) + 42;
-        d.nube = new NubeHumo(d.porro.x + g.mira * 46, CONFIG.SUELO - 50, g.mira, altoRival);
+        d.nube = new NubeHumo(d.porro.x + g.mira * 52, CONFIG.SUELO - 52, g.mira, altoRival);
         d.nube.distancia = Math.abs(p.x - d.nube.x);
         d.nube.adelante = d.objPorro;
         d.objPorro.oculto = true;
@@ -423,9 +471,13 @@ const Charlie = {
         n.x += Math.sign(dx) * Math.min(Math.abs(dx), 2.8);
         n.y += ((p.y - n.altoFinal * 0.42) - n.y) * 0.04;
         n.crecer(1 - Math.min(1, Math.abs(dx) / Math.max(1, n.distancia)));
-        if (f % 4 === 0) n.dejarRastro();     // el chorro: copias que se quedan atrás y se esfuman
-        if (f % 3 === 0) n.soplarDesde(d.porro.x + g.mira * 34, CONFIG.SUELO - 46);
         if (Math.abs(dx) < 3) { d.tapo = f; n.crecer(1); Efectos.texto(p.x, p.y - 120, '*cof cof*', { tam: 16, color: '#f2efe9', vida: 50 }); }
+      }
+      // los dos chorros: bocanadas que salen de la boca de Charlie y de la del porro y se meten en la nube
+      // (siguen soplando un ratito más después de taparlo)
+      if (d.nube && (!d.tapo || f < d.tapo + 55)) {
+        d.nube.soplarDesde(g.x + g.mira * 7, CONFIG.SUELO - 62, 3.4);
+        d.nube.soplarDesde(d.porro.x + g.mira * 3, CONFIG.SUELO - 44, 3.4);
       }
       if (d.tapo) {
         const n = d.nube;

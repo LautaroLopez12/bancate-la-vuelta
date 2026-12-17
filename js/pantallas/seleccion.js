@@ -247,6 +247,8 @@ function dibujarLuchadorEnRetrato(ctx, r) {
     else dibujarHumano(c, 0, 0, 1, pose, r.apariencia);
   };
   if (Sprites.dibujar(ctx, r)) return;   // si tiene dibujo a mano, usamos ese
+  // si la pose de cuando lo eligen todavía no cargó, mostramos la guardia (nunca el muñeco)
+  if (r.pj.sprites && Sprites.dibujarImagen(ctx, r, 'guardia_1')) return;
   if (r.apariencia.pixelArt) dibujarPixelado(ctx, 0, 0, 140, 130, r.apariencia, dibujarCuerpo);
   else dibujarCuerpo(ctx);
 }
