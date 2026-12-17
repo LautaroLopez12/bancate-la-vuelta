@@ -117,6 +117,21 @@ const Efectos = {
         ctx.fillRect(-p.tam, -p.tam / 2, p.tam * 2, p.tam); ctx.restore();
       } else if (p.forma === 'corazon') {
         dibujarCorazon(ctx, p.x, p.y, p.tam, p.color);
+      } else if (p.forma === 'humo') {
+        // una bocanada de humo de verdad (el dibujo de humo de Gemini, chiquito y pixelado):
+        // crece y se abre mientras sube, y se va haciendo transparente
+        const img = Sprites.imagenes.get(p.imagen || 'assets/sprites/charlie/humo_nube.png');
+        if (img && img.complete && img.naturalWidth) {
+          const edad = 1 - p.vida / p.vidaMax;
+          const lado = p.tam * (1 + edad * 1.8);
+          ctx.globalAlpha *= 0.85;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(Math.round(p.x), Math.round(p.y));
+          ctx.rotate(p.angulo || 0);
+          ctx.drawImage(img, -lado * 0.67, -lado * 0.5, lado * 1.33, lado);
+          ctx.restore();
+        }
       } else if (p.forma === 'estrella') {
         dibujarEstrella(ctx, p.x, p.y, p.tam, p.color);
       } else {

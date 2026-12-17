@@ -59,6 +59,8 @@ const Raquel = {
     // los de la tabla de windsurf son más grandes (480x400, con los pies en 240,392)
     anclas: { fatality_windsurf: { x: 240, y: 392 }, fatality_sonrisa: { x: 240, y: 392 } },
     pixelesPorUnidad: 2,
+    // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
+    escalas: { agachado_1: 0.9 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 6 },

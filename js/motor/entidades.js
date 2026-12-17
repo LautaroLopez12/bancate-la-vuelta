@@ -246,6 +246,95 @@ class NubeToxica {
   }
 }
 
+class CharcoVeneno {
+  // La poción verde de Quirce: se rompe contra el piso y queda un charco verde que burbujea.
+  // Se dibuja en una grilla de "píxeles gordos" (de a 2 unidades), así se ve pixelado:
+  // el borde ondula de a cuadraditos, hay burbujas que suben y revientan, y vapor verde arriba.
+  // Mientras el rival esté parado adentro, le va sacando vida (como la nube de Ignasape19).
+  constructor(dueno, x, y, direccion, datos) {
+    this.dueno = dueno;
+    this.x = x; this.y = y;          // y = el piso
+    this.datos = datos;              // { duracion, cada, danio, radio, texto }
+    this.frame = 0;
+    this.vivo = true;
+    this.avisado = false;
+    this.burbujas = [];
+    this.fase = azar(0, 6);
+  }
+
+  // medio ancho del charco: se desparrama rápido al romperse y después se queda
+  radio() { return this.datos.radio * Math.min(1, 0.25 + this.frame / 18); }
+
+  actualizar(mundo) {
+    this.frame++;
+    if (this.frame >= this.datos.duracion) { this.vivo = false; return; }
+    // burbujas nuevas
+    if (this.frame % 7 === 0) this.burbujas.push({ dx: azar(-0.8, 0.8), alto: 0, max: azar(2, 6), vida: 0 });
+    for (const b of this.burbujas) { b.vida++; b.alto += 0.25; }
+    this.burbujas = this.burbujas.filter((b) => b.alto < b.max);
+
+    const rival = mundo.rivalDe(this.dueno);
+    const caja = rival.hurtbox();
+    if (!caja) return;
+    const r = this.radio();
+    // solo si tiene los pies en el charco (si salta por arriba, no le hace nada)
+    const pisa = caja.x < this.x + r && caja.x + caja.w > this.x - r && caja.y + caja.h >= this.y - 4;
+    if (!pisa) return;
+    if (!this.avisado) {
+      this.avisado = true;
+      Efectos.texto(rival.x, rival.y - 100, this.datos.texto || '¡VENENO!', { tam: 20, color: '#b6f26a', vida: 50 });
+    }
+    if (this.frame % this.datos.cada === 0) {
+      rival.vida = Math.max(1, rival.vida - Math.round(this.datos.danio * this.dueno.fuerza));
+      Efectos.particula({ x: rival.x + azar(-8, 8), y: rival.y - azar(10, 40), vx: 0, vy: -0.6, vida: 24, color: '#9df26a', tam: 2 });
+    }
+  }
+
+  hitbox() { return null; }
+
+  dibujar(ctx) {
+    const r = this.radio();
+    const P = 2;                                    // tamaño del "pixel gordo"
+    const desvanecer = Math.min(1, (this.datos.duracion - this.frame) / 40);
+    const t = this.frame;
+    ctx.save();
+    ctx.globalAlpha = desvanecer;
+    // el charco: columnas de píxeles; el grosor de cada columna sube y baja con una onda
+    for (let px = -r; px <= r; px += P) {
+      const u = px / r;                             // -1 a 1
+      const forma = Math.sqrt(Math.max(0, 1 - u * u));               // más gordo en el medio
+      const onda = Math.sin(t * 0.12 + px * 0.35 + this.fase) * 0.8 + Math.sin(t * 0.07 - px * 0.2) * 0.6;
+      const alto = Math.max(0, Math.round((forma * 4 + onda * forma) / P)) * P;
+      if (alto <= 0) continue;
+      const x = Math.round((this.x + px) / P) * P;
+      ctx.fillStyle = '#2f6b12';                    // borde oscuro
+      ctx.fillRect(x, this.y - alto - P, P, alto + P);
+      ctx.fillStyle = '#5fbf1f';                    // el líquido
+      ctx.fillRect(x, this.y - alto, P, alto);
+      // brillitos que se mueven por arriba
+      if ((Math.floor(px / P) + Math.floor(t / 6)) % 9 === 0) { ctx.fillStyle = '#c8ff7a'; ctx.fillRect(x, this.y - alto, P, P); }
+    }
+    // burbujas: suben un poquito y revientan
+    for (const b of this.burbujas) {
+      const x = Math.round((this.x + b.dx * r) / P) * P;
+      const y = Math.round((this.y - 4 - b.alto) / P) * P;
+      ctx.fillStyle = b.alto > b.max - 1 ? '#e6ffb8' : '#8ee03a';
+      ctx.fillRect(x, y, P, P);
+      if (b.alto > b.max - 1) { ctx.fillRect(x - P, y - P, P, P); ctx.fillRect(x + P, y - P, P, P); }
+    }
+    // vapor verde que sube (cuadraditos transparentes)
+    for (let i = 0; i < 6; i++) {
+      const ciclo = (t * 0.6 + i * 23) % 40;
+      const x = Math.round((this.x + Math.sin(i * 2.1 + this.fase) * r * 0.7 + Math.sin(t * 0.05 + i) * 2) / P) * P;
+      const y = Math.round((this.y - 6 - ciclo) / P) * P;
+      ctx.globalAlpha = desvanecer * 0.35 * (1 - ciclo / 40);
+      ctx.fillStyle = '#9df26a';
+      ctx.fillRect(x, y, P * 2, P * 2);
+    }
+    ctx.restore();
+  }
+}
+
 class OndaCanto {
   // La onda de sonido del canto de Raquel: va derecho y se apaga a medio escenario.
   // Se dibuja como tres arcos ")))" que laten, con notitas musicales.

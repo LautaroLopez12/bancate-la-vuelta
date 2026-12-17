@@ -398,7 +398,7 @@ const TIPOS_ESPECIAL = {
   // ---------------------------------------------------------- QUÍMICA
   //  Quirce mezcla químicos y le sale una poción al azar (como tirar un dado de 3):
   //   - roja:    se la toma y recupera vida (def.roja.vida = qué parte de su vida máxima)
-  //   - verde:   la tira al piso adelante suyo y queda un gas que envenena (def.verde.nube)
+  //   - verde:   la tira al piso adelante suyo y queda un charco que envenena al que lo pisa (def.verde.charco)
   //   - violeta: la revolea en arco hasta medio escenario (def.violeta = { vx, vy, gravedad, golpe })
   quimica: {
     iniciar(l, def) {
@@ -418,7 +418,7 @@ const TIPOS_ESPECIAL = {
         } else if (d.cual === 'verde') {
           Sonido.reproducir('vidrio');
           Efectos.texto(l.x + l.mira * 40, l.y - 70, def.verde.texto || '¡CRASH!', { tam: 18, color: '#9df26a', vida: 40 });
-          mundo.entidades.push(new NubeToxica(l, l.x + l.mira * def.verde.adelante, CONFIG.SUELO - 12, l.mira, def.verde.nube));
+          mundo.entidades.push(new CharcoVeneno(l, l.x + l.mira * def.verde.adelante, CONFIG.SUELO, l.mira, def.verde.charco));
         } else {
           Sonido.reproducir('aire');
           const v = def.violeta;
