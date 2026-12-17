@@ -64,7 +64,7 @@ const Quirce = {
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
     // dibujos que salieron de otro tamaño: se agrandan/achican para que Quirce mida siempre lo mismo
-    escalas: { agachado_1: 0.8, especial2_silla: 0.92, entrada_1: 0.94, entrada_3: 0.94, fatality_coctelera: 1.1, fatality_toma: 1.1, fatality_portal1: 0.94, fatality_portal2: 0.94,
+    escalas: { agachado_1: 0.8, especial2_silla: 0.92, entrada_1: 0.94, entrada_3: 0.94, fatality_coctelera: 1.05, fatality_coctelera2: 1.05, fatality_coctelera3: 1.05, fatality_toma: 1.05, fatality_portal1: 0.94, fatality_portal2: 0.94,
                fatality_salto: 0.94, fatality_corte1: 0.94, fatality_corte2: 0.94, fatality_final: 0.94,
                fatality_runa: 0.9, fatality_pose: 0.94, seleccion_1: 1.05 },
     animaciones: {
@@ -90,7 +90,7 @@ const Quirce = {
     },
     extras: ['entrada_1', 'entrada_2', 'entrada_3', 'emote1_1', 'emote1_2', 'emote2_1',
              'especial1_mezcla', 'especial1_roja', 'especial1_verde', 'especial1_violeta', 'especial2_1', 'especial2_silla',
-             'fatality_coctelera', 'fatality_toma', 'fatality_runa', 'fatality_portal1', 'fatality_portal2', 'fatality_salto',
+             'fatality_coctelera', 'fatality_coctelera2', 'fatality_coctelera3', 'fatality_toma', 'fatality_runa', 'fatality_portal1', 'fatality_portal2', 'fatality_salto',
              'fatality_corte1', 'fatality_corte2', 'fatality_final', 'fatality_pose', 'seleccion_1'],
 
     elegir(l) {
@@ -239,15 +239,14 @@ const Quirce = {
       // 1) La coctelera: la sacude y se toma un trago
       if (f === 0) g.spriteForzado = 'fatality_coctelera';
       if (f < 25 && Math.abs(g.x - p.x) < 90) g.x = limitar(g.x - g.mira * 2.5, 20, CONFIG.ANCHO - 20);   // un pasito atrás
-      // sacude la coctelera: el cuerpo quieto, las manos con la coctelera bajan, suben, bajan y suben
-      // (dos veces, mientras la agita rapidito) y recién ahí se la toma
+      // bate la coctelera: 3 dibujos (arriba, al pecho y abajo) que van y vuelven rápido,
+      // y recién ahí se la toma
       if (f > 30 && f < 110) {
-        const t = (f - 30) / 80;                                         // 0 a 1
-        const baja = Math.sin(t * Math.PI * 4 - Math.PI / 2) * 0.5 + 0.5;  // 0 arriba, 1 abajo (2 veces)
-        g.parteMovil = { archivo: 'fatality_coctelera', x0: 160, y0: 70, x1: 212, y1: 132, dx: Math.sin(f * 1.6) * 1, dy: baja * 12 };
+        const ciclo = ['fatality_coctelera', 'fatality_coctelera2', 'fatality_coctelera3', 'fatality_coctelera2'];
+        g.spriteForzado = ciclo[Math.floor((f - 30) / 5) % ciclo.length];
       }
       if (f === 34) Efectos.texto(g.x, g.y - 110, '*chiqui chiqui*', { tam: 14, vida: 70 });
-      if (f === 110) { g.parteMovil = null; g.spriteForzado = 'fatality_toma'; }
+      if (f === 110) g.spriteForzado = 'fatality_toma';
       if (f === 120) Efectos.texto(g.x, g.y - 110, 'glu glu', { tam: 14, vida: 30 });
       // 2) Se agacha y se le prende la marca del cuello
       if (f === 150) {
