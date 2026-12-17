@@ -64,9 +64,9 @@ const Quirce = {
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
     // dibujos que salieron de otro tamaño: se agrandan/achican para que Quirce mida siempre lo mismo
-    escalas: { agachado_1: 0.8, fatality_coctelera: 1.1, fatality_toma: 1.1, fatality_portal1: 0.94, fatality_portal2: 1.33,
-               fatality_salto: 1.27, fatality_corte1: 1.22, fatality_corte2: 1.42, fatality_final: 1.18,
-               fatality_runa: 0.9, fatality_pose: 1.05, seleccion_1: 1.05 },
+    escalas: { agachado_1: 0.8, especial2_silla: 0.92, entrada_1: 0.94, entrada_3: 0.94, fatality_coctelera: 1.1, fatality_toma: 1.1, fatality_portal1: 0.94, fatality_portal2: 0.94,
+               fatality_salto: 0.94, fatality_corte1: 0.94, fatality_corte2: 0.94, fatality_final: 0.94,
+               fatality_runa: 0.9, fatality_pose: 0.94, seleccion_1: 1.05 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 6 },
@@ -88,7 +88,7 @@ const Quirce = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['entrada_1', 'entrada_2', 'emote1_1', 'emote1_2', 'emote2_1',
+    extras: ['entrada_1', 'entrada_2', 'entrada_3', 'emote1_1', 'emote1_2', 'emote2_1',
              'especial1_mezcla', 'especial1_roja', 'especial1_verde', 'especial1_violeta', 'especial2_1', 'especial2_silla',
              'fatality_coctelera', 'fatality_toma', 'fatality_runa', 'fatality_portal1', 'fatality_portal2', 'fatality_salto',
              'fatality_corte1', 'fatality_corte2', 'fatality_final', 'fatality_pose', 'seleccion_1'],
@@ -173,7 +173,7 @@ const Quirce = {
     },
     {
       nombre: 'Setup Gamer',
-      descripcion: 'Sale disparado contra el rival en su silla gamer con rueditas, con los brazos arriba: ¡UUUUUUUHH!',
+      descripcion: 'Sale disparado contra el rival en su silla gamer con rueditas y su escritorio gamer, con los brazos arriba: ¡UUUUUUUHH!',
       tipo: 'embestida',
       grito: '¡UUUUUUUHH!', colorGrito: '#7df9ff',
       enfriamiento: 330,
@@ -210,15 +210,14 @@ const Quirce = {
     cadaFrame(l, f) {
       if (f === 0) l.spriteForzado = 'entrada_1';
       if (f === 10) Efectos.texto(l.x, l.y - 104, '*sacude*', { tam: 14, vida: 30 });
-      // el cuerpo queda quieto: solo la cabeza va de un lado al otro (como diciendo que no)
-      // y el pelo se le revolea
+      // sacude la cabeza rápido como diciendo que no: dos dibujos (mirando a un lado y al otro,
+      // con líneas de velocidad) que se van alternando
       if (f > 0 && f < 50) {
-        const lado = Math.sin(f * 0.45);
-        l.parteMovil = { archivo: 'entrada_1', x0: 120, y0: 50, x1: 205, y1: 96, dx: lado * 3, dy: Math.abs(lado) * 0.6 };
+        l.spriteForzado = Math.floor(f / 6) % 2 ? 'entrada_3' : 'entrada_1';
         if (f % 6 === 0) Efectos.particula({ x: l.x + azar(-10, 10), y: l.y - 82 + azar(-4, 4), vx: azar(-0.6, 0.6), vy: -azar(0.2, 0.6),
                                               vida: 18, color: '#2a1d17', tam: 1.5 });
       }
-      if (f === 50) { l.parteMovil = null; l.spriteForzado = 'entrada_2'; }   // y se acomoda el pelo
+      if (f === 50) l.spriteForzado = 'entrada_2';   // y se acomoda el pelo
       if (f === 105) l.spriteForzado = null;
     },
   },
