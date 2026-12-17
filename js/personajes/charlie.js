@@ -184,7 +184,7 @@ const Charlie = {
     anclas: Object.fromEntries(['entrada_1', 'moto_1', 'porro_1', 'porro_2', 'porro_sopla', 'porro_brazos', 'fatality_sopla'].map((n) => [n, { x: 240, y: 392 }])),
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
-    escalas: { agachado_1: 0.8, golpe1_1: 0.93, golpe2_1: 0.93, emote2_2: 0.93, emote2_3: 0.93 },
+    escalas: { agachado_1: 0.8 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 5 },
