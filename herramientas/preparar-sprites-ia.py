@@ -201,7 +201,7 @@ PERSONAJES = {
             ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpeado', 'golpeado_1'),
             ('golpe1', 'golpe1_1'), ('golpe2', 'golpe2_1'), ('golpeAgachado', 'golpeAgachado_1'),
             ('patada', 'patada_1'), ('patadaAire', 'patadaAire_1'), ('patadaAgachada', 'patadaAgachada_1'),
-            ('entrada_sacude', 'entrada_1'), ('entrada_peina', 'entrada_2'),
+            ('entrada_sacude', 'entrada_1'), ('entrada_sacude_2', 'entrada_3'), ('entrada_peina', 'entrada_2'),
             ('emote_pelota_1', 'emote1_1'), ('emote_pelota_2', 'emote1_2'), ('emote_dab', 'emote2_1'),
             ('especial_mezcla', 'especial1_mezcla'), ('especial_roja', 'especial1_roja'),
             ('especial_verde', 'especial1_verde'), ('especial_violeta', 'especial1_violeta'),
@@ -209,13 +209,11 @@ PERSONAJES = {
             ('reventada_coctelera', 'fatality_coctelera'), ('reventada_toma', 'fatality_toma'),
             ('reventada_runa', 'fatality_runa'),
             ('reventada_portal_1', 'fatality_portal1'), ('reventada_portal_2', 'fatality_portal2'),
-            ('reventada_salto', 'fatality_salto'), ('reventada_corte_2', 'fatality_corte2'),
+            ('reventada_salto', 'fatality_salto'), ('reventada_corte_1', 'fatality_corte1'),
+            ('reventada_corte_2', 'fatality_corte2'), ('reventada_golpe_final', 'fatality_final'),
             ('pose_final', 'fatality_pose'), ('seleccion', 'seleccion_1'),
         ]] + [
             ('tumbado.png', 'tumbado_1', ('ancho', 160)),
-            # estas dos son apaisadas (432x243): ahí Gemini lo dibujó más chico
-            ('reventada_corte_1.png', 'fatality_corte1', 280),
-            ('reventada_golpe_final.png', 'fatality_final', 280),
         ],
         'boca': [],
         # con la espada gigante no entran en 320x240 -> cuadro grande (480x400, pies en 240,392)
