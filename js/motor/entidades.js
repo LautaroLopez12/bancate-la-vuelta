@@ -291,7 +291,7 @@ class NubeToxica {
     // cada tantos frames le saca un poquito (nunca lo mata: lo deja con 1)
     if (this.frame % this.datos.cada === 0) {
       rival.vida = Math.max(1, rival.vida - Math.round(this.datos.danio * this.dueno.fuerza));
-      Efectos.particula({ x: rival.x + azar(-8, 8), y: rival.y - azar(60, 90), vx: 0, vy: -0.8, vida: 24, color: '#b6f26a', tam: 3 });
+      Efectos.particula({ x: rival.x + azar(-8, 8), y: rival.y - azar(60, 90), vx: 0, vy: -0.8, vida: 24, color: '#b6f26a', tam: 1.6, forma: 'circulo' });
     }
   }
 
@@ -312,29 +312,30 @@ class NubeToxica {
       else { ctx.globalAlpha = 0.35 * desvanecer; circulo(ctx, x, y, alto / 2, '#8fcf3c'); }
     }
     ctx.save();
-    // 2) olorcito: tres hilitos que suben haciendo eses, de a píxeles gordos
-    const P = 2;
-    ctx.fillStyle = '#d3f28a';
+    // 2) olorcito: tres hilitos finos y suaves que suben haciendo eses
+    ctx.strokeStyle = '#d3f28a';
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
     for (let i = 0; i < 3; i++) {
       const base = this.x + (i - 1) * r * 0.62;
       const ciclo = (t + i * 25) % 75;
-      ctx.globalAlpha = 0.8 * desvanecer * Math.sin((ciclo / 75) * Math.PI);
-      for (let k = 0; k < 8; k++) {
-        const y = this.y - r * 0.55 - ciclo * 0.18 - k * P;
-        const x = base + Math.sin(k * 0.8 + t * 0.12 + i) * 3;
-        ctx.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P);
+      ctx.globalAlpha = 0.6 * desvanecer * Math.sin((ciclo / 75) * Math.PI);
+      ctx.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        ctx.lineTo(base + Math.sin(k * 0.4 + t * 0.12 + i) * 3, this.y - r * 0.55 - ciclo * 0.18 - k);
       }
+      ctx.stroke();
     }
     // 3) moscas que dan vueltas
     ctx.globalAlpha = desvanecer * Math.min(1, t / 40);
     for (let i = 0; i < 4; i++) {
       const a = t * (0.05 + i * 0.012) + i * 1.7;
-      const x = Math.round(this.x + Math.cos(a) * r * 1.05 + Math.sin(t * 0.3 + i) * 2);
-      const y = Math.round(this.y - r * 0.3 + Math.sin(a * 1.6) * r * 0.55);
-      ctx.fillStyle = '#e9f5d0';                                    // alitas (aletean)
-      if ((t >> 1) % 2) { ctx.fillRect(x - 2, y - 1.5, 1.5, 1); ctx.fillRect(x + 1.5, y - 1.5, 1.5, 1); }
-      else { ctx.fillRect(x - 1, y - 2, 1, 1.5); ctx.fillRect(x + 1, y - 2, 1, 1.5); }
-      ctx.fillStyle = '#16180f'; ctx.fillRect(x - 1, y - 1, 2.5, 2);   // el cuerpito
+      const x = this.x + Math.cos(a) * r * 1.05 + Math.sin(t * 0.3 + i) * 2;
+      const y = this.y - r * 0.3 + Math.sin(a * 1.6) * r * 0.55;
+      const abre = (t >> 1) % 2 ? 1.7 : 1;                          // alitas (aletean)
+      circulo(ctx, x - abre, y - 1.1, 0.9, '#e9f5d0');
+      circulo(ctx, x + abre, y - 1.1, 0.9, '#e9f5d0');
+      circulo(ctx, x, y, 1.2, '#16180f');                           // el cuerpito
     }
     ctx.restore();
   }

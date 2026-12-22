@@ -131,10 +131,6 @@ const TIPOS_ESPECIAL = {
           Sonido.reproducir('vidrio');
           Efectos.sacudir(3, 10);
           Efectos.globo(l.x, l.y - 104, def.accidente.frase, 75);
-          for (let i = 0; i < 10; i++) {
-            Efectos.particula({ x: l.x + l.mira * 8, y: l.y - 38, vx: l.mira * azar(0, 1.6), vy: azar(-1.4, 0.2), gravedad: 0.14,
-                                vida: azar(18, 30), color: i % 3 ? '#5b3a1a' : '#7a5226', tam: 2 });
-          }
         }
         return g >= def.accidente.duracion;
       }

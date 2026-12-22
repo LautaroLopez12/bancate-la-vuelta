@@ -148,6 +148,7 @@ PERSONAJES = {
             ('victoria_glucosa', 'victoria_1'),
             # poses nuevas (mano vacía al tirar): si todavía no están, el juego usa las de arriba
             ('boe_no', 'boe_no_1'),        # easter egg: se agarra la cola con las dos manos
+            ('pedo_triste', 'pedo_triste_1'),   # los pedos después del easter egg: triste y avergonzado
             ('mancuerna_carga', 'especial1_carga'),
             ('insulina_tiro1', 'fatality_insulina1'), ('insulina_tiro2', 'fatality_insulina2'), ('insulina_tiro3', 'fatality_insulina3'),
             ('barra_sobre_cabeza', 'fatality_barra_arriba'), ('barra_lanzada', 'fatality_barra_lanzada'),
