@@ -18,7 +18,7 @@
 //  Emotes: se fuma uno (contento, +25% de vida) y revolea la tijera en el dedo:
 //  "Tenés el pelo largo, mono".
 //  EASTER EGG: si se fuma MÁS de 3 en la pelea, queda con los ojos rojos y achinados
-//  el resto de la pelea: el emote ya solo cura 10% y pega un 20% menos.
+//  en TODOS sus movimientos el resto de la pelea (aunque cambie el round): el emote ya solo cura 10% y pega un 20% menos.
 //
 //  Reventada "EL GIGANTE": con anteojos de sol, fuma; del humo sale un porro gigante
 //  con ojos rojos que hace fuerza para consumirse. Charlie y el porro soplan JUNTOS una
@@ -129,6 +129,14 @@ class NubeHumo {
   }
 }
 
+// Los dibujos que tienen su versión "re fumado" (los ojos los hace herramientas/ojos-fumado.py)
+const CHARLIE_FUMADO = [
+  'guardia_1', 'guardia_2', 'caminar_1', 'agachado_1', 'salto_1', 'bloqueo_1',
+  'golpe1_1', 'golpe2_1', 'golpeAgachado_1', 'patada_1', 'patadaAgachada_1', 'patadaAire_1',
+  'golpeado_1', 'tumbado_1', 'emote1_1', 'emote2_1', 'emote2_2', 'emote2_3',
+  'especial1_A', 'especial1_B', 'especial2_vuela', 'especial2_aterriza', 'fatality_brazos',
+];
+
 const Charlie = {
   // ---------- 1) Datos ----------
   id: 'charlie',
@@ -190,8 +198,18 @@ const Charlie = {
     },
     extras: ['entrada_1', 'entrada_2', 'moto_1', 'emote1_1', 'emote2_1', 'emote2_2', 'emote2_3', 'especial1_A', 'especial1_B',
              'especial2_vuela', 'especial2_aterriza', 'leroy_corre_1', 'fatality_fuma', 'fatality_sopla',
-             'fatality_brazos', 'porro_1', 'porro_2', 'porro_sopla', 'guardia_fumado', 'seleccion_1',
-             'humo_nube', 'porro_brazos'],
+             'fatality_brazos', 'porro_1', 'porro_2', 'porro_sopla', 'seleccion_1',
+             'humo_nube', 'porro_brazos',
+             ...CHARLIE_FUMADO.map((n) => n + '_fumado')],
+
+    // EASTER EGG: si está re fumado, arriba de cada dibujo se pinta su "_fumado.png": una imagen
+    // transparente que solo tiene los ojos rojos y achinados. El cuerpo es siempre el mismo dibujo.
+    encima(l, archivo) {
+      if (!l.fumado || !CHARLIE_FUMADO.includes(archivo)) return null;
+      // el dibujo de brazos cruzados tiene anteojos de sol: en la reventada se los deja puestos
+      if (archivo === 'fatality_brazos' && l.conAnteojos) return null;
+      return archivo + '_fumado';
+    },
 
     elegir(l) {
       const f = l.frameEstado;
@@ -216,8 +234,6 @@ const Charlie = {
         return f < 40 ? 'emote2_1' : f < 75 ? 'emote2_2' : 'emote2_3';
       }
       if (l.estado === 'victoria') return 'fatality_brazos';
-      // easter egg: muy fumado, en guardia con los ojos rojos
-      if (l.fumado && (l.estado === 'quieto' || l.estado === 'entrada')) return 'guardia_fumado';
       return null;
     },
   },
@@ -307,7 +323,7 @@ const Charlie = {
         l.porrosFumados = (l.porrosFumados || 0) + 1;
         if (l.porrosFumados > 3 && !l.fumado) {
           // EASTER EGG: el cuarto ya es demasiado
-          l.fumado = true;
+          l.fumado = true;   // no se borra al cambiar de round (reiniciar() no lo toca): dura toda la pelea
           l.fuerzaBase *= 0.8;
           l.fuerza = Math.min(l.fuerza, l.fuerzaBase);
           Efectos.texto(l.x, l.y - 124, '*ojos rojos*', { tam: 18, color: '#ff6b6b', vida: 70 });
@@ -403,7 +419,7 @@ const Charlie = {
       // si quedó pegado al rival, unos pasitos para atrás
       if (f < 25 && Math.abs(g.x - p.x) < 100) g.x = limitar(g.x - g.mira * 3, 30, CONFIG.ANCHO - 30);
       // 1) Anteojos de sol y fuma
-      if (f === 0) g.spriteForzado = 'fatality_fuma';
+      if (f === 0) { g.spriteForzado = 'fatality_fuma'; g.conAnteojos = true; }
       if (f > 60 && f < 170 && f % 5 === 0) {
         // sale de la punta del porro que tiene en la mano
         Efectos.particula({ x: g.x + g.mira * 12 + azar(-1, 1), y: g.y - 66, vx: azar(-0.25, 0.25), vy: -azar(0.4, 0.7),
