@@ -161,7 +161,12 @@ const PantallaPelea = {
     Efectos.actualizar();
 
     // "Hitstop": al pegar, todo se congela unos frames para que el golpe se sienta
-    if (this.congelar > 0) { this.congelar--; return; }
+    if (this.congelar > 0) {
+      // (pero si justo ahí apretaron para seguir el combo, lo anotamos: si no, se perdería)
+      if (this.fase === 'pelea') for (const l of this.luchadores) if (!l.sinControl) l.anotarCorte();
+      this.congelar--;
+      return;
+    }
 
     this.frameFase++;
     const f = this.frameFase;
@@ -510,6 +515,7 @@ const PantallaPelea = {
         continue;
       }
       const resultado = victima.recibirGolpe(hb.golpe, atacante);
+      atacante.entro = resultado === 'golpe';
       if (resultado !== 'nada' && hb.alConectar) hb.alConectar(victima);
       if (resultado === 'bloqueo' && hb.golpe.rebote) atacante.rebotar(hb.golpe.rebote);   // chocó contra el bloqueo
       this.efectosDeGolpe(resultado, hb.golpe, hb.rect, hurt);

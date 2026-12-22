@@ -34,6 +34,16 @@ const ESTADOS_LIBRES = ['quieto', 'caminar', 'agachado', 'bloqueo'];
 // "Doble toque": cuántos frames pueden pasar entre un toque y el otro para que cuente
 const VENTANA_DOBLE_TOQUE = 15;   // un cuarto de segundo
 
+// FRENO DE LOS COMBOS (lo usa recibirGolpe, para los personajes que tienen "combos" en su archivo)
+const FRENO_COMBO = {
+  golpesEnteros: 3,   // los primeros 3 golpes sacan todo...
+  baja: 0.15,         // ...y desde el cuarto, cada uno saca un 15% menos que el anterior
+  minimo: 0.4,        // pero nunca menos del 40%
+  tope: 1 / 3,        // un combo entero no saca más de un tercio de la vida
+};
+// Si le pegan estando en uno de estos estados, el golpe es parte del mismo combo
+const ESTADOS_EN_COMBO = ['golpeado', 'aturdido', 'volando', 'caido', 'levantarse', 'agarrado'];
+
 class Luchador {
   constructor(jugador, pj, x, mira, colorAlternativo) {
     this.jugador = jugador;          // 1 o 2
@@ -85,6 +95,9 @@ class Luchador {
     this.golpeEspecial = null;
     this.conecto = false;              // ¿el golpe actual ya pegó? (un golpe pega una sola vez)
     this.comboPedido = false;
+    this.entro = false;                // ¿el golpe actual pegó de verdad? (si se lo bloquearon, no)
+    this.cortePedido = null;           // con qué quiere cortar el golpe: 'patada', 'especial1' o 'especial2'
+    this.comboRecibido = { golpes: 0, danio: 0, mareado: false };   // el combo que le están haciendo
     this.agachado = false;
     this.enAire = false;
     this.duracionEstado = 0;           // cuánto dura golpeado/bloqueo/aturdido
@@ -259,6 +272,8 @@ class Luchador {
     const adelante = this.mira === 1 ? 'der' : 'izq';
     const atras = this.mira === 1 ? 'izq' : 'der';
 
+    if (this.anotarCorte()) return;
+
     // --- En el aire: solo puede pegar ---
     if (this.estado === 'salto') {
       if (Entrada.apreto(j, 'golpe')) this.iniciarAtaque('golpeAire');
@@ -340,13 +355,52 @@ class Luchador {
     }
   }
 
+  // COMBOS PROPIOS: durante un golpe, anota si el jugador pide el golpe que sigue o quiere
+  // "cortarlo" (no esperar a que el brazo vuelva) con una patada o un especial. Se hace en cortarGolpe(), si el golpe entró.
+  // Los permisos salen de pj.combos (ver metralleta-lopez.js). Devuelve true si anotó algo.
+  anotarCorte() {
+    const combos = this.pj.combos;
+    if (!combos || this.estado !== 'ataque' || this.enAire) return false;
+    const j = this.jugador;
+    if (this.ataque.siguiente && Entrada.apreto(j, this.ataque.boton || 'golpe')) {
+      this.comboPedido = true;         // el golpe que sigue, como en el combo de siempre
+      this.cortePedido = null;
+      return true;
+    }
+    let pedido = null;
+    if (Entrada.apreto(j, 'patada') && combos.conPatada.includes(this.ataque.nombre)) pedido = 'patada';
+    if (combos.conEspecial && !this.sinEspeciales) {
+      if (Entrada.apreto(j, 'especial1')) pedido = 'especial1';
+      if (Entrada.apreto(j, 'especial2')) pedido = 'especial2';
+    }
+    if (!pedido) return false;
+    this.cortePedido = pedido;
+    return true;
+  }
+
+  // Corta el golpe con lo que pidió. Devuelve true si lo cortó.
+  cortarGolpe(f, mundo) {
+    // (si antes había pedido otro golpe del combo, primero sale ese y el corte viene después)
+    if (!this.cortePedido || !this.entro || this.comboPedido) return false;
+    if (this.cortePedido === 'patada') {
+      if (f < this.ataque.startup + this.ataque.active) return false;   // espera a que termine de pegar
+      this.iniciarAtaque('patada');
+      return true;
+    }
+    const indice = this.cortePedido === 'especial1' ? 0 : 1;
+    this.cortePedido = null;
+    return this.iniciarEspecial(indice, mundo, true);    // false si todavía se está recargando
+  }
+
   iniciarAtaque(nombre) {
     const datos = this.pj.ataques[nombre];
     if (!datos) return;
     this.cambiarEstado('ataque');
     this.ataque = Object.assign({ nombre }, datos);
     this.conecto = false;
+    this.entro = false;
     this.comboPedido = false;
+    this.cortePedido = null;
     if (!this.enAire) this.vx = 0;
     Sonido.reproducir('aire');
   }
@@ -366,11 +420,14 @@ class Luchador {
     return this.enfriamientos[indice] === 0;
   }
 
-  iniciarEspecial(indice, mundo) {
-    const def = this.pj.especiales[indice];
+  // deCombo = true si sale cortando un golpe (algunos especiales ahí se preparan más rápido)
+  iniciarEspecial(indice, mundo, deCombo = false) {
+    let def = this.pj.especiales[indice];
     if (!this.especialListo(indice)) return false;
     this.cambiarEstado('especial');
-    this.especial = { def, indice, datos: {} };
+    // una copia con la preparación corta, para no cambiarle los números al personaje (como dict(def, ...) en Python)
+    if (deCombo && def.preparacionCombo) def = Object.assign({}, def, { preparacion: def.preparacionCombo });
+    this.especial = { def, indice, datos: { deCombo } };
     this.usosEspecial[indice]++;
     this.conecto = false;
     if (def.cargas) {
@@ -413,9 +470,12 @@ class Luchador {
             this.vx *= 0.8;
           }
         }
+        if (this.cortarGolpe(f, mundo)) return;
         // Combo: al terminar la parte activa, si pidió el siguiente y el golpe pegó (o lo bloquearon)
         if (this.comboPedido && this.conecto && f >= at.startup + at.active) {
+          const corte = this.cortePedido;     // si ya apretó lo que viene después, no se pierde
           this.iniciarAtaque(at.siguiente);
+          if (corte && (corte !== 'patada' || this.pj.combos.conPatada.includes(at.siguiente))) this.cortePedido = corte;
           return;
         }
         if (f >= at.startup + at.active + at.recovery) {
@@ -566,6 +626,24 @@ class Luchador {
   // ------------------------------------------------------------
   //  Recibir un golpe
   // ------------------------------------------------------------
+  // FRENO: cuenta los golpes del combo y devuelve el golpe con el daño que corresponde.
+  frenarCombo(golpe) {
+    if (!ESTADOS_EN_COMBO.includes(this.estado)) this.comboRecibido = { golpes: 0, danio: 0, mareado: false };
+    const c = this.comboRecibido;
+    c.golpes++;
+    const deMas = Math.max(0, c.golpes - FRENO_COMBO.golpesEnteros);
+    const parte = Math.max(FRENO_COMBO.minimo, 1 - FRENO_COMBO.baja * deMas);
+    const queda = Math.max(0, Math.floor(this.vidaMax * FRENO_COMBO.tope) - c.danio);
+    const frenado = Object.assign({}, golpe, { danio: Math.min(queda, Math.round(golpe.danio * parte)) });
+    c.danio += frenado.danio;
+    // una sola mareada por combo: la segunda pega, pero no marea
+    if (golpe.aturde || golpe.aturdeAlLevantarse) {
+      if (c.mareado) { frenado.aturde = 0; frenado.aturdeAlLevantarse = 0; }
+      c.mareado = true;
+    }
+    return frenado;
+  }
+
   // Devuelve 'golpe', 'bloqueo' o 'nada'
   recibirGolpe(golpe, atacante, desdeX = atacante.x) {
     // pegaEnElPiso: golpes que rematan al que ya está tirado (el rodillazo de Quirce)
@@ -588,6 +666,7 @@ class Luchador {
     }
 
     // Le pegaron
+    if (atacante.pj.combos) golpe = this.frenarCombo(golpe);
     // (si estaba en el aire por un especial, ej: Charlie colgado de la correa, cuenta como
     //  un golpe en el aire: sale volando y cae al piso)
     if (this.y < CONFIG.SUELO) this.enAire = true;

@@ -173,6 +173,17 @@ const MetralletaLopez = {
     },
   },
 
+  // ---------- 3b) Combos propios ----------
+  // Si el golpe entró (no si lo bloquearon), se puede "cortar" para seguir sin esperar:
+  //   Uno, dos y abajo:     Golpe, Golpe, Patada
+  //   La vuelta de fernet:  Golpe, Golpe, Golpe, Especial 2
+  //   Salud, maestro:       Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe, Especial 2
+  // El freno (cada vez sacan menos) está en frenarCombo(), en motor/luchador.js.
+  combos: {
+    conPatada: ['golpe1', 'golpe2'],   // golpes que se pueden cortar con Patada
+    conEspecial: true,                 // cualquier golpe en el piso se puede cortar con un especial
+  },
+
   // ---------- 4) Especiales ----------
   especiales: [
     {
@@ -180,6 +191,7 @@ const MetralletaLopez = {
       descripcion: 'Un estornudo tan fuerte que deja al rival mareado hasta el próximo golpe.',
       tipo: 'rafaga',
       preparacion: 26, activo: 10, recuperacion: 22,
+      preparacionCombo: 10,                 // si sale cortando un golpe: cortito, antes de que el rival se recupere
       textoCarga: 'A... aaa...', textoSuelta: '¡ACHÍS!',
       hitbox: { x: 8, y: -92, w: 72, h: 60 },
       golpe: { danio: 25, aturde: 150, empuje: 1.5, blockstun: 14 },
