@@ -13,6 +13,7 @@
 //    quieto, caminar, agachado, salto  -> lo controla el jugador
 //    ataque                             -> está tirando un golpe normal
 //    especial                           -> está haciendo una habilidad especial
+//    dash                               -> se desliza a toda velocidad (dos toques adelante o atrás; por ahora solo Quirce)
 //    bloqueo                            -> está cubriéndose de un golpe
 //    golpeado                           -> le pegaron, no puede hacer nada un ratito
 //    aturdido                           -> mareado por el estornudo
@@ -28,6 +29,9 @@ const PERSONAJES = [];
 
 // Estados en los que el jugador tiene el control
 const ESTADOS_LIBRES = ['quieto', 'caminar', 'agachado', 'bloqueo'];
+
+// "Doble toque": cuántos frames pueden pasar entre un toque y el otro para que cuente
+const VENTANA_DOBLE_TOQUE = 15;   // un cuarto de segundo
 
 class Luchador {
   constructor(jugador, pj, x, mira, colorAlternativo) {
@@ -88,6 +92,13 @@ class Luchador {
     this.oculto = false;               // true = no se dibuja ni le pueden pegar (ej: lo desintegró una fatality, o Alca escondido)
     this.libreDeCamara = false;        // true = la cámara no lo frena (Alca volviendo de esconderse)
     this.aturdirAlLevantarse = 0;      // frames que queda aturdido cuando se levanta (lo pasaron por arriba las enamoradas de Alca)
+    this.dash = null;                  // el dash que está haciendo: { tipo, datos, dir }
+    this.esperaDash = 0;               // frames hasta poder hacer otro dash
+    this.dashAereoUsado = false;       // la patada con dash: una sola por salto
+    this.tiempo = 0;                   // frames que lleva (para medir el doble toque)
+    this.ultimoToque = null;           // { accion, tiempo } del último toque que miramos
+    this.dejaRastro = false;           // true = este frame va dejando su silueta atrás
+    this.rastro = [];                  // las siluetas que quedaron: { x, y, mira, archivo, vida, ... }
     this.emoteIndice = 0;
     this.datosAnimacion = {};
     this.sinControl = false;
@@ -105,6 +116,7 @@ class Luchador {
     this.escalaSprite = 1; this.giroSprite = 0;
     this.duracionEstado = duracion;
     if (nuevo !== 'ataque') this.ataque = null;
+    if (nuevo !== 'dash') this.dash = null;
     if (nuevo !== 'especial') { this.especial = null; this.golpeEspecial = null; }
   }
 
@@ -157,8 +169,13 @@ class Luchador {
       if (this.boostFuerza === 0) this.fuerza = this.fuerzaBase;   // se terminó: vuelve a la normalidad
     }
 
+    this.tiempo++;
+    if (this.esperaDash > 0) this.esperaDash--;
+    this.dejaRastro = false;           // lo prende el estado si hace falta (dash, patada con dash...)
+
     if (mundo.controlesActivos && !this.sinControl) this.leerControles(rival, mundo);
     this.actualizarEstado(rival, mundo);
+    this.actualizarRastro();
     this.aplicarFisica();
     this.frameEstado++;
 
@@ -167,8 +184,64 @@ class Luchador {
     else this.vidaMostrada = this.vida;
   }
 
+  // ¿Es el SEGUNDO toque seguido de esta acción? Guarda siempre el último toque, así
+  // izquierda-derecha-izquierda no cuenta como doble izquierda.
+  dobleToque(accion) {
+    if (!Entrada.apreto(this.jugador, accion)) return false;
+    const antes = this.ultimoToque;
+    const doble = !!antes && antes.accion === accion && this.tiempo - antes.tiempo <= VENTANA_DOBLE_TOQUE;
+    this.ultimoToque = doble ? null : { accion, tiempo: this.tiempo };   // null: el tercero empieza de cero
+    return doble;
+  }
+
+  // tipo = 'adelante' o 'atras'. Los números salen de pj.dash (ver quirce.js)
+  iniciarDash(tipo) {
+    this.cambiarEstado('dash');
+    this.dash = { tipo, datos: this.pj.dash[tipo], dir: tipo === 'adelante' ? this.mira : -this.mira };
+    this.conecto = false;
+    this.agachado = false;
+    this.esperaDash = this.pj.dash.espera;
+    Sonido.reproducir('aire');
+    Efectos.polvo(this.x, CONFIG.SUELO, 5);
+  }
+
+  // La silueta que queda atrás cuando va a toda velocidad
+  actualizarRastro() {
+    for (const r of this.rastro) r.vida--;
+    this.rastro = this.rastro.filter((r) => r.vida > 0);
+    if (!this.dejaRastro || this.tiempo % 2 || !this.ultimoDibujo) return;
+    this.rastro.push(Object.assign({ pj: this.pj, x: this.x, y: this.y, mira: this.mira, vida: 14, vidaMax: 14 }, this.ultimoDibujo));
+  }
+
   leerControles(rival, mundo) {
     const j = this.jugador;
+
+    // --- Dashes (solo los personajes que tienen "dash" en su archivo) ---
+    if (this.pj.dash) {
+      // miramos los tres siempre, aunque ahora no pueda hacer el dash, para no perder el primer toque
+      const dobleIzq = this.dobleToque('izq');
+      const dobleDer = this.dobleToque('der');
+      const doblePatada = this.dobleToque('patada');
+      const pegandoEnElAire = this.estado === 'ataque' && this.ataque.aire && !this.ataque.dash;
+      if (doblePatada && this.enAire && !this.dashAereoUsado && (this.estado === 'salto' || pegandoEnElAire)) {
+        this.dashAereoUsado = true;
+        this.iniciarAtaque('patadaDash');
+        return;
+      }
+      if ((dobleIzq || dobleDer) && ESTADOS_LIBRES.includes(this.estado) && this.esperaDash === 0 &&
+          !(this.estado === 'bloqueo' && this.duracionEstado > 0)) {
+        if (Math.abs(rival.x - this.x) > 4) this.mira = rival.x > this.x ? 1 : -1;
+        const dir = dobleDer ? 1 : -1;
+        this.iniciarDash(dir === this.mira ? 'adelante' : 'atras');
+        return;
+      }
+      // del dash para adelante puede salir pegando (el ataque sorpresa)
+      if (this.estado === 'dash' && this.dash.tipo === 'adelante' && this.frameEstado >= 5) {
+        if (Entrada.apreto(j, 'golpe')) { this.iniciarAtaque('golpe1'); return; }
+        if (Entrada.apreto(j, 'patada')) { this.iniciarAtaque('patada'); return; }
+      }
+    }
+
     const adelante = this.mira === 1 ? 'der' : 'izq';
     const atras = this.mira === 1 ? 'izq' : 'der';
 
@@ -210,7 +283,7 @@ class Luchador {
     if (Entrada.apreto(j, 'emote2') && !abajo) { this.iniciarEmote(1); return; }
 
     // ¿Se está cubriendo? (mantener atrás mientras el rival ataca cerca)
-    const rivalAmenaza = (rival.estado === 'ataque' || rival.estado === 'especial') && Math.abs(rival.x - this.x) < 140;
+    const rivalAmenaza = ['ataque', 'especial', 'dash'].includes(rival.estado) && Math.abs(rival.x - this.x) < 140;
     const hayProyectil = mundo.entidades.some((e) => e.dueno === rival && e.hitbox() && Math.abs(e.x - this.x) < 90);
     if (Entrada.mantiene(j, atras) && (rivalAmenaza || hayProyectil)) {
       if (this.estado !== 'bloqueo') this.cambiarEstado('bloqueo', 0);
@@ -315,6 +388,16 @@ class Luchador {
         // Algunos golpes avanzan un poquito
         if (at.avance && f >= at.startup - 2 && f < at.startup + at.active) this.vx = this.mira * at.avance;
         else if (!this.enAire) this.vx *= 0.7;
+        // Patada con dash: va en línea recta, en diagonal para abajo, hasta que pega o se le termina el envión
+        if (at.dash) {
+          if (f < at.startup + at.active) {
+            this.vx = this.mira * at.dash.velocidad * (this.conecto ? 0.25 : 1);
+            this.vy = at.dash.baja - CONFIG.GRAVEDAD;    // (la física le suma la gravedad después)
+            this.dejaRastro = true;
+          } else {
+            this.vx *= 0.8;
+          }
+        }
         // Combo: al terminar la parte activa, si pidió el siguiente y el golpe pegó (o lo bloquearon)
         if (this.comboPedido && this.conecto && f >= at.startup + at.active) {
           this.iniciarAtaque(at.siguiente);
@@ -329,6 +412,19 @@ class Luchador {
         const def = this.especial.def;
         const termino = TIPOS_ESPECIAL[def.tipo].actualizar(this, def, f, mundo);
         if (termino) this.cambiarEstado(this.enAire ? 'salto' : 'quieto');
+        break;
+      }
+      case 'dash': {
+        const d = this.dash, datos = d.datos;
+        this.golpeEspecial = null;
+        if (f < datos.duracion && !this.conecto) {
+          this.vx = d.dir * datos.velocidad * (1 - 0.4 * f / datos.duracion);   // arranca con todo y va frenando
+          this.dejaRastro = true;
+          if (datos.golpe) this.golpeEspecial = { hitbox: datos.hitbox, golpe: golpeConFuerza(this, datos.golpe) };
+        } else {
+          this.vx *= 0.6;
+        }
+        if (f >= datos.duracion + datos.recuperacion) { this.vx = 0; this.cambiarEstado('quieto'); }
         break;
       }
       case 'golpeado':
@@ -389,6 +485,7 @@ class Luchador {
     this.y = CONFIG.SUELO;
     this.vy = 0;
     this.enAire = false;
+    this.dashAereoUsado = false;
     if (this.estado === 'volando') {
       Efectos.polvo(this.x, CONFIG.SUELO, 12);
       Efectos.sacudir(3, 8);
@@ -408,6 +505,8 @@ class Luchador {
   // HURTBOX: donde le pueden pegar. null = no se le puede pegar (está en el piso, etc.)
   hurtbox() {
     if (this.oculto) return null;
+    // el dash para atrás es un esquive: los primeros frames no le pueden pegar
+    if (this.estado === 'dash' && this.frameEstado < (this.dash.datos.invulnerable || 0)) return null;
     if (['caido', 'levantarse', 'ko', 'cinematica', 'entrada', 'victoria'].includes(this.estado)) return null;
     const c = this.pj.cuerpo;
     const bajo = this.estado === 'agachado' || (this.estado === 'bloqueo' && this.agachado) ||
@@ -426,7 +525,7 @@ class Luchador {
         caja = at.hitbox;
         golpe = Object.assign({}, at, { danio: Math.round(at.danio * this.fuerza) });
       }
-    } else if (this.estado === 'especial' && this.golpeEspecial && !this.conecto) {
+    } else if ((this.estado === 'especial' || this.estado === 'dash') && this.golpeEspecial && !this.conecto) {
       caja = this.golpeEspecial.hitbox;
       golpe = this.golpeEspecial.golpe;
       alConectar = this.golpeEspecial.alConectar;
@@ -442,7 +541,9 @@ class Luchador {
   // ------------------------------------------------------------
   // Devuelve 'golpe', 'bloqueo' o 'nada'
   recibirGolpe(golpe, atacante, desdeX = atacante.x) {
-    if (!this.hurtbox() && this.estado !== 'agarrado') return 'nada';
+    // pegaEnElPiso: golpes que rematan al que ya está tirado (el rodillazo de Quirce)
+    const enElPiso = golpe.pegaEnElPiso && this.estado === 'caido';
+    if (!this.hurtbox() && this.estado !== 'agarrado' && !enElPiso) return 'nada';
     const dir = desdeX < this.x ? 1 : -1;               // para dónde lo empuja
     const atras = dir === 1 ? 'der' : 'izq';             // "atrás" = alejarse de quien pega
 
@@ -530,6 +631,13 @@ function dibujarLuchador(ctx, l) {
     ctx.ellipse(l.x, CONFIG.SUELO + 1, anchoSombra, 3, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // 1b) El rastro del dash: siluetas claritas que se van borrando (van atrás del cuerpo)
+  for (const r of l.rastro || []) {
+    ctx.globalAlpha = 0.45 * r.vida / r.vidaMax;
+    Sprites.dibujarImagen(ctx, r, r.archivo, r.giro, r.alturaGiro, '#bff3ff');
+  }
+  ctx.globalAlpha = 1;
 
   // 2) Dibujar con su rig
   const ap = l.apariencia;

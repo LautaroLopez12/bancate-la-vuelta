@@ -102,10 +102,14 @@ const Sprites = {
 
   // Dibuja una imagen ya cargada con los pies en (l.x, l.y). false si no está.
   // giro = grados para rotarla, alrededor de un punto "alturaGiro" unidades arriba de los pies.
-  dibujarImagen(ctx, l, archivo, giro = 0, alturaGiro = 0) {
+  // silueta = un color: en vez del dibujo pinta su forma de un solo color (el rastro de los dashes).
+  dibujarImagen(ctx, l, archivo, giro = 0, alturaGiro = 0, silueta = null) {
     const sp = l.pj.sprites;
-    const img = this.imagenes.get(`${sp.carpeta}${archivo}.png`);
+    const ruta = `${sp.carpeta}${archivo}.png`;
+    let img = this.imagenes.get(ruta);
     if (!img || !img.complete || !img.naturalWidth) return false;
+    if (silueta) img = this.siluetaDe(ruta, img, silueta);
+    else l.ultimoDibujo = { archivo, giro, alturaGiro };   // para saber qué silueta dejar atrás
     // escalaSprite: para crecer al transformarse. sp.escalas: algún dibujo que salió más grande
     // que el resto (ej: agachados donde la cabeza queda más grande que parado)
     const escala = (l.escalaSprite || 1) * ((sp.escalas && sp.escalas[archivo]) || 1) / (sp.pixelesPorUnidad || 1);
@@ -125,7 +129,7 @@ const Sprites = {
       const w = pm.x1 - pm.x0, h = pm.y1 - pm.y0;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(-ancla.x, -ancla.y, img.naturalWidth, img.naturalHeight);
+      ctx.rect(-ancla.x, -ancla.y, img.width, img.height);
       ctx.rect(pm.x0 - ancla.x, pm.y0 - ancla.y, w, h);
       ctx.clip('evenodd');                           // todo menos el rectángulo
       ctx.drawImage(img, -ancla.x, -ancla.y);
@@ -136,6 +140,33 @@ const Sprites = {
     }
     ctx.restore();
     return true;
+  },
+
+  // Un objeto suelto de la carpeta del personaje (peluche...), centrado en (0, 0) y con este alto.
+  dibujarSuelto(ctx, pj, archivo, alto) {
+    const img = this.imagenes.get(`${pj.sprites.carpeta}${archivo}.png`);
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    const ancho = alto * img.naturalWidth / img.naturalHeight;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, -ancho / 2, -alto / 2, ancho, alto);
+    return true;
+  },
+
+  // La forma de un dibujo pintada de un solo color. Se hace una vez y se guarda.
+  siluetas: new Map(),
+  siluetaDe(ruta, img, color) {
+    const clave = ruta + color;
+    if (!this.siluetas.has(clave)) {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = img.naturalWidth; lienzo.height = img.naturalHeight;
+      const c = lienzo.getContext('2d');
+      c.drawImage(img, 0, 0);
+      c.globalCompositeOperation = 'source-in';   // pinta solo donde ya había dibujo
+      c.fillStyle = color;
+      c.fillRect(0, 0, lienzo.width, lienzo.height);
+      this.siluetas.set(clave, lienzo);
+    }
+    return this.siluetas.get(clave);
   },
 
   // ¿Qué animación y qué cuadro le toca a este luchador ahora?  -> { nombre, cuadro } o null
@@ -167,6 +198,7 @@ const Sprites = {
         const total = def.duracion || ((def.preparacion || 0) + (def.activo || 0) + (def.carrera || 0) + (def.recuperacion || 0)) || 60;
         return { nombre: 'especial' + (l.especial.indice + 1), progreso: progreso(total) };
       }
+      case 'dash': return { nombre: l.dash.tipo === 'adelante' ? 'dashAdelante' : 'dashAtras', progreso: 0 };
       case 'emote': return { nombre: 'emote' + (l.emoteIndice + 1), progreso: progreso(l.duracionEstado) };
       case 'entrada': return { nombre: 'entrada', progreso: progreso(l.pj.entrada ? l.pj.entrada.duracion : 100) };
       case 'victoria': return { nombre: 'victoria', progreso: progreso(l.pj.victoria ? l.pj.victoria.duracion : 100) };

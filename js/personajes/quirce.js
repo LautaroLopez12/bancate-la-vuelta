@@ -8,19 +8,19 @@
 //  Pelea como una persona común con buena técnica: patada lateral al hígado,
 //  pisotón de karate en el aire y patada lateral baja a la pantorrilla.
 //
-//  Especiales:
-//   1) Química: mezcla químicos y le sale una poción al azar:
-//        roja    -> se la toma y recupera 20% de vida
-//        verde   -> la rompe en el piso y queda un charco verde que envenena 5 segundos
-//        violeta -> la revolea en arco hasta medio escenario
-//   2) Setup Gamer: sale disparado contra el rival como si tuviera rueditas,
-//      con los brazos arriba y la lengua afuera: "¡UUUUUUUHH!"
+//  Dashes (cada vez que hace uno se le da vuelta el color del pelo: lo negro blanco y el
+//  mechón celeste negro, y deja un rastro de siluetas claritas):
+//   - dos toques para atrás:            esquive largo
+//   - dos toques para adelante:         ataque sorpresa (y de ahí puede salir pegando)
+//   - en el aire, dos veces patada:     patada voladora con dash
 //
-//  Reventada "MEDIA VIDA DEDICADA AL ARTE DE RIMAR": se toma un trago de la coctelera,
-//  se le prende la marca del cuello, saca la espada gigante de un portal rojo del piso,
-//  salta, mete cuatro cortes a dos manos y un último golpe que manda al rival a volar.
-//  Termina con la espada al hombro y la pelota bajo el brazo.
-//  (La marca y la espada son diseños propios del juego.)
+//  Especiales:
+//   1) Peluches de Miku: tiene uno en cada bolsillo (2 cargas, como el canto de Raquel).
+//   2) Triple Dash: el primero levanta al rival; si apretás de nuevo a tiempo lo remata para
+//      abajo con las dos manos; y si apretás a tiempo otra vez, termina con un rodillazo.
+//
+//  Reventada "CONCIERTO SORPRESA": señala el cielo y se abre un portal celeste, Hatsune Miku
+//  baja planeando, hacen la pose juntos y al rival le cae encima un peluche gigante de Teto.
 //
 //  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
 //  Originales en assets/sprites/quirce/_originales-ia/.
@@ -30,7 +30,7 @@ const Quirce = {
   id: 'quirce',
   nombre: 'Quirce',
   apodo: null,
-  descripcion: 'Basquetbolista y estratega. Química casera, setup gamer y media vida dedicada al arte de rimar.',
+  descripcion: 'Basquetbolista y estratega. Dashes, pociones caseras y un peluche en cada bolsillo.',
   tipo: 'humano',
   stats: { vida: 3.75, fuerza: 3.5, velocidad: 4.5 },
   salto: 8.8,                                           // basquetbolista: salta bien
@@ -59,14 +59,13 @@ const Quirce = {
     carpeta: 'assets/sprites/quirce/',
     ancla: { x: 160, y: 232 },
     // con la espada gigante no entran en 320x240: van en un cuadro de 480x400 con los pies en 240,392
-    anclas: Object.fromEntries(['fatality_portal1', 'fatality_portal2', 'fatality_salto', 'fatality_corte1',
-                                'fatality_corte2', 'fatality_final', 'fatality_pose'].map((n) => [n, { x: 240, y: 392 }])),
+    // (Miku también: las coletas ocupan mucho lugar)
+    anclas: Object.fromEntries(['fatality_pose', 'miku_cae1', 'miku_cae2', 'miku_aterriza', 'miku_pose']
+      .map((n) => [n, { x: 240, y: 392 }])),
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
     // dibujos que salieron de otro tamaño: se agrandan/achican para que Quirce mida siempre lo mismo
-    escalas: { agachado_1: 0.8, especial2_silla: 0.92, entrada_1: 0.94, entrada_3: 0.94, fatality_coctelera: 1.05, fatality_coctelera2: 1.05, fatality_coctelera3: 1.05, fatality_toma: 1.05, fatality_portal1: 0.94, fatality_portal2: 0.94,
-               fatality_salto: 0.94, fatality_corte1: 0.94, fatality_corte2: 0.94, fatality_final: 0.94,
-               fatality_runa: 0.9, fatality_pose: 0.94, seleccion_1: 1.05 },
+    escalas: { agachado_1: 0.8, entrada_1: 0.94, entrada_3: 0.94, fatality_pose: 0.94, seleccion_1: 1.05 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 6 },
@@ -82,29 +81,37 @@ const Quirce = {
       patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },   // a la pantorrilla
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patadaAire_1'] },    // pisotón de karate
+      patadaDash:     { archivos: ['patadaDash_1'] },    // la patada voladora con dash
+      dashAdelante:   { archivos: ['dashAdelante_1'] },
+      dashAtras:      { archivos: ['dashAtras_1'] },
       golpeado:       { cuadros: 1 },
       mareado:        { archivos: ['golpeado_1'] },
       volando:        { archivos: ['golpeado_1'], giro: -40, giroExtra: 0 },
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['entrada_1', 'entrada_2', 'entrada_3', 'emote1_1', 'emote1_2', 'emote2_1',
-             'especial1_mezcla', 'especial1_roja', 'especial1_verde', 'especial1_violeta', 'especial2_1', 'especial2_silla',
-             'fatality_coctelera', 'fatality_coctelera2', 'fatality_coctelera3', 'fatality_toma', 'fatality_runa', 'fatality_portal1', 'fatality_portal2', 'fatality_salto',
-             'fatality_corte1', 'fatality_corte2', 'fatality_final', 'fatality_pose', 'seleccion_1'],
+    extras: ['entrada_1', 'entrada_2', 'entrada_3', 'emote1_1', 'emote1_2',
+             'especial1_mezcla', 'especial1_roja', 'pocion_velocidad', 'pocion_fuerza',
+             'peluche_bolsillos', 'peluche_tira1', 'peluche_tira2', 'peluche_miku', 'peluche_teto',
+             'dash_remate', 'dash_rodilla',
+             'fatality_senala', 'fatality_prepara', 'fatality_miku', 'miku_cae1', 'miku_cae2', 'miku_aterriza', 'miku_pose',
+             'fatality_pose', 'seleccion_1'],
 
     elegir(l) {
       const f = l.frameEstado;
       // Pantalla de selección: cuando lo eligen, posa con la pelota bajo el brazo
       if (!(l instanceof Luchador)) return l.estado === 'victoria' ? 'seleccion_1' : null;
       if (l.estado === 'especial') {
-        const def = l.especial.def;
-        if (def.tipo === 'quimica') return f < def.preparacion ? 'especial1_mezcla' : 'especial1_' + l.especial.datos.cual;
-        return 'especial2_silla';                                       // Setup Gamer: en su silla gamer con rueditas
+        const def = l.especial.def, d = l.especial.datos;
+        if (def.tipo === 'peluches') return f < def.preparacion ? (d.tiro === 1 ? 'peluche_bolsillos' : 'peluche_tira1') : 'peluche_tira' + d.tiro;
+        // Triple Dash: cada golpe tiene su dibujo, y lo mantiene mientras espera el próximo
+        if (d.fase === 'fin') return l.enAire ? 'salto_1' : 'guardia_1';
+        return ['dashAdelante_1', 'dash_remate', 'dash_rodilla'][d.paso - 1];
       }
       if (l.estado === 'emote') {
         if (l.emoteIndice === 0) return Math.floor(f / 8) % 2 ? 'emote1_2' : 'emote1_1';   // pelota entre las piernas
-        return 'emote2_1';                                                                 // dab
+        if (f < POCIONES_QUIRCE.mezcla) return 'especial1_mezcla';
+        return { vida: 'especial1_roja', velocidad: 'pocion_velocidad', fuerza: 'pocion_fuerza' }[l.pocion];
       }
       if (l.estado === 'victoria') return 'fatality_pose';
       return null;
@@ -153,33 +160,52 @@ const Quirce = {
       hitbox: { x: 6, y: -34, w: 34, h: 30 },
       pose: { pF1: 120, pF2: 10, pA1: -30, pA2: -60, lean: -10 },
     },
+    patadaDash: {  // en el aire, dos veces patada: sale en diagonal con la patada (una por salto)
+      startup: 3, active: 12, recovery: 10, danio: 60, hitstun: 20, blockstun: 12, empuje: 3.4, altura: 'alto', aire: true,
+      dash: { velocidad: 7, baja: 2.6 },
+      hitbox: { x: 4, y: -48, w: 42, h: 44 },
+      pose: { pF1: 100, pF2: 0, pA1: -30, pA2: -60, lean: -20 },
+    },
+  },
+
+  // ---------- 3b) Dashes de movimiento (dos toques; ver iniciarDash en luchador.js) ----------
+  dash: {
+    espera: 34,                    // frames entre un dash y otro
+    atras: { velocidad: 8, duracion: 14, recuperacion: 6, invulnerable: 9 },    // esquive: se aleja unas 90 unidades
+    adelante: {                    // ataque sorpresa: pega poquito, lo bueno es salir pegando de ahí
+      velocidad: 8, duracion: 14, recuperacion: 8,
+      hitbox: { x: 4, y: -70, w: 26, h: 40 },
+      golpe: { danio: 26, hitstun: 17, blockstun: 9, empuje: 1 },
+    },
   },
 
   // ---------- 4) Especiales ----------
   especiales: [
     {
-      nombre: 'Química',
-      descripcion: 'Mezcla químicos: roja = +20% de vida, verde = charco venenoso en el piso, violeta = la revolea hasta medio escenario.',
-      tipo: 'quimica',
-      enfriamiento: 260,
-      preparacion: 34, recuperacion: 26,
-      roja: { vida: 0.2, texto: '¡+20% VIDA!' },
-      verde: {
-        adelante: 46,
-        texto: '¡CRASH!',
-        charco: { duracion: 300, cada: 15, danio: 5, radio: 30, texto: '¡VENENO!' },   // 5 segundos
-      },
-      violeta: { vx: 4.2, vy: -3.4, gravedad: 0.18, golpe: { danio: 52, hitstun: 18, blockstun: 10, empuje: 2.2 } },
+      nombre: 'Peluches de Miku',
+      descripcion: 'Tiene un peluche de Miku en cada bolsillo y te los tira. Tiene 2 cargas.',
+      tipo: 'peluches',
+      cargas: 2,               // uno por apretada; se recargan de a uno
+      enfriamiento: 230,       // lo que tarda en recargarse CADA uno
+      preparacion: 9, recuperacion: 15,
+      peluche: { dibujo: 'peluche_miku', alto: 30, vx: 5.6, vy: -1.5, gravedad: 0.09 },
+      golpe: { danio: 48, hitstun: 17, blockstun: 10, empuje: 2.4 },
     },
     {
-      nombre: 'Setup Gamer',
-      descripcion: 'Sale disparado contra el rival en su silla gamer con rueditas y su escritorio gamer, con los brazos arriba: ¡UUUUUUUHH!',
-      tipo: 'embestida',
-      grito: '¡UUUUUUUHH!', colorGrito: '#7df9ff',
-      enfriamiento: 330,
-      preparacion: 10, carrera: 30, velocidad: 7, recuperacion: 18, recuperacionFalla: 28,
-      hitbox: { x: 6, y: -84, w: 32, h: 76 },
-      golpe: { danio: 66, empuje: 6, lanza: 4.4, blockstun: 14 },
+      nombre: 'Triple Dash',
+      descripcion: 'Dash que levanta al rival. Apretá de nuevo a tiempo para rematarlo en el aire, y otra vez para el rodillazo.',
+      tipo: 'comboDash',
+      enfriamiento: 540,       // 9 segundos
+      preparacion: 6, recuperacion: 12, recuperacionFalla: 20,
+      dash: { velocidad: 9, duracion: 16 },
+      ventana: 30,             // frames para apretar de nuevo (30 = medio segundo). Más chico = más difícil.
+      viaje: 7,                // frames que tarda en llegar hasta el rival en los dashes 2 y 3
+      hitbox: { x: 4, y: -76, w: 30, h: 60 },
+      golpes: [
+        { danio: 72, empuje: 0.4, lanza: 8.6, blockstun: 14 },                                      // el doble que una piña; lo levanta
+        { danio: 44, empuje: 0.6, lanza: -9, imbloqueable: true, texto: '¡PA\' ABAJO!' },            // lanza negativo = para abajo
+        { danio: 58, empuje: 4, lanza: 3.6, imbloqueable: true, pegaEnElPiso: true, texto: '¡RODILLAZO!' },
+      ],
     },
   ],
 
@@ -198,9 +224,26 @@ const Quirce = {
       },
     },
     {
-      nombre: 'Dab',
-      duracion: 80,
-      alEmpezar(l) { Sonido.reproducir('festejo'); },
+      nombre: 'Química',   // mezcla y se toma una poción al azar (como tirar un dado de 3)
+      duracion: 90,
+      alEmpezar(l) {
+        l.pocion = elegirAlAzar(['vida', 'velocidad', 'fuerza']);
+        Efectos.texto(l.x, l.y - 104, '*mezcla*', { tam: 14, vida: 34, color: '#d8f5ff' });
+      },
+      cadaFrame(l, f) {
+        if (f !== 70) return;                 // recién hace efecto si llega a tomarla entera
+        const P = POCIONES_QUIRCE;
+        // esperaBirra: lo mismo que la birra de Metralleta, para que no se pueda abusar
+        if (l.esperaBirra > 0) { Efectos.texto(l.x, l.y - 112, 'todavía no hace efecto...', { tam: 14, vida: 40 }); return; }
+        l.esperaBirra = P.espera;
+        const { texto, color } = P[l.pocion];
+        if (l.pocion === 'vida') l.vida = Math.min(l.vidaMax, l.vida + Math.round(l.vidaMax * P.vida.cuanto));
+        if (l.pocion === 'velocidad') l.darBoostVelocidad(P.velocidad.cuanto, P.velocidad.frames);
+        if (l.pocion === 'fuerza') l.darBoost(0, P.fuerza.cuanto, P.fuerza.frames);
+        Sonido.reproducir('festejo');
+        Efectos.texto(l.x, l.y - 116, texto, { tam: 22, color, vida: 55 });
+        Efectos.chispas(l.x, l.y - 60, color, 14);
+      },
     },
   ],
 
@@ -230,93 +273,174 @@ const Quirce = {
     },
   },
 
-  // REVENTADA
+  // REVENTADA: el concierto sorpresa
   fatality: {
-    nombre: 'EL PORTAL ROJO',
-    duracion: 560,
+    nombre: 'CONCIERTO SORPRESA',
+    duracion: 450,
     actualizar(g, p, f, mundo) {
       const d = g.datosAnimacion;
-      // 1) La coctelera: la sacude y se toma un trago
-      if (f === 0) g.spriteForzado = 'fatality_coctelera';
-      if (f < 25 && Math.abs(g.x - p.x) < 90) g.x = limitar(g.x - g.mira * 2.5, 20, CONFIG.ANCHO - 20);   // un pasito atrás
-      // bate la coctelera: 3 dibujos (arriba, al pecho y abajo) que van y vuelven rápido,
-      // y recién ahí se la toma
-      if (f > 30 && f < 110) {
-        const ciclo = ['fatality_coctelera', 'fatality_coctelera2', 'fatality_coctelera3', 'fatality_coctelera2'];
-        g.spriteForzado = ciclo[Math.floor((f - 30) / 5) % ciclo.length];
+      // Tiempos (en frames): se cambian acá y se acomoda todo
+      const PORTAL = 25, SALE = 60, ATERRIZA = 150, POSE = 200, CAE = 262, APLASTA = 278, FIN = 430;
+
+      // Se acomoda: necesita lugar para Miku atrás y para el Teto gigante adelante
+      if (f === 0) {
+        g.spriteForzado = 'fatality_senala';
+        d.xRival = limitar(g.x + g.mira * 125, 82, CONFIG.ANCHO - 82);
+        d.xQuirce = limitar(d.xRival - g.mira * 125, 82, CONFIG.ANCHO - 82);
+        d.x0 = g.x; d.xp0 = p.x;
       }
-      if (f === 34) Efectos.texto(g.x, g.y - 110, '*chiqui chiqui*', { tam: 14, vida: 70 });
-      if (f === 110) g.spriteForzado = 'fatality_toma';
-      if (f === 120) Efectos.texto(g.x, g.y - 110, 'glu glu', { tam: 14, vida: 30 });
-      // 2) Se agacha y se le prende la marca del cuello
-      if (f === 150) {
-        g.spriteForzado = 'fatality_runa';
-        Sonido.reproducir('golpeFuerte');
-        Efectos.sacudir(6, 30);
-        Efectos.chispas(g.x + g.mira * 6, g.y - 76, '#ff2a2a', 20);
+      if (f <= 24) {
+        g.x = mezclar(d.x0, d.xQuirce, suave(f / 24));
+        p.x = mezclar(d.xp0, d.xRival, suave(f / 24));
       }
-      if (f >= 150 && f < 215 && f % 3 === 0) {   // aura roja oscura
-        Efectos.particula({ x: g.x + azar(-22, 22), y: g.y - azar(0, 80), vx: azar(-0.4, 0.4), vy: -azar(0.6, 1.6),
-                            vida: 24, color: azar(0, 1) < 0.5 ? '#a0101a' : '#ff3a2a', tam: azar(2, 4) });
-      }
-      // 3) El portal rojo del piso y la espada (en 2 cuadros)
-      if (f === 215) {
-        g.spriteForzado = 'fatality_portal1';
+      // 1) El portal celeste en el cielo
+      if (f === PORTAL) {
         Sonido.reproducir('transformar');
-        Efectos.chispas(g.x - g.mira * 20, CONFIG.SUELO - 4, '#ff2a2a', 16);
+        const portal = new Objeto(g.x - g.mira * 34, CONFIG.SUELO - 165, dibujarPortalCeleste, ATERRIZA - PORTAL);
+        portal.duracion = ATERRIZA - PORTAL;
+        portal.atras = true;
+        portal.soloReventada = true;
+        mundo.entidades.push(portal);
+        d.portal = portal;
       }
-      if (f === 250) {
-        g.spriteForzado = 'fatality_portal2';
-        Sonido.reproducir('aire');
-        Efectos.sacudir(5, 14);
-        Efectos.chispas(g.x - g.mira * 10, g.y - 150, '#ffd0d0', 18);
+      // 2) Miku baja planeando (de un lado al otro, como una hoja) y aterriza agachada
+      if (f === SALE) {
+        d.miku = new Miku(d.portal.x, d.portal.y + 40, g.mira);
+        mundo.entidades.push(d.miku);
       }
-      // 4) Salto cargando la espada hacia el rival
-      if (f === 300) {
-        d.salto = { desde: g.x, hasta: p.x - g.mira * 44, inicio: f };
-        g.spriteForzado = 'fatality_salto';
-        Sonido.reproducir('salto');
+      if (f > SALE && f <= ATERRIZA) {
+        const k = (f - SALE) / (ATERRIZA - SALE);
+        d.miku.y = mezclar(d.portal.y + 40, CONFIG.SUELO, k);
+        d.miku.x = d.portal.x + Math.sin(k * Math.PI * 3) * 9;
+        d.miku.alfa = Math.min(1, k * 5);
+        d.miku.archivo = Math.floor(f / 9) % 2 ? 'miku_cae1' : 'miku_cae2';
+        if (f % 4 === 0) Efectos.particula({ x: d.miku.x + azar(-20, 20), y: d.miku.y - azar(20, 90), vx: 0, vy: -0.5, vida: 24, color: '#7df3ea', tam: 3, forma: 'estrella' });
       }
-      if (d.salto && !d.cayo) {
-        const k = Math.min(1, (f - d.salto.inicio) / 30);
-        g.x = mezclar(d.salto.desde, d.salto.hasta, k);
-        g.y = CONFIG.SUELO - Math.sin(k * Math.PI) * 60;
-        if (k >= 1) { d.cayo = f; g.y = CONFIG.SUELO; Efectos.polvo(g.x, CONFIG.SUELO, 10); Efectos.sacudir(5, 10); }
+      if (f === ATERRIZA) {
+        d.miku.archivo = 'miku_aterriza';
+        g.spriteForzado = 'fatality_prepara';      // él se prepara a la vez
+        Sonido.reproducir('caida');
+        Efectos.polvo(d.miku.x, CONFIG.SUELO, 10);
       }
-      if (!d.cayo) return false;
-      // 5) Cuatro cortes a dos manos (alternando los dos dibujos)
-      const t = f - d.cayo;
-      if (t < 64 && t % 16 === 0) {
-        const corte = t / 16;                      // 0, 1, 2, 3
-        g.spriteForzado = corte % 2 ? 'fatality_corte2' : 'fatality_corte1';
-        Sonido.reproducir('golpe');
-        Efectos.sacudir(4, 8);
-        Efectos.chispas(p.x - g.mira * 4, p.y - 60 + azar(-14, 14), '#ff3a3a', 10);
-        Efectos.texto(p.x, p.y - 100 - corte * 6, '¡ZAS!', { tam: 20, color: '#ffd0d0', vida: 20 });
-        p.poseForzada = poseDe(p, 'golpeado', { lean: -22 + azar(-8, 8), cab: azar(-25, 10) });
+      // 3) Los dos la misma pose, al mismo tiempo
+      if (f === POSE) {
+        d.miku.archivo = 'miku_pose';
+        g.spriteForzado = 'fatality_miku';
+        Sonido.reproducir('festejo');
+        Efectos.sacudir(3, 10);
+        Efectos.confeti(g.x, CONFIG.SUELO - 120, ['#39c5bb', '#ffffff', '#ff5d8f'], 36);
+        // 4) y sobre el rival se va marcando una sombra
+        d.teto = new TetoGigante(p.x, g.mira, APLASTA - POSE, APLASTA - CAE);
+        mundo.entidades.push(d.teto);
       }
-      // 6) El golpe final: lo manda a volar
-      if (t === 76) {
-        g.spriteForzado = 'fatality_final';
+      if (f === POSE + 26) Efectos.texto(p.x, p.y - 104, '¿?', { tam: 26, vida: 34 });
+      if (f === APLASTA) {
+        p.oculto = true;
         Sonido.reproducir('golpeFuerte');
-        Efectos.sacudir(12, 26);
-        Efectos.chispas(p.x, p.y - 60, '#ff2a2a', 40);
-        Efectos.texto(CONFIG.ANCHO / 2, 80, '¡A VOLAR!', { fijo: true, tam: 50, color: '#ff4a3a', vida: 110, sube: 0 });
-        d.vx = g.mira * 13; d.vy = -7;
+        Efectos.sacudir(13, 28);
+        Efectos.polvo(p.x - 40, CONFIG.SUELO, 14);
+        Efectos.polvo(p.x + 40, CONFIG.SUELO, 14);
+        Efectos.chispas(p.x, CONFIG.SUELO - 10, '#ff8fa8', 30);
+        Efectos.texto(CONFIG.ANCHO / 2, 80, '¡PLOF!', { fijo: true, tam: 60, color: '#ff8fa8', vida: 100, sube: 0 });
       }
-      if (t > 76 && !p.oculto) {
-        p.x += d.vx; p.y += d.vy; d.vy += 0.12;
-        p.poseForzada = poseDe(p, 'volando', { rot: (t - 76) * 20 });
-        if (p.x < Camara.x - 60 || p.x > Camara.x + Camara.ancho() + 60 || p.y < -80) p.oculto = true;
-      }
-      // 7) Pose final: espada al hombro, pelota bajo el brazo y la frase
-      if (t === 150) {
-        g.spriteForzado = 'fatality_pose';
-        Efectos.globo(g.x, g.y - 124, 'Media vida dedicada al arte de rimar.', 120);
-      }
-      return t >= 270;
+      return f >= FIN;
     },
   },
 };
+
+// ------------------------------------------------------------
+//  Las pociones del emote "Química"
+// ------------------------------------------------------------
+const POCIONES_QUIRCE = {
+  mezcla: 34,                      // frames mezclando antes de tomarla
+  espera: 12 * 60,                 // hace efecto una vez cada 12 segundos (como la birra)
+  vida:      { cuanto: 0.2, texto: '¡+20% VIDA!', color: '#ff5a5a' },
+  velocidad: { cuanto: 1.25, frames: 5 * 60, texto: '¡VELOCIDAD x1,25!', color: '#7df9ff' },   // la pelota de básquet da x1,5
+  fuerza:    { cuanto: 1.25, frames: 5 * 60, texto: '¡+FUERZA!', color: '#ff8a1e' },
+};
+
+// ------------------------------------------------------------
+//  Los invitados de la reventada
+// ------------------------------------------------------------
+class Miku {
+  // Se dibuja con los sprites de la carpeta de Quirce ("archivo" dice cuál) y va detrás de él
+  constructor(x, y, mira) {
+    this.pj = Quirce;
+    this.x = x; this.y = y;
+    this.mira = mira;
+    this.archivo = 'miku_cae1';
+    this.alfa = 0;
+    this.vivo = true;
+    this.atras = true;               // detrás de los luchadores
+    this.enCamara = true;            // la cámara la tiene en cuenta
+    this.soloReventada = true;       // se va cuando empieza el festejo
+  }
+  actualizar() {}
+  hitbox() { return null; }
+  dibujar(ctx) {
+    ctx.globalAlpha = this.alfa;
+    Sprites.dibujarImagen(ctx, this, this.archivo);
+    ctx.globalAlpha = 1;
+  }
+}
+
+class TetoGigante {
+  // El peluche gigante de Teto, siempre de costado. Primero solo su sombra, que crece en el
+  // piso; después cae, se aplasta un poco (es de peluche) y vuelve a su forma.
+  //   llega = frames hasta que toca el piso, caida = cuántos de esos se lo ve cayendo
+  constructor(x, mira, llega, caida) {
+    this.x = x;
+    this.mira = mira;
+    this.llega = llega;
+    this.caida = caida;
+    this.frame = 0;
+    this.vivo = true;
+  }
+  actualizar() { this.frame++; }
+  hitbox() { return null; }
+  dibujar(ctx) {
+    const ALTO = 124;                                         // más grande que cualquier luchador
+    const k = Math.min(1, this.frame / this.llega);
+    ctx.save();
+    ctx.fillStyle = `rgba(0,0,0,${0.15 + 0.4 * k})`;
+    ctx.beginPath();
+    ctx.ellipse(this.x, CONFIG.SUELO + 2, 8 + 46 * k, 2 + 5 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const falta = this.llega - this.frame;                    // frames para tocar el piso
+    if (falta < this.caida) {
+      const altura = falta > 0 ? 260 * (falta / this.caida) ** 0.8 : 0;
+      const despues = Math.max(0, -falta);
+      const rebote = falta > 0 ? 0 : 0.32 * Math.exp(-despues / 9) * Math.cos(despues * 0.42);   // resorte que se frena
+      ctx.translate(this.x, CONFIG.SUELO + 3 - altura);
+      ctx.scale(this.mira * (1 + rebote), 1 - rebote);        // se ensancha cuando se aplasta (el dibujo mira a la izquierda: a Quirce)
+      ctx.translate(0, -ALTO / 2);
+      Sprites.dibujarSuelto(ctx, Quirce, 'peluche_teto', ALTO);
+    }
+    ctx.restore();
+  }
+}
+
+// El portal: óvalos celestes que laten, con chispitas girando. "o" es el Objeto que lo contiene.
+function dibujarPortalCeleste(ctx, o) {
+  const abre = suave(Math.min(1, o.frame / 20, (o.duracion - o.frame) / 20));   // se abre y al final se cierra
+  if (abre <= 0) return;
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.scale(abre, abre);
+  const capas = [[40, 'rgba(57,197,187,0.25)'], [34, '#1b8f96'], [29, '#39c5bb'], [22, '#a8fff6'], [14, '#ffffff']];
+  capas.forEach(([radio, color], i) => {
+    const r = radio + Math.sin(o.frame * 0.2 + i) * 1.6;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  for (let i = 0; i < 10; i++) {
+    const a = o.frame * 0.09 + i * Math.PI / 5;
+    ctx.fillStyle = i % 2 ? '#ffffff' : '#7df3ea';
+    ctx.fillRect(Math.round(Math.cos(a) * 38) - 1, Math.round(Math.sin(a) * 16) - 1, 3, 3);
+  }
+  ctx.restore();
+}
 
 PERSONAJES.push(Quirce);

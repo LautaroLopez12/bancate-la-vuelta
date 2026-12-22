@@ -30,6 +30,7 @@ const DISTANCIA_AYUDA = {
   rafaga: 45,
   nube: 55,
   embestida: 110,
+  comboDash: 90,
 };
 
 const Companero = {

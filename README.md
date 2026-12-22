@@ -36,7 +36,10 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - Con abajo + golpe/patada hacés los golpes agachados. En el aire, golpe y patada hacen golpes aéreos.
 - Los especiales tienen una **recarga** (las barritas debajo de la vida).
 - **Reventada** (el remate final, lo que en otros juegos sería la "fatality"): en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
-- **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 5 segundos. Hace efecto una vez cada 12 segundos.
+- **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 6 segundos. Hace efecto una vez cada 12 segundos.
+- **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora.
+- **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo.
+- **Química de Quirce** (emote 2): se toma una poción al azar: +20% de vida, velocidad x1,25 o +25% de fuerza (5 segundos). Hace efecto una vez cada 12 segundos.
 - `F1` muestra las cajas de golpe (modo debug): verde = donde te pueden pegar, rojo = lo que pega.
 
 ---
@@ -49,6 +52,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
 | **Ignasape19** | 4 | 4 | 3.5 | Mancuernazo (mancuerna en arco: le pega hasta al que salta) | Pedo Tóxico (nube que saca vida 5 segundos) | ¡Súper choque! (bue, 3 insulinas como dardos y un hombrazo que lo manda a volar) |
+| **Quirce** | 3.75 | 3.5 | 4.5 | Peluches de Miku (2 cargas) | Triple Dash (combo de 3 golpes si apretás a tiempo) | Concierto sorpresa (baja Miku de un portal y cae un Teto gigante) |
 
 Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria. El press militar de Ignasape19 (emote 2) le da +20% de fuerza por 5 segundos, una vez cada 12.
 
