@@ -10,7 +10,7 @@
 //  Especiales:
 //   1) Revolea una mancuerna que hace un ARCO (no va derecho como el fernet).
 //   2) Se da vuelta y suelta un pedo: una nube que le saca vida al rival 5 segundos.
-//      EASTER EGG: si se tira MÁS de 6 en un round, "boe... no": se le escapó algo más
+//      EASTER EGG: si se tira MÁS de 6 en toda la pelea (sumando los rounds), "boe... no": se le escapó algo más
 //      y queda con el short manchado (se ve cuando se da vuelta). Los pedos que siguen
 //      en esa pelea los tira triste y avergonzado.
 //
@@ -182,7 +182,7 @@ const Ignasape19 = {
       preparacion: 18, recuperacion: 24,
       textoCarga: '*se da vuelta*', textoSuelta: '¡PRRRT!',
       nube: { duracion: 300, cada: 15, danio: 12, velocidad: 1.1, radio: 30 },
-      // easter egg: al séptimo pedo del round (más de 6)
+      // easter egg: al séptimo pedo de la pelea, sumando todos los rounds (más de 6)
       accidente: { masDe: 6, espera: 16, duracion: 80, frase: 'Boe... no.' },
     },
   ],

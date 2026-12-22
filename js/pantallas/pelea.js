@@ -511,6 +511,7 @@ const PantallaPelea = {
       }
       const resultado = victima.recibirGolpe(hb.golpe, atacante);
       if (resultado !== 'nada' && hb.alConectar) hb.alConectar(victima);
+      if (resultado === 'bloqueo' && hb.golpe.rebote) atacante.rebotar(hb.golpe.rebote);   // chocó contra el bloqueo
       this.efectosDeGolpe(resultado, hb.golpe, hb.rect, hurt);
     }
 

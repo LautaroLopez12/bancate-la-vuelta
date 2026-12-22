@@ -184,6 +184,9 @@ const CPU = {
     const cerca = distancia < this.alcance(yo, rival);
     const r = azar(0, 1);
 
+    // El rival chocó contra el bloqueo y quedó regalado: contraataca (los niveles fáciles a veces no se avivan)
+    if (rival.estado === 'tambaleo' && azar(0, 1) < n.combo) { this.plan = cerca ? 'golpe' : 'acercarse'; return; }
+
     // ¿Algún especial que convenga a esta distancia y esté cargado?
     const especial = this.especialQueConviene(yo, distancia);
     if (especial !== null && azar(0, 1) < n.especiales * 0.5) { this.plan = 'especial' + (especial + 1); return; }

@@ -75,6 +75,7 @@ function poseHumanaBase(l) {
     case 'salto': return P.salto;
     case 'agachado': return P.agachado;
     case 'bloqueo': return l.agachado ? P.bloqueoBajo : P.bloqueo;
+    case 'tambaleo': return Object.assign({}, P.golpeado, { lean: -20 + Math.sin(f * 0.3) * 8 });
     case 'golpeado': return l.agachado ? Object.assign({}, P.agachado, { lean: 5, cara: 'dolor' }) : P.golpeado;
     case 'aturdido':
     case 'mareado': {

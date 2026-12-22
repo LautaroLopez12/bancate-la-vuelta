@@ -13,6 +13,7 @@
 //   - dos toques para atrás:            esquive largo
 //   - dos toques para adelante:         ataque sorpresa (y de ahí puede salir pegando)
 //   - en el aire, dos veces patada:     patada voladora con dash
+//  Ojo: si le bloquean un dash que pega, choca, casi se cae para atrás y queda regalado medio segundo.
 //
 //  Especiales:
 //   1) Peluches de Miku: tiene uno en cada bolsillo (2 cargas, como el canto de Raquel).
@@ -24,6 +25,10 @@
 //
 //  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
 //  Originales en assets/sprites/quirce/_originales-ia/.
+
+// Frames que queda tambaleando si le bloquean un dash. El rival tarda 6 en salir del bloqueo
+// (blockstun), así que le quedan 30 libres = medio segundo para contraatacar.
+const REBOTE_QUIRCE = 36;
 
 const Quirce = {
   // ---------- 1) Datos ----------
@@ -58,14 +63,13 @@ const Quirce = {
   sprites: {
     carpeta: 'assets/sprites/quirce/',
     ancla: { x: 160, y: 232 },
-    // con la espada gigante no entran en 320x240: van en un cuadro de 480x400 con los pies en 240,392
-    // (Miku también: las coletas ocupan mucho lugar)
-    anclas: Object.fromEntries(['fatality_pose', 'miku_cae1', 'miku_cae2', 'miku_aterriza', 'miku_pose']
+    // Miku no entra en 320x240 (las coletas ocupan mucho lugar): va en un cuadro de 480x400 con los pies en 240,392
+    anclas: Object.fromEntries(['miku_cae1', 'miku_cae2', 'miku_aterriza', 'miku_pose']
       .map((n) => [n, { x: 240, y: 392 }])),
     pixelesPorUnidad: 2,
     // agachado: el dibujo salió con la cabeza más grande que parado; lo achicamos para que mida igual
     // dibujos que salieron de otro tamaño: se agrandan/achican para que Quirce mida siempre lo mismo
-    escalas: { agachado_1: 0.8, entrada_1: 0.94, entrada_3: 0.94, fatality_pose: 0.94, seleccion_1: 1.05 },
+    escalas: { agachado_1: 0.8, entrada_1: 0.94, entrada_3: 0.94, seleccion_1: 1.05 },
     animaciones: {
       guardia:        { cuadros: 2, fps: 2 },
       caminar:        { archivos: ['caminar_1', 'guardia_1'], fps: 6 },
@@ -95,7 +99,7 @@ const Quirce = {
              'peluche_bolsillos', 'peluche_tira1', 'peluche_tira2', 'peluche_miku', 'peluche_teto',
              'dash_remate', 'dash_rodilla',
              'fatality_senala', 'fatality_prepara', 'fatality_miku', 'miku_cae1', 'miku_cae2', 'miku_aterriza', 'miku_pose',
-             'fatality_pose', 'seleccion_1'],
+             'seleccion_1'],
 
     elegir(l) {
       const f = l.frameEstado;
@@ -113,7 +117,12 @@ const Quirce = {
         if (f < POCIONES_QUIRCE.mezcla) return 'especial1_mezcla';
         return { vida: 'especial1_roja', velocidad: 'pocion_velocidad', fuerza: 'pocion_fuerza' }[l.pocion];
       }
-      if (l.estado === 'victoria') return 'fatality_pose';
+      if (l.estado === 'victoria') return 'seleccion_1';      // con la pelota de básquet bajo el brazo
+      if (l.estado === 'tambaleo') {
+        // tirado para atrás con una pierna colgando, haciendo equilibrio; al final apoya el pie
+        if (!l.enAire && l.duracionEstado - f < 7) return 'golpeado_1';
+        return { archivo: 'dashAtras_1', giro: -17 - 9 * Math.sin(f * 0.3) };
+      }
       return null;
     },
   },
@@ -161,7 +170,7 @@ const Quirce = {
       pose: { pF1: 120, pF2: 10, pA1: -30, pA2: -60, lean: -10 },
     },
     patadaDash: {  // en el aire, dos veces patada: sale en diagonal con la patada (una por salto)
-      startup: 3, active: 12, recovery: 10, danio: 60, hitstun: 20, blockstun: 12, empuje: 3.4, altura: 'alto', aire: true,
+      startup: 3, active: 12, recovery: 10, danio: 60, hitstun: 20, blockstun: 6, empuje: 3.4, altura: 'alto', aire: true, rebote: REBOTE_QUIRCE,
       dash: { velocidad: 7, baja: 2.6 },
       hitbox: { x: 4, y: -48, w: 42, h: 44 },
       pose: { pF1: 100, pF2: 0, pA1: -30, pA2: -60, lean: -20 },
@@ -175,7 +184,7 @@ const Quirce = {
     adelante: {                    // ataque sorpresa: pega poquito, lo bueno es salir pegando de ahí
       velocidad: 8, duracion: 14, recuperacion: 8,
       hitbox: { x: 4, y: -70, w: 26, h: 40 },
-      golpe: { danio: 26, hitstun: 17, blockstun: 9, empuje: 1 },
+      golpe: { danio: 26, hitstun: 17, blockstun: 6, empuje: 1, rebote: REBOTE_QUIRCE },
     },
   },
 
@@ -202,7 +211,7 @@ const Quirce = {
       viaje: 7,                // frames que tarda en llegar hasta el rival en los dashes 2 y 3
       hitbox: { x: 4, y: -76, w: 30, h: 60 },
       golpes: [
-        { danio: 72, empuje: 0.4, lanza: 8.6, blockstun: 14 },                                      // el doble que una piña; lo levanta
+        { danio: 72, empuje: 0.4, lanza: 8.6, blockstun: 6, rebote: REBOTE_QUIRCE },                                      // el doble que una piña; lo levanta
         { danio: 44, empuje: 0.6, lanza: -9, imbloqueable: true, texto: '¡PA\' ABAJO!' },            // lanza negativo = para abajo
         { danio: 58, empuje: 4, lanza: 3.6, imbloqueable: true, pegaEnElPiso: true, texto: '¡RODILLAZO!' },
       ],
@@ -265,7 +274,7 @@ const Quirce = {
     },
   },
 
-  // VICTORIA: la pose con la espada al hombro y la pelota bajo el brazo, y la frase
+  // VICTORIA: parado con la pelota de básquet bajo el brazo, y la frase
   victoria: {
     duracion: 170,
     cadaFrame(l, f) {

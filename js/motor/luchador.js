@@ -15,6 +15,7 @@
 //    especial                           -> está haciendo una habilidad especial
 //    dash                               -> se desliza a toda velocidad (dos toques adelante o atrás; por ahora solo Quirce)
 //    bloqueo                            -> está cubriéndose de un golpe
+//    tambaleo                           -> le bloquearon un golpe con "rebote" (los dashes de Quirce): casi se cae y queda regalado
 //    golpeado                           -> le pegaron, no puede hacer nada un ratito
 //    aturdido                           -> mareado por el estornudo
 //    volando, caido, levantarse         -> lo tiraron
@@ -52,6 +53,10 @@ class Luchador {
 
     // Apariencia: si los dos eligen el mismo personaje, el J2 usa otros colores
     this.apariencia = Object.assign({}, pj.apariencia, colorAlternativo ? pj.aparienciaAlternativa : {});
+
+    // Cuántas veces tiró cada especial en TODA la pelea (el "boe no" de Ignasape19). Va acá y no en
+    // reiniciar(), porque reiniciar() se llama en cada round y lo volvería a poner en 0.
+    this.usosEspecial = [0, 0];
 
     this.reiniciar(x, mira);
   }
@@ -103,7 +108,6 @@ class Luchador {
     this.datosAnimacion = {};
     this.sinControl = false;
     this.sinEspeciales = false;
-    this.usosEspecial = [0, 0];        // cuántas veces tiró cada especial en este round (el "boe no" de Ignasape19)
   }
 
   cambiarEstado(nuevo, duracion = 0) {
@@ -204,6 +208,15 @@ class Luchador {
     this.esperaDash = this.pj.dash.espera;
     Sonido.reproducir('aire');
     Efectos.polvo(this.x, CONFIG.SUELO, 5);
+  }
+
+  // Chocó contra un bloqueo: rebota un poquito para atrás y queda "frames" sin poder hacer nada
+  // (ni cubrirse). Es la oportunidad del rival para contraatacar. Lo pide el golpe con  rebote.
+  rebotar(frames) {
+    this.cambiarEstado('tambaleo', frames);
+    this.vx = -this.mira * (this.enAire ? 0.3 : 1.2);
+    if (this.enAire) this.vy = -1;
+    Efectos.texto(this.x, this.y - 104, '¡uh!', { tam: 18, vida: 30, color: '#d8f5ff' });
   }
 
   // La silueta que queda atrás cuando va a toda velocidad
@@ -433,6 +446,10 @@ class Luchador {
       case 'bloqueo':
         if (this.duracionEstado > 0 && f >= this.duracionEstado) this.cambiarEstado(this.agachado ? 'agachado' : 'quieto');
         break;
+      case 'tambaleo':
+        // si lo bloquearon en el aire, primero cae (aterrizar vuelve a poner frameEstado en 0)
+        if (!this.enAire && f >= this.duracionEstado) this.cambiarEstado('quieto');
+        break;
       case 'aturdido':
         this.vx *= 0.8;
         if (f % 14 === 0) Efectos.particula({ x: this.x + azar(-10, 10), y: this.y - 98, vx: azar(-0.4, 0.4), vy: -0.2, vida: 30, color: '#ffe066', tam: 3, forma: 'estrella' });
@@ -482,7 +499,7 @@ class Luchador {
       if (this.y >= CONFIG.SUELO) this.aterrizar();
     } else {
       this.x += this.vx;
-      if (['golpeado', 'bloqueo', 'caido', 'aturdido'].includes(this.estado)) this.vx *= 0.86;
+      if (['golpeado', 'bloqueo', 'caido', 'aturdido', 'tambaleo'].includes(this.estado)) this.vx *= 0.86;
     }
     this.x = limitar(this.x, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
   }
@@ -501,6 +518,10 @@ class Luchador {
       Efectos.polvo(this.x, CONFIG.SUELO, 3);
       this.vx = 0;
       this.cambiarEstado('quieto');
+    } else if (this.estado === 'tambaleo') {
+      Efectos.polvo(this.x, CONFIG.SUELO, 3);
+      this.vx = 0;
+      this.frameEstado = 0;            // el tambaleo se cuenta entero desde que toca el piso
     }
   }
 
