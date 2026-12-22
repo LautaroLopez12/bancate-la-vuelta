@@ -51,7 +51,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 | **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡¡CHAQUE!! ¡ACHÁ! (rayo que desintegra) |
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
-| **Ignasape19** | 4 | 4 | 3.5 | Mancuernazo (mancuerna en arco: le pega hasta al que salta) | Pedo Tóxico (nube que saca vida 5 segundos) | ¡Súper choque! (bue, 3 insulinas como dardos y un hombrazo que lo manda a volar) |
+| **Ignasape19** | 4 | 4 | 3.5 | Mancuernazo (mancuerna en arco: le pega hasta al que salta) | Pedo Tóxico (nube que saca vida 5 segundos; ojo si tira más de 6 en un round...) | ¡Súper choque! (bue, 3 insulinas como dardos y un hombrazo que lo manda a volar) |
 | **Quirce** | 3.75 | 3.5 | 4.5 | Peluches de Miku (2 cargas) | Triple Dash (combo de 3 golpes si apretás a tiempo) | Concierto sorpresa (baja Miku de un portal y cae un Teto gigante) |
 
 Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria. El press militar de Ignasape19 (emote 2) le da +20% de fuerza por 5 segundos, una vez cada 12.

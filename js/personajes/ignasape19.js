@@ -10,9 +10,15 @@
 //  Especiales:
 //   1) Revolea una mancuerna que hace un ARCO (no va derecho como el fernet).
 //   2) Se da vuelta y suelta un pedo: una nube que le saca vida al rival 5 segundos.
+//      EASTER EGG: si se tira MÁS de 6 en un round, "boe... no": se le escapó algo más
+//      y queda con el short manchado (se ve cuando se da vuelta). Los pedos que siguen
+//      en esa pelea los tira triste y avergonzado.
 //
 //  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
 //  Originales en assets/sprites/ignasape19/_originales-ia/.
+
+// Los dibujos donde se le ve la cola (ahí va la mancha del easter egg)
+const DE_ESPALDAS = ['especial2_1', 'boe_no_1', 'pedo_triste_1'];
 
 const Ignasape19 = {
   // ---------- 1) Datos ----------
@@ -75,8 +81,12 @@ const Ignasape19 = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+    extras: ['pedo_nube', 'boe_no_1', 'pedo_triste_1', ...DE_ESPALDAS.map((d) => 'mancha_' + d), 'especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
              'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
+
+    // Easter egg: la mancha del short va encima del dibujo (mancha_<dibujo>.png). Solo se ve de
+    // espaldas: los dibujos de costado no tienen mancha.
+    encima(l, archivo) { return l.manchado && DE_ESPALDAS.includes(archivo) ? 'mancha_' + archivo : null; },
 
     elegir(l) {
       const f = l.frameEstado;
@@ -89,6 +99,11 @@ const Ignasape19 = {
           const carga = Sprites.tiene(Ignasape19, 'especial1_carga') ? 'especial1_carga' : 'guardia_1';
           return f < 10 ? carga : 'especial1_1';
         }
+        // easter egg: se agarra la cola con las dos manos, sorprendido y asqueado
+        const def = l.especial.def;
+        if (l.especial.datos.accidente && f >= def.preparacion + def.accidente.espera && Sprites.tiene(Ignasape19, 'boe_no_1')) return 'boe_no_1';
+        // si ya le pasó, los pedos que siguen los tira triste y muerto de vergüenza
+        if (l.manchado && Sprites.tiene(Ignasape19, 'pedo_triste_1')) return 'pedo_triste_1';
         return 'especial2_1';                                                                  // de espaldas: pedo
       }
       if (l.estado === 'emote') {
@@ -167,6 +182,8 @@ const Ignasape19 = {
       preparacion: 18, recuperacion: 24,
       textoCarga: '*se da vuelta*', textoSuelta: '¡PRRRT!',
       nube: { duracion: 300, cada: 15, danio: 12, velocidad: 1.1, radio: 30 },
+      // easter egg: al séptimo pedo del round (más de 6)
+      accidente: { masDe: 6, espera: 16, duracion: 80, frase: 'Boe... no.' },
     },
   ],
 

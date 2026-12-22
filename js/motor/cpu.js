@@ -216,7 +216,7 @@ const CPU = {
       enamoradas: distancia > 70,                // las enamoradas entran por detrás del rival
       nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube
       canto: distancia > 70 && distancia < 230,  // la onda del canto llega a medio escenario
-      familia: distancia > 60,                   // Metralleta o los perros vienen a ayudar
+      familia: distancia > 60,                   // Metralleta, Quirce o los perros vienen a ayudar
       peluches: distancia > 70,                  // los peluches de Quirce: de lejos
       comboDash: distancia > 30 && distancia < 150,  // el dash de Quirce llega a esta distancia
       tijeras: distancia > 40 && distancia < 140,   // el salto con tijeretazos de Charlie
