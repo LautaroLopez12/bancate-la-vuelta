@@ -207,10 +207,10 @@ const MetralletaLopez = {
       cadaFrame(l, f) {
         if (f !== 90) return;
         Efectos.texto(l.x, l.y - 100, 'ahh...', { tam: 16, vida: 30 });
-        // La birra da un poquito de vida (6%) y un boost de fuerza (+25%) por 5 segundos.
+        // La birra da un poquito de vida (6%) y un boost de fuerza (+25%) por 6 segundos.
         // Para que no se pueda abusar, hace efecto una vez cada 12 segundos.
         if (l.esperaBirra > 0) return;
-        l.darBoost(Math.round(l.vidaMax * 0.06), 1.25, 5 * 60);
+        l.darBoost(Math.round(l.vidaMax * 0.06), 1.25, 6 * 60);
         l.esperaBirra = 12 * 60;
         Efectos.texto(l.x, l.y - 120, '¡+FUERZA!', { tam: 22, color: '#ff8a1e', vida: 50 });
       },

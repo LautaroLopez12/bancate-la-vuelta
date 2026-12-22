@@ -188,7 +188,7 @@ const PantallaPelea = {
       const ganador = this.ganadorRound, perdedor = this.rivalDe(ganador);
       const cosas = [ganador];
       if (!perdedor.oculto) cosas.push(perdedor);
-      for (const e of this.entidades) if (e instanceof Actor && !e.oculto) cosas.push(e);
+      for (const e of this.entidades) if ((e instanceof Actor || e.enCamara) && !e.oculto) cosas.push(e);
       for (const l of Companero.luchadoresAyudando(this)) if (!l.oculto) cosas.push(l);
       Camara.encuadrar(cosas);
     } else if ((this.fase === 'victoria' || this.fase === 'resultado') && this.ganadorRound) {
@@ -432,7 +432,7 @@ const PantallaPelea = {
 
   empezarVictoria(ganador) {
     const perdedor = this.rivalDe(ganador);
-    this.entidades = this.entidades.filter((e) => !(e instanceof Actor));
+    this.entidades = this.entidades.filter((e) => !(e instanceof Actor || e.soloReventada));
     if (!this.fatalityHecha && perdedor.estado !== 'ko') {
       perdedor.cambiarEstado('ko');
       perdedor.y = CONFIG.SUELO;
@@ -590,15 +590,16 @@ const PantallaPelea = {
 
     // El que está atacando se dibuja adelante
     // (alFrente: una cinemática puede pedir que alguien vaya adelante, ej: la tabla de Raquel)
-    const adelante = (l) => (l.alFrente || l.estado === 'ataque' || l.estado === 'especial' ? 1 : 0);
+    const adelante = (l) => (l.alFrente || ['ataque', 'especial', 'dash'].includes(l.estado) ? 1 : 0);
     const orden = [this.l1, this.l2].sort((a, b) => adelante(a) - adelante(b));
-    for (const e of this.entidades) if (e instanceof Actor) e.dibujar(ctx);
+    const atras = (e) => e instanceof Actor || e.atras;   // van detrás de los luchadores (ej: Miku en la reventada de Quirce)
+    for (const e of this.entidades) if (atras(e)) e.dibujar(ctx);
     for (const l of Companero.luchadoresAyudando(this)) if (!l.oculto) dibujarLuchador(ctx, l);   // atrás de los que pelean
     for (const l of orden) {
       if (l.x < -100 || l.x > CONFIG.ANCHO + 100) continue;
       dibujarLuchador(ctx, l);
     }
-    for (const e of this.entidades) if (!(e instanceof Actor)) e.dibujar(ctx);
+    for (const e of this.entidades) if (!atras(e)) e.dibujar(ctx);
     Efectos.dibujarParticulas(ctx);
     this.escenario.dibujarFrente(ctx, this.tiempo);
     if (CONFIG.DEBUG) this.dibujarCajas(ctx);

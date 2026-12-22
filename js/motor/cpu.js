@@ -61,6 +61,8 @@ const CPU = {
     this.esperaCubrirse = 0;
     this.comboVisto = null;
     this.sigueCombo = false;
+    this.sigueDash = false;
+    this.ventanaVista = null;    // la última ventana del combo de dashes que ya "vio"
   },
 
   // Se llama cada frame desde la pelea, DESPUÉS de leer teclado/joysticks.
@@ -99,7 +101,7 @@ const CPU = {
     const atras = dx > 0 ? 'izq' : 'der';
 
     // ---- 1) ¿Me están por pegar? ----
-    const rivalAtaca = (rival.estado === 'ataque' || rival.estado === 'especial') && distancia < 150;
+    const rivalAtaca = ['ataque', 'especial', 'dash'].includes(rival.estado) && distancia < 150;
     const proyectil = mundo.entidades.find((e) => e.dueno === rival && e.hitbox() && Math.abs(e.x - yo.x) < 110);
     // un "nombre" para el peligro, así se da cuenta cuando empieza uno nuevo
     const amenaza = rivalAtaca ? rival.estado + ':' + (rival.ataque ? rival.ataque.nombre : 'especial') : (proyectil ? 'proyectil' : null);
@@ -131,6 +133,18 @@ const CPU = {
       return;
     }
     this.comboVisto = null;
+
+    // ---- 2b) Combo de dashes de Quirce: ¿aprieta a tiempo para seguirlo? (una "moneda" por ventana) ----
+    if (yo.estado === 'especial' && yo.especial.def.tipo === 'comboDash') {
+      const d = yo.especial.datos;
+      if (d.ventana && d.ventana !== this.ventanaVista) {
+        this.ventanaVista = d.ventana;
+        this.sigueDash = azar(0, 1) < n.combo;
+      }
+      // espera unos frames: al pegar todo se congela un toque, y lo que aprieta ahí no cuenta
+      if (d.ventana && this.sigueDash && yo.frameEstado - d.desde >= 6) this.tocar(boton, 'especial2');
+      return;
+    }
 
     // ---- 3) Plan nuevo cada tanto ----
     if (--this.espera <= 0) {
@@ -203,7 +217,8 @@ const CPU = {
       nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube
       canto: distancia > 70 && distancia < 230,  // la onda del canto llega a medio escenario
       familia: distancia > 60,                   // Metralleta, Quirce o los perros vienen a ayudar
-      quimica: distancia > 60,                   // las pociones de Quirce (la verde y la violeta, de lejos)
+      peluches: distancia > 70,                  // los peluches de Quirce: de lejos
+      comboDash: distancia > 30 && distancia < 150,  // el dash de Quirce llega a esta distancia
       tijeras: distancia > 40 && distancia < 140,   // el salto con tijeretazos de Charlie
       leroy: distancia > 50,                     // Leroy arrastra a Charlie hasta el rival
     };

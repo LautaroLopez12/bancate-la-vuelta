@@ -191,53 +191,67 @@ class Mancuerna {
   }
 }
 
-class Pocion {
-  // La poción violeta de Quirce: la revolea en ARCO (como la mancuerna) y
-  // revienta con un chapuzón violeta cuando pega o toca el piso.
-  constructor(dueno, x, y, vx, vy, golpe, gravedad = 0.18) {
+class Peluche {
+  // El peluche de Miku que revolea Quirce: va girando con un arco suave (vy + gravedad).
+  // Es de peluche: no se rompe. Cuando pega rebota para arriba, y en el piso queda un ratito.
+  // datos = { dibujo (archivo en la carpeta de Quirce), alto (unidades del mundo) }
+  constructor(dueno, x, y, vx, vy, gravedad, golpe, datos) {
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.vx = vx; this.vy = vy;
     this.gravedad = gravedad;
     this.golpe = golpe;
+    this.datos = datos;
     this.angulo = 0;
     this.vivo = true;
+    this.pego = false;               // ya le pegó a alguien (o ya tocó el piso): no pega más
+    this.enElPiso = 0;
   }
 
   actualizar() {
+    if (this.enElPiso) {
+      if (++this.enElPiso > 50) this.vivo = false;
+      return;
+    }
     this.x += this.vx;
     this.y += this.vy;
     this.vy += this.gravedad;
-    this.angulo += 0.3 * Math.sign(this.vx);
-    if (this.y >= CONFIG.SUELO - 3) this.romper();
-    if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;
+    this.angulo += 0.16 * Math.sign(this.vx);
+    const piso = CONFIG.SUELO - this.datos.alto / 2;
+    if (this.y >= piso) {
+      this.y = piso;
+      this.pego = true;
+      if (this.vy > 1.6) {           // todavía trae fuerza: pica una vez más
+        this.vy *= -0.45;
+        this.vx *= 0.5;
+      } else {
+        this.enElPiso = 1;
+        this.angulo = 0;             // queda sentadito
+      }
+    }
+    if (this.x < -30 || this.x > CONFIG.ANCHO + 30) this.vivo = false;
   }
 
-  hitbox() { return { x: this.x - 5, y: this.y - 6, w: 10, h: 12 }; }
+  hitbox() {
+    if (this.pego) return null;
+    return { x: this.x - 9, y: this.y - 9, w: 18, h: 18 };
+  }
 
-  alPegar() { this.romper(); }
-
-  romper() {
-    if (!this.vivo) return;
-    this.vivo = false;
-    Sonido.reproducir('vidrio');
-    for (let i = 0; i < 16; i++) {
-      Efectos.particula({ x: this.x, y: this.y, vx: azar(-2.5, 2.5), vy: azar(-3.5, -0.5), gravedad: 0.22,
-                          vida: azar(15, 30), color: i % 3 === 0 ? '#f0d6ff' : '#9b3fe0', tam: azar(1.5, 3) });
-    }
+  alPegar() {
+    this.pego = true;
+    this.vx *= -0.3;
+    this.vy = -3;
+    this.gravedad = 0.3;
+    Efectos.texto(this.x, this.y - 16, '¡PUF!', { tam: 18, color: '#7df3ea', vida: 30 });
+    Efectos.chispas(this.x, this.y, '#7df3ea', 6);
   }
 
   dibujar(ctx) {
     ctx.save();
+    ctx.globalAlpha = this.enElPiso > 30 ? 1 - (this.enElPiso - 30) / 20 : 1;
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angulo);
-    // frasco redondo con cuello y corcho
-    circulo(ctx, 0, 1.5, 4.4, '#1c0f24');
-    circulo(ctx, 0, 1.5, 3.6, '#9b3fe0');
-    circulo(ctx, -1.2, 0.3, 1.1, '#e6c8ff');
-    ctx.fillStyle = '#1c0f24'; ctx.fillRect(-1.8, -6, 3.6, 4);
-    ctx.fillStyle = '#c7a6e8'; ctx.fillRect(-1.2, -5.4, 2.4, 3);
-    ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-1.5, -7.6, 3, 2);
+    Sprites.dibujarSuelto(ctx, this.dueno.pj, this.datos.dibujo, this.datos.alto);
     ctx.restore();
   }
 }
@@ -336,95 +350,6 @@ class NubeToxica {
       circulo(ctx, x - abre, y - 1.1, 0.9, '#e9f5d0');
       circulo(ctx, x + abre, y - 1.1, 0.9, '#e9f5d0');
       circulo(ctx, x, y, 1.2, '#16180f');                           // el cuerpito
-    }
-    ctx.restore();
-  }
-}
-
-class CharcoVeneno {
-  // La poción verde de Quirce: se rompe contra el piso y queda un charco verde que burbujea.
-  // Se dibuja en una grilla de "píxeles gordos" (de a 2 unidades), así se ve pixelado:
-  // el borde ondula de a cuadraditos, hay burbujas que suben y revientan, y vapor verde arriba.
-  // Mientras el rival esté parado adentro, le va sacando vida (como la nube de Ignasape19).
-  constructor(dueno, x, y, direccion, datos) {
-    this.dueno = dueno;
-    this.x = x; this.y = y;          // y = el piso
-    this.datos = datos;              // { duracion, cada, danio, radio, texto }
-    this.frame = 0;
-    this.vivo = true;
-    this.avisado = false;
-    this.burbujas = [];
-    this.fase = azar(0, 6);
-  }
-
-  // medio ancho del charco: se desparrama rápido al romperse y después se queda
-  radio() { return this.datos.radio * Math.min(1, 0.25 + this.frame / 18); }
-
-  actualizar(mundo) {
-    this.frame++;
-    if (this.frame >= this.datos.duracion) { this.vivo = false; return; }
-    // burbujas nuevas
-    if (this.frame % 7 === 0) this.burbujas.push({ dx: azar(-0.8, 0.8), alto: 0, max: azar(2, 6), vida: 0 });
-    for (const b of this.burbujas) { b.vida++; b.alto += 0.25; }
-    this.burbujas = this.burbujas.filter((b) => b.alto < b.max);
-
-    const rival = mundo.rivalDe(this.dueno);
-    const caja = rival.hurtbox();
-    if (!caja) return;
-    const r = this.radio();
-    // solo si tiene los pies en el charco (si salta por arriba, no le hace nada)
-    const pisa = caja.x < this.x + r && caja.x + caja.w > this.x - r && caja.y + caja.h >= this.y - 4;
-    if (!pisa) return;
-    if (!this.avisado) {
-      this.avisado = true;
-      Efectos.texto(rival.x, rival.y - 100, this.datos.texto || '¡VENENO!', { tam: 20, color: '#b6f26a', vida: 50 });
-    }
-    if (this.frame % this.datos.cada === 0) {
-      rival.vida = Math.max(1, rival.vida - Math.round(this.datos.danio * this.dueno.fuerza));
-      Efectos.particula({ x: rival.x + azar(-8, 8), y: rival.y - azar(10, 40), vx: 0, vy: -0.6, vida: 24, color: '#9df26a', tam: 2 });
-    }
-  }
-
-  hitbox() { return null; }
-
-  dibujar(ctx) {
-    const r = this.radio();
-    const P = 2;                                    // tamaño del "pixel gordo"
-    const desvanecer = Math.min(1, (this.datos.duracion - this.frame) / 40);
-    const t = this.frame;
-    ctx.save();
-    ctx.globalAlpha = desvanecer;
-    // el charco: columnas de píxeles; el grosor de cada columna sube y baja con una onda
-    for (let px = -r; px <= r; px += P) {
-      const u = px / r;                             // -1 a 1
-      const forma = Math.sqrt(Math.max(0, 1 - u * u));               // más gordo en el medio
-      const onda = Math.sin(t * 0.12 + px * 0.35 + this.fase) * 0.8 + Math.sin(t * 0.07 - px * 0.2) * 0.6;
-      const alto = Math.max(0, Math.round((forma * 4 + onda * forma) / P)) * P;
-      if (alto <= 0) continue;
-      const x = Math.round((this.x + px) / P) * P;
-      ctx.fillStyle = '#2f6b12';                    // borde oscuro
-      ctx.fillRect(x, this.y - alto - P, P, alto + P);
-      ctx.fillStyle = '#5fbf1f';                    // el líquido
-      ctx.fillRect(x, this.y - alto, P, alto);
-      // brillitos que se mueven por arriba
-      if ((Math.floor(px / P) + Math.floor(t / 6)) % 9 === 0) { ctx.fillStyle = '#c8ff7a'; ctx.fillRect(x, this.y - alto, P, P); }
-    }
-    // burbujas: suben un poquito y revientan
-    for (const b of this.burbujas) {
-      const x = Math.round((this.x + b.dx * r) / P) * P;
-      const y = Math.round((this.y - 4 - b.alto) / P) * P;
-      ctx.fillStyle = b.alto > b.max - 1 ? '#e6ffb8' : '#8ee03a';
-      ctx.fillRect(x, y, P, P);
-      if (b.alto > b.max - 1) { ctx.fillRect(x - P, y - P, P, P); ctx.fillRect(x + P, y - P, P, P); }
-    }
-    // vapor verde que sube (cuadraditos transparentes)
-    for (let i = 0; i < 6; i++) {
-      const ciclo = (t * 0.6 + i * 23) % 40;
-      const x = Math.round((this.x + Math.sin(i * 2.1 + this.fase) * r * 0.7 + Math.sin(t * 0.05 + i) * 2) / P) * P;
-      const y = Math.round((this.y - 6 - ciclo) / P) * P;
-      ctx.globalAlpha = desvanecer * 0.35 * (1 - ciclo / 40);
-      ctx.fillStyle = '#9df26a';
-      ctx.fillRect(x, y, P * 2, P * 2);
     }
     ctx.restore();
   }

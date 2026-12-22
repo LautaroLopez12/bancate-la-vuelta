@@ -27,8 +27,10 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #   ('altoFijo', n) = que mida n de alto (para los perros chicos)
 #   ('cuadro', n) = una imagen CON su fondo (no se borra el magenta), de n de ancho, con
 #             borde blanco, como una foto pegada (el emote "Meme" de Alca)
+#   ('suelto', n) = un objeto recortado justo, sin cuadro ni pies, de n de alto (los peluches)
 #   ('escalaDe', 'otra_pose') = la misma escala que otra pose ya hecha
 #             (para el 2do cuadro de una carrera: así el perro no cambia de tamaño)
+ALTO_MIKU = 560      # alto de Miku parada en los originales de la reventada de Quirce (más número = más chiquita)
 AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
                 'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05, 'perreo2': 1.05}
 
@@ -215,7 +217,16 @@ PERSONAJES = {
             ('reventada_salto', 'fatality_salto'), ('reventada_corte_1', 'fatality_corte1'),
             ('reventada_corte_2', 'fatality_corte2'), ('reventada_golpe_final', 'fatality_final'),
             ('pose_final', 'fatality_pose'), ('seleccion', 'seleccion_1'),
+            # rework (21/12): dashes con el pelo invertido, peluches y la reventada con Miku
+            ('dash_adelante', 'dashAdelante_1'), ('dash_atras', 'dashAtras_1'), ('patada_dash', 'patadaDash_1'),
+            ('dash_remate', 'dash_remate'), ('dash_rodilla', 'dash_rodilla'),
+            ('peluche_bolsillos', 'peluche_bolsillos'), ('peluche_tira1', 'peluche_tira1'), ('peluche_tira2', 'peluche_tira2'),
+            ('fatality_senala', 'fatality_senala'), ('fatality_prepara', 'fatality_prepara'), ('fatality_miku', 'fatality_miku'),
         ]] + [
+            # Miku (todas a la misma escala) y los peluches (sueltos: los dibuja Sprites.dibujarSuelto)
+            ('miku_pose.png', 'miku_pose', ALTO_MIKU), ('miku_cae1.png', 'miku_cae1', ALTO_MIKU),
+            ('miku_cae2.png', 'miku_cae2', ALTO_MIKU), ('miku_aterriza.png', 'miku_aterriza', ALTO_MIKU),
+            ('peluche_miku.png', 'peluche_miku', ('suelto', 60)), ('peluche_teto.png', 'peluche_teto', ('suelto', 248)),
             ('tumbado.png', 'tumbado_1', ('ancho', 160)),
             # silla gamer + escritorio con rueditas: apaisada (672x378), ahí Quirce sale más chico
             ('especial_setup_silla.png', 'especial2_silla', 326),
@@ -223,7 +234,10 @@ PERSONAJES = {
         'boca': [],
         # con la espada gigante no entran en 320x240 -> cuadro grande (480x400, pies en 240,392)
         'grandes': ['fatality_portal1', 'fatality_portal2', 'fatality_salto', 'fatality_corte1',
-                    'fatality_corte2', 'fatality_final', 'fatality_pose'],
+                    'fatality_corte2', 'fatality_final', 'fatality_pose',
+                    'miku_pose', 'miku_cae1', 'miku_cae2', 'miku_aterriza'],
+        # la poción de la vida (aura roja) pintada de otros colores: (de, a, vuelta en la rueda de colores)
+        'tenir': [('especial1_roja', 'pocion_velocidad', 0.53), ('especial1_roja', 'pocion_fuerza', 0.11)],
     },
     'charlie': {
         'alto': 156,      # el petiso: entre Raquel y Alca
@@ -269,7 +283,15 @@ POSES = DATOS['poses']
 BOCA = DATOS['boca']
 
 
+def es_verde(a):
+    # algunos dibujos van sobre fondo VERDE (el peluche rosa de Teto se confundiría con el magenta)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (g > 120) & (g - r > 60) & (g - b > 60)
+
+
 def es_fondo(a):
+    if es_verde(a[2, 2]):
+        return es_verde(a)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
     return (r > 140) & (b > 90) & (g < 110) & (r - g > 80) & (b - g > 40)
 
@@ -282,6 +304,12 @@ def recortar(path):
     return img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
 
 
+def sacar_verde(a):
+    # lo mismo que sacar_magenta, para los de fondo verde: el verde nunca más alto que el rojo o el azul
+    a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]))
+    return a
+
+
 def sacar_magenta(a):
     # los bordes quedan rosados: les bajamos el rojo y el azul
     r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
@@ -291,12 +319,12 @@ def sacar_magenta(a):
     return a
 
 
-def escalar(img, k):
+def escalar(img, k, limpiar=sacar_magenta):
     w, h = img.size
     im = img.convert('RGBa').resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS).convert('RGBA')
     a = np.asarray(im).copy()
     a[..., 3] = np.where(a[..., 3] >= 110, 255, 0)
-    return Image.fromarray(sacar_magenta(a), 'RGBA')
+    return Image.fromarray(limpiar(a), 'RGBA')
 
 
 def centro_torso(img):
@@ -369,6 +397,17 @@ def cuadro_foto(path, ancho):
     return marco
 
 
+def tenir(img, vuelta):
+    # cambia el color solo de lo rojo fuerte (el aura y la poción), no de la piel ni la ropa
+    a = np.asarray(img).copy()
+    hsv = np.asarray(img.convert('RGB').convert('HSV')).copy()
+    h, sat, val = hsv[..., 0].astype(int), hsv[..., 1], hsv[..., 2]
+    rojo = ((h < 10) | (h > 215)) & (sat > 135) & (val > 90)
+    hsv[..., 0] = np.where(rojo, (h + round(vuelta * 255)) % 256, h).astype(np.uint8)
+    a[..., :3] = np.where(rojo[..., None], np.asarray(Image.fromarray(hsv, 'HSV').convert('RGB')), a[..., :3])
+    return Image.fromarray(a, 'RGBA')
+
+
 hechos = {}
 escalas = {}     # nombre de la pose -> cuánto la achicamos (para 'escalaDe')
 for archivo, nombre, modo in POSES:
@@ -381,6 +420,14 @@ for archivo, nombre, modo in POSES:
         print(nombre, marco.size, '(foto)')
         continue
     fig = recortar(ruta)
+    if isinstance(modo, tuple) and modo[0] == 'suelto':
+        verde = es_verde(np.asarray(Image.open(ruta).convert('RGB')).astype(int)[2, 2])
+        chico = escalar(fig, modo[1] / fig.size[1], sacar_verde if verde else sacar_magenta)
+        borde = Image.new('RGBA', (chico.size[0] + 2, chico.size[1] + 2), (0, 0, 0, 0))   # lugar para el contorno
+        borde.paste(chico, (1, 1), chico)
+        contorno(borde).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+        print(nombre, chico.size, '(suelto)')
+        continue
     if modo == 'alto':
         k = ALTO / fig.size[1]
     elif isinstance(modo, tuple) and modo[0] == 'ancho':
@@ -412,3 +459,8 @@ for desde, nombre in BOCA:
         chico, cx = hechos[desde]
         contorno(poner_en_cuadro(camiseta_boca(chico), cx)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
         print(nombre, '(camiseta de Boca)')
+for desde, nombre, vuelta in DATOS.get('tenir', []):
+    ruta = os.path.join(CARPETA, desde + '.png')
+    if os.path.exists(ruta):
+        tenir(Image.open(ruta).convert('RGBA'), vuelta).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
+        print(nombre, '(teñido)')

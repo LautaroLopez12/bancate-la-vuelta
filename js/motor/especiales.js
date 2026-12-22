@@ -18,7 +18,8 @@
 //    canto        -> canta y suelta una onda que va derecho hasta medio escenario (Raquel)
 //    familia      -> llama a la familia: viene Metralleta a tirar fernet, Quirce a dar un pelotazo, o Rocky con dos perros (Raquel)
 //    enamoradas   -> Alca sale corriendo asustado y tres enamoradas pasan por arriba al rival (Alca)
-//    quimica      -> mezcla químicos y le sale una de tres pociones al azar (Quirce)
+//    peluches     -> saca la mano del bolsillo y tira un peluche; tiene 2 cargas (Quirce)
+//    comboDash    -> hasta 3 dashes seguidos, si se aprieta a tiempo (Quirce)
 //    tijeras      -> salta derecho al rival tirando tijeretazos en el aire (Charlie)
 //    leroy        -> entra Leroy corriendo y arrastra a Charlie de la correa (Charlie)
 //
@@ -444,37 +445,114 @@ const TIPOS_ESPECIAL = {
     },
   },
 
-  // ---------------------------------------------------------- QUÍMICA
-  //  Quirce mezcla químicos y le sale una poción al azar (como tirar un dado de 3):
-  //   - roja:    se la toma y recupera vida (def.roja.vida = qué parte de su vida máxima)
-  //   - verde:   la tira al piso adelante suyo y queda un charco que envenena al que lo pisa (def.verde.charco)
-  //   - violeta: la revolea en arco hasta medio escenario (def.violeta = { vx, vy, gravedad, golpe })
-  quimica: {
-    iniciar(l, def) {
-      const d = l.especial.datos;
-      d.cual = elegirAlAzar(['roja', 'verde', 'violeta']);
-      Efectos.texto(l.x, l.y - 104, def.textoCarga || '*mezcla*', { tam: 14, vida: def.preparacion, color: '#d8f5ff' });
+  // ---------------------------------------------------------- PELUCHES
+  //  Quirce tiene las dos manos en los bolsillos y un peluche en cada una (2 cargas).
+  //  El primero lo tira con una mano mientras la otra sigue guardada; el segundo, con la otra.
+  //  def.peluche = { dibujo, alto, vx, vy, gravedad }
+  peluches: {
+    iniciar(l) {
+      // la carga ya se gastó: si le queda una es el primer tiro, si no le queda ninguna es el segundo
+      l.especial.datos.tiro = l.cargas[l.especial.indice] > 0 ? 1 : 2;
+    },
+    actualizar(l, def, f, mundo) {
+      l.vx = 0;
+      if (f === def.preparacion) {
+        const p = def.peluche;
+        Sonido.reproducir('aire');
+        mundo.entidades.push(new Peluche(l, l.x + l.mira * 24, l.y - 66, p.vx * l.mira, p.vy, p.gravedad, golpeConFuerza(l, def.golpe), p));
+      }
+      return f >= def.preparacion + def.recuperacion;
+    },
+  },
+
+  // ---------------------------------------------------------- COMBO DE DASHES
+  //  1) Dash contra el rival. Si pega, el rival sale para arriba y se abre una VENTANA:
+  //     def.ventana frames para volver a apretar el botón.
+  //  2) Si apretó a tiempo: sube con otro dash y lo baja de un remate con las dos manos.
+  //     Se abre otra ventana.
+  //  3) Si apretó a tiempo de nuevo: baja con un dash de rodilla y termina el combo.
+  //  Fases (en l.especial.datos.fase): 'dash1' -> 'espera' -> 'dash2' -> 'espera' -> 'dash3' -> 'fin'
+  //  Los golpes 2 y 3 no se pueden bloquear: el premio es apretar a tiempo.
+  comboDash: {
+    iniciar(l) {
+      Object.assign(l.especial.datos, { fase: 'dash1', paso: 1, desde: 0, ventana: null });
+      Sonido.reproducir('aire');
     },
     actualizar(l, def, f, mundo) {
       const d = l.especial.datos;
-      l.vx = 0;
-      if (f === def.preparacion) {
-        if (d.cual === 'roja') {
-          l.vida = Math.min(l.vidaMax, l.vida + Math.round(l.vidaMax * def.roja.vida));
-          Sonido.reproducir('festejo');
-          Efectos.texto(l.x, l.y - 112, def.roja.texto || '¡+VIDA!', { tam: 22, color: '#ff5a5a', vida: 50 });
-          Efectos.chispas(l.x, l.y - 60, '#ff5a5a', 14);
-        } else if (d.cual === 'verde') {
-          Sonido.reproducir('vidrio');
-          Efectos.texto(l.x + l.mira * 40, l.y - 70, def.verde.texto || '¡CRASH!', { tam: 18, color: '#9df26a', vida: 40 });
-          mundo.entidades.push(new CharcoVeneno(l, l.x + l.mira * def.verde.adelante, CONFIG.SUELO, l.mira, def.verde.charco));
-        } else {
-          Sonido.reproducir('aire');
-          const v = def.violeta;
-          mundo.entidades.push(new Pocion(l, l.x + l.mira * 16, l.y - 80, v.vx * l.mira, v.vy, golpeConFuerza(l, v.golpe), v.gravedad));
+      const rival = mundo.rivalDe(l);
+      const g = f - d.desde;             // frames que lleva esta fase
+      const pasarA = (fase) => { d.fase = fase; d.desde = f; };
+      // quieto en el aire: esta velocidad para arriba es justo lo que le saca la gravedad en este frame
+      const flotar = () => { l.vx = 0; if (l.enAire) l.vy = -CONFIG.GRAVEDAD; };
+      const abrirVentana = () => { pasarA('espera'); d.ventana = d.paso; };
+      l.golpeEspecial = null;
+
+      if (d.fase === 'dash1') {
+        if (g < def.preparacion) { l.vx = 0; return false; }
+        if (g < def.preparacion + def.dash.duracion) {
+          l.vx = l.mira * def.dash.velocidad;
+          l.dejaRastro = true;
+          l.golpeEspecial = {
+            hitbox: def.hitbox,
+            golpe: golpeConFuerza(l, def.golpes[0]),
+            alConectar: (victima) => {
+              l.vx = 0;
+              if (victima.estado === 'volando' && victima.vida > 0) abrirVentana();
+              else pasarA('fin');        // se lo cubrió
+            },
+          };
+          return false;
         }
+        l.vx *= 0.7;
+        return g >= def.preparacion + def.dash.duracion + def.recuperacionFalla;
       }
-      return f >= def.preparacion + def.recuperacion;
+
+      if (d.fase === 'espera') {
+        flotar();
+        if (g % 6 === 0) Efectos.particula({ x: l.x + azar(-12, 12), y: l.y - azar(20, 80), vx: 0, vy: -0.6, vida: 16, color: '#bff3ff', tam: 3, forma: 'estrella' });
+        // (el compañero que viene a ayudar no tiene quien le apriete los botones: lo encadena solo)
+        const apreto = l.sinControl ? g === 8 : mundo.controlesActivos && Entrada.apreto(l.jugador, 'especial' + (l.especial.indice + 1));
+        if (apreto && rival.vida > 0) {
+          d.paso++;
+          d.ventana = null;
+          d.xInicio = l.x; d.yInicio = l.y;
+          if (rival.estado === 'caido') rival.frameEstado = 0;   // que no se levante justo antes del rodillazo
+          pasarA('dash' + d.paso);
+          Sonido.reproducir('aire');
+        } else if (g >= def.ventana) {
+          d.ventana = null;
+          pasarA('fin');                 // se le pasó: hasta acá llegó el combo
+        }
+        return false;
+      }
+
+      if (d.fase === 'dash2' || d.fase === 'dash3') {
+        // va derechito hasta donde está el rival (que se sigue moviendo) en pocos frames
+        const k = Math.min(1, g / def.viaje);
+        const xFin = limitar(rival.x - l.mira * 20, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
+        // el remate, desde un poco más arriba (con tope, para que no se vaya de la pantalla)
+        const yFin = d.fase === 'dash2' ? Math.max(CONFIG.SUELO - 74, rival.y - 14) : CONFIG.SUELO - 1;
+        l.x = mezclar(d.xInicio, xFin, k);
+        l.y = mezclar(d.yInicio, yFin, k);
+        l.enAire = true;
+        flotar();
+        l.dejaRastro = true;
+        if (k < 1) return false;
+        const golpe = golpeConFuerza(l, def.golpes[d.paso - 1]);
+        const caja = { x: rival.x - 10, y: rival.y - 50, w: 20, h: 40 };
+        const resultado = rival.recibirGolpe(golpe, l);
+        mundo.efectosDeGolpe(resultado, golpe, caja, caja);
+        if (resultado !== 'nada') Efectos.texto(rival.x, rival.y - 90, golpe.texto, { tam: 28, color: '#bff3ff', vida: 40 });
+        if (d.paso === 2 && resultado !== 'nada' && rival.vida > 0) abrirVentana();
+        else pasarA('fin');
+        return false;
+      }
+
+      // 'fin': cae (si estaba en el aire) y se recupera
+      if (l.enAire) { l.vx = 0; d.desde = f; return false; }
+      l.vx *= 0.7;
+      return g >= def.recuperacion;
     },
   },
 
