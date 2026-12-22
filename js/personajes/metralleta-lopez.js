@@ -147,8 +147,14 @@ const MetralletaLopez = {
     // Patada baja de taekwondo: hay que cubrirse AGACHADO
     patada: {
       startup: 7, active: 4, recovery: 15, danio: 60, hitstun: 18, blockstun: 10, empuje: 2, altura: 'bajo',
-      hitbox: { x: 10, y: -30, w: 38, h: 18 },
+      hitbox: { x: 10, y: -30, w: 38, h: 18 }, siguiente: 'culazo', boton: 'patada',
       pose: { lean: -14, cab: 6, pF1: 78, pF2: 0, pA1: -10, pA2: -5, bF1: 40, bF2: 110, bA1: -20, bA2: 90 },
+    },
+    // El culazo: si aprieta PATADA otra vez, se da vuelta y lo manda lejos de un golpe de cadera
+    culazo: {
+      startup: 8, active: 5, recovery: 22, danio: 75, hitstun: 24, blockstun: 12, empuje: 6, lanza: 4, avance: 3,
+      hitbox: { x: 4, y: -66, w: 40, h: 36 },
+      pose: { lean: -30, cab: 10, pF1: 30, pF2: -40, pA1: -10, pA2: -30, bF1: 40, bF2: 110, bA1: 20, bA2: 110 },
     },
     golpeAgachado: {
       startup: 4, active: 3, recovery: 9, danio: 35, hitstun: 14, blockstun: 8, empuje: 1.2, agachado: true,
@@ -176,6 +182,7 @@ const MetralletaLopez = {
   // ---------- 3b) Combos propios ----------
   // Si el golpe entró (no si lo bloquearon), se puede "cortar" para seguir sin esperar:
   //   Uno, dos y abajo:     Golpe, Golpe, Patada
+  //   El culazo:            Golpe, Patada, Patada
   //   La vuelta de fernet:  Golpe, Golpe, Golpe, Especial 2
   //   Salud, maestro:       Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe, Especial 2
   // El freno (cada vez sacan menos) está en frenarCombo(), en motor/luchador.js.
