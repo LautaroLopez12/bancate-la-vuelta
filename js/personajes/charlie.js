@@ -110,34 +110,16 @@ class NubeHumo {
 
   hitbox() { return null; }
 
-  // Dibuja la imagen del humo con centro en (x, y), "alto" unidades de alto y transparencia "alfa"
-  static pintar(ctx, img, x, y, alto, mira, frame, alfa) {
-    const k = alto / img.naturalHeight;
-    const w = img.naturalWidth, h = img.naturalHeight;
-    const TIRA = 6;                 // alto de cada tirita (en píxeles de la imagen)
-    ctx.save();
-    ctx.globalAlpha = alfa;
-    ctx.imageSmoothingEnabled = false;
-    ctx.translate(x, y);
-    ctx.scale(mira * k, k);
-    for (let ty = 0; ty < h; ty += TIRA) {
-      // cada tirita se corre de a píxeles enteros: da ese movimiento "pixelado"
-      const corrimiento = Math.round(Math.sin(frame * 0.12 + ty * 0.07) * 3 + Math.sin(frame * 0.05 + ty * 0.19) * 2);
-      ctx.drawImage(img, 0, ty, w, Math.min(TIRA, h - ty), -w / 2 + corrimiento, ty - h / 2, w, Math.min(TIRA, h - ty));
-    }
-    ctx.restore();
-  }
-
   dibujar(ctx) {
     const img = Sprites.imagenes.get(IMG_HUMO);
     if (!img || !img.complete || !img.naturalWidth) return;
     for (const r of this.rastro) {
       const alfa = 0.95 * Math.min(1, (r.vida - r.edad) / 8) * Math.min(1, r.edad / 2 + 0.4);
-      NubeHumo.pintar(ctx, img, r.x, r.y, r.alto, this.mira * r.vuelta, this.frame + r.edad * 7, alfa);
+      dibujarNubeEnTiras(ctx, img, r.x, r.y, r.alto, this.mira * r.vuelta, this.frame + r.edad * 7, alfa);
     }
     // la nube de adelante "respira" un poquito
     const respira = 1 + Math.sin(this.frame * 0.08) * 0.03;
-    NubeHumo.pintar(ctx, img, this.x, this.y, this.alto * respira, this.mira, this.frame, 1);
+    dibujarNubeEnTiras(ctx, img, this.x, this.y, this.alto * respira, this.mira, this.frame, 1);
     // el porro va adelante del humo: el chorro de Charlie pasa por atrás de él
     if (this.adelante) {
       this.adelante.oculto = false;

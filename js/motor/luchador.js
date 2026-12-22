@@ -92,6 +92,7 @@ class Luchador {
     this.datosAnimacion = {};
     this.sinControl = false;
     this.sinEspeciales = false;
+    this.usosEspecial = [0, 0];        // cuántas veces tiró cada especial en este round (el "boe no" de Ignasape19)
   }
 
   cambiarEstado(nuevo, duracion = 0) {
@@ -284,6 +285,7 @@ class Luchador {
     if (!this.especialListo(indice)) return false;
     this.cambiarEstado('especial');
     this.especial = { def, indice, datos: {} };
+    this.usosEspecial[indice]++;
     this.conecto = false;
     if (def.cargas) {
       // gasta una carga; si no se estaba recargando ninguna, empieza a recargar
@@ -373,6 +375,10 @@ class Luchador {
 
   aplicarFisica() {
     if (this.estado === 'agarrado' || this.estado === 'cinematica') return;
+    // ¿Quedó flotando? Algunos especiales mueven al luchador a mano sin avisar que está en el
+    // aire (Charlie colgado de la correa de Leroy). Si se lo cortan a mitad de camino, tiene
+    // que caer: si no, se quedaba parado en el aire como arriba de un escalón.
+    if (!this.enAire && this.y < CONFIG.SUELO && this.estado !== 'especial') this.enAire = true;
     if (this.enAire) {
       this.vy += CONFIG.GRAVEDAD;
       this.x += this.vx;
@@ -460,6 +466,9 @@ class Luchador {
     }
 
     // Le pegaron
+    // (si estaba en el aire por un especial, ej: Charlie colgado de la correa, cuenta como
+    //  un golpe en el aire: sale volando y cae al piso)
+    if (this.y < CONFIG.SUELO) this.enAire = true;
     this.vida = Math.max(0, this.vida - golpe.danio);
     if (golpe.aturdeAlLevantarse) this.aturdirAlLevantarse = golpe.aturdeAlLevantarse;
     this.mira = -dir;

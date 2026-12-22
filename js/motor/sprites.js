@@ -134,6 +134,10 @@ const Sprites = {
     } else {
       ctx.drawImage(img, -ancla.x, -ancla.y);
     }
+    // Algo que va pintado encima del dibujo (ej: el short manchado de Ignasape19):
+    // sprites.encima(l, archivo) dice qué imagen, del mismo tamaño y con los pies en el mismo lugar.
+    const encima = sp.encima && sp.encima(l, archivo);
+    if (encima && this.tiene(l.pj, encima)) ctx.drawImage(this.imagenes.get(`${sp.carpeta}${encima}.png`), -ancla.x, -ancla.y);
     ctx.restore();
     return true;
   },
