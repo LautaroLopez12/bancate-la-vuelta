@@ -9,8 +9,9 @@
 //  Especiales:
 //   1) Canto: suelta una onda de sonido que cruza medio escenario. Tiene 3 CARGAS
 //      (una por apretada) que se van recargando de a una.
-//   2) Familia: mitad y mitad. O le pide ayuda al hijo (Metralleta entra a tirar
-//      fernet) o silba y entra Rocky (el común) con Shulei y Nala.
+//   2) Familia: un tercio para cada uno. O viene Metralleta a tirar fernet, o viene
+//      Quirce a dar un pelotazo de básquet, o silba y entra Rocky (el común) con
+//      Shulei y Nala.
 //
 //  Reventada "HORA DE WINDSURF": mira el celular, Rocky batea al rival al río,
 //  y ella le pasa por arriba con la tabla de windsurf. El río es SOLO de ella
@@ -92,7 +93,7 @@ const Raquel = {
       if (!(l instanceof Luchador)) return l.estado === 'victoria' && Sprites.tiene(Raquel, 'seleccion_1') ? 'seleccion_1' : 'guardia_1';
       if (l.estado === 'especial') {
         if (l.especial.def.tipo === 'canto') return f < l.especial.def.preparacion ? 'guardia_1' : 'especial1_1';
-        return l.especial.datos.quien === 'metralleta' ? 'especial2_hijo' : 'especial2_silbido';
+        return l.especial.datos.quien === 'perros' ? 'especial2_silbido' : 'especial2_hijo';
       }
       if (l.estado === 'emote') {
         if (l.emoteIndice === 0) return Math.floor(f / 9) % 2 ? 'emote1_2' : 'emote1_1';   // samba: cambia de pierna
@@ -171,15 +172,22 @@ const Raquel = {
     },
     {
       nombre: 'Familia',
-      descripcion: 'Llama a la familia: o viene el hijo a tirar fernet, o silba y vienen Rocky, Shulei y Nala.',
+      descripcion: 'Llama a la familia: o viene Metralleta a tirar fernet, o Quirce a dar un pelotazo, o silba y vienen Rocky, Shulei y Nala.',
       tipo: 'familia',
       enfriamiento: 600,       // 10 segundos
       gritoHijo: '¡Ayudame pue, hijo!',
+      gritoQuirce: '¡Quirce, vení, hijo!',
       // Metralleta: llega en 26 frames y revolea 3 botellas
       metralleta: {
         llega: 26,
         botellas: [{ frame: 4, vx: 6.5, alto: 74 }, { frame: 12, vx: 6.5, alto: 62 }, { frame: 20, vx: 6.5, alto: 74 }],
         golpe: { danio: Math.round(40 * FUERZA_ESPECIALES_RAQUEL), hitstun: 16, blockstun: 10, empuje: 2 },
+      },
+      // Quirce: llega picando la pelota de básquet, la pica un poquito más y mete un pelotazo que voltea
+      quirce: {
+        llega: 26, pica: 18,
+        pelota: { vx: 7.5, alto: 68, gravedad: 0.03 },
+        golpe: { danio: Math.round(80 * FUERZA_ESPECIALES_RAQUEL), hitstun: 20, blockstun: 12, empuje: 3, lanza: 3.4 },
       },
       // los perros: Rocky (el común, chiquito, corriendo en 2 cuadros) adelante y atrás Shulei y Nala (dibujos de Rocky)
       perros: [

@@ -382,3 +382,26 @@ function dibujarPixelado(ctx, x, y, ancho, alto, ap, dibujar) {
   ctx.drawImage(borrador, 0, 0, W, H, x - Math.round(W / 2) / R, y - Math.round(alto * R) / R, W / R, H / R);
   ctx.restore();
 }
+
+// ------------------------------------------------------------
+//  Nubes de humo que se mueven "por píxeles"
+// ------------------------------------------------------------
+// Dibuja la imagen de una nube con centro en (x, y), "alto" unidades de alto y transparencia
+// "alfa". La corta en tiritas horizontales y corre cada una un poquito para los costados con
+// una onda, así parece que hierve. La usan el humo de Charlie y el pedo de Ignasape19.
+function dibujarNubeEnTiras(ctx, img, x, y, alto, mira, frame, alfa) {
+  const k = alto / img.naturalHeight;
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const TIRA = 6;                 // alto de cada tirita (en píxeles de la imagen)
+  ctx.save();
+  ctx.globalAlpha = alfa;
+  ctx.imageSmoothingEnabled = false;
+  ctx.translate(x, y);
+  ctx.scale(mira * k, k);
+  for (let ty = 0; ty < h; ty += TIRA) {
+    // cada tirita se corre de a píxeles enteros: da ese movimiento "pixelado"
+    const corrimiento = Math.round(Math.sin(frame * 0.12 + ty * 0.07) * 3 + Math.sin(frame * 0.05 + ty * 0.19) * 2);
+    ctx.drawImage(img, 0, ty, w, Math.min(TIRA, h - ty), -w / 2 + corrimiento, ty - h / 2, w, Math.min(TIRA, h - ty));
+  }
+  ctx.restore();
+}

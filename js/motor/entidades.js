@@ -67,6 +67,65 @@ class Botella {
   }
 }
 
+class PelotaBasquet {
+  // El pelotazo de Quirce cuando Raquel llama a la familia. Va casi derecha, girando.
+  // Al pegar (o al tocar el piso) rebota y se va picando.
+  constructor(dueno, x, y, vx, golpe, gravedad = 0) {
+    this.dueno = dueno;
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = 0;
+    this.gravedad = gravedad;
+    this.golpe = golpe;
+    this.angulo = 0;
+    this.vivo = true;
+    this.suelta = 0;                 // frames desde que rebotó (ya no pega más)
+  }
+
+  actualizar() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += this.suelta ? 0.3 : this.gravedad;
+    this.angulo += this.vx * 0.06;
+    if (this.y >= CONFIG.SUELO - 7) {
+      this.y = CONFIG.SUELO - 7;
+      this.vy = -Math.abs(this.vy) * 0.65;
+      if (!this.suelta) this.suelta = 1;
+    }
+    if (this.suelta && ++this.suelta > 60) this.vivo = false;
+    if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;
+  }
+
+  hitbox() {
+    if (this.suelta) return null;
+    return { x: this.x - 7, y: this.y - 7, w: 14, h: 14 };
+  }
+
+  alPegar() {
+    this.suelta = 1;
+    this.vx *= -0.35;                // rebota para el otro lado
+    this.vy = -3.5;
+    Efectos.texto(this.x, this.y - 16, '¡PUM!', { tam: 18, color: '#ffb35c', vida: 30 });
+  }
+
+  dibujar(ctx) {
+    ctx.save();
+    ctx.globalAlpha = this.suelta > 45 ? (60 - this.suelta) / 15 : 1;
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angulo);
+    circulo(ctx, 0, 0, 7.4, '#2a120a');
+    circulo(ctx, 0, 0, 6.6, '#c8501c');
+    circulo(ctx, -1.6, -1.8, 3.6, '#e2702c');
+    ctx.strokeStyle = '#3a170b'; ctx.lineWidth = 0.9;      // las costuras
+    ctx.beginPath();
+    ctx.moveTo(-6.6, 0); ctx.lineTo(6.6, 0);
+    ctx.moveTo(0, -6.6); ctx.lineTo(0, 6.6);
+    ctx.moveTo(-4.6, -4.6); ctx.quadraticCurveTo(-1.6, 0, -4.6, 4.6);
+    ctx.moveTo(4.6, -4.6); ctx.quadraticCurveTo(1.6, 0, 4.6, 4.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 class Mancuerna {
   // La mancuerna que tira Ignasape19. A diferencia de la botella, hace un ARCO:
   // sale para arriba y la gravedad la va bajando (vy crece cada frame).
@@ -183,6 +242,9 @@ class Pocion {
   }
 }
 
+// El dibujo de la nube del pedo de Ignasape19 (lo arma herramientas/preparar-pedo-igna.py)
+const IMG_PEDO = 'assets/sprites/ignasape19/pedo_nube.png';
+
 class NubeToxica {
   // El "pedo" de Ignasape19: una nube verde que avanza despacito, se agranda
   // y le va sacando vida al rival mientras esté adentro (dura 5 segundos).
@@ -195,8 +257,14 @@ class NubeToxica {
     this.frame = 0;
     this.vivo = true;
     this.avisado = false;
-    this.bolitas = [];               // las "bolitas" de humo que forman la nube
-    for (let i = 0; i < 9; i++) this.bolitas.push({ dx: azar(-1, 1), dy: azar(-1, 1), r: azar(0.55, 1), fase: azar(0, 6) });
+    // La nube son varias bocanadas del mismo dibujo, unas atrás y otras adelante.
+    // dx, dy = dónde va cada una (en "radios"), alto = su tamaño, fase = para que no se muevan todas igual
+    this.bocanadas = [
+      { dx: -0.62, dy: 0.12, alto: 1.05, fase: 0, vuelta: 1 },
+      { dx: 0.66, dy: 0.1, alto: 1.1, fase: 40, vuelta: -1 },
+      { dx: 0.18, dy: -0.32, alto: 1.0, fase: 90, vuelta: -1 },
+      { dx: 0, dy: 0.16, alto: 1.3, fase: 140, vuelta: 1 },
+    ];
   }
 
   radio() {
@@ -230,17 +298,43 @@ class NubeToxica {
   hitbox() { return null; }
 
   dibujar(ctx) {
+    const img = Sprites.imagenes.get(IMG_PEDO);
+    const hayDibujo = img && img.complete && img.naturalWidth;
     const r = this.radio();
     const desvanecer = Math.min(1, (this.datos.duracion - this.frame) / 40);
+    const t = this.frame;
+    // 1) las bocanadas (un poco transparentes, así se ve al que está adentro)
+    for (const b of this.bocanadas) {
+      const x = this.x + this.direccion * b.dx * r + Math.sin(t * 0.04 + b.fase) * 2;
+      const y = this.y + b.dy * r + Math.cos(t * 0.05 + b.fase) * 1.5;
+      const alto = b.alto * r * (1 + Math.sin(t * 0.06 + b.fase) * 0.05);
+      if (hayDibujo) dibujarNubeEnTiras(ctx, img, x, y, alto, b.vuelta, t + b.fase, 0.7 * desvanecer);
+      else { ctx.globalAlpha = 0.35 * desvanecer; circulo(ctx, x, y, alto / 2, '#8fcf3c'); }
+    }
     ctx.save();
-    for (const b of this.bolitas) {
-      const bx = this.x + b.dx * r * 0.7 + Math.sin(this.frame * 0.05 + b.fase) * 3;
-      const by = this.y + b.dy * r * 0.4 + Math.cos(this.frame * 0.04 + b.fase) * 2;
-      ctx.globalAlpha = 0.32 * desvanecer;
-      ctx.fillStyle = b.fase > 3 ? '#8fcf3c' : '#6fae2c';
-      ctx.beginPath();
-      ctx.arc(bx, by, r * b.r * 0.6, 0, Math.PI * 2);
-      ctx.fill();
+    // 2) olorcito: tres hilitos que suben haciendo eses, de a píxeles gordos
+    const P = 2;
+    ctx.fillStyle = '#d3f28a';
+    for (let i = 0; i < 3; i++) {
+      const base = this.x + (i - 1) * r * 0.62;
+      const ciclo = (t + i * 25) % 75;
+      ctx.globalAlpha = 0.8 * desvanecer * Math.sin((ciclo / 75) * Math.PI);
+      for (let k = 0; k < 8; k++) {
+        const y = this.y - r * 0.55 - ciclo * 0.18 - k * P;
+        const x = base + Math.sin(k * 0.8 + t * 0.12 + i) * 3;
+        ctx.fillRect(Math.round(x / P) * P, Math.round(y / P) * P, P, P);
+      }
+    }
+    // 3) moscas que dan vueltas
+    ctx.globalAlpha = desvanecer * Math.min(1, t / 40);
+    for (let i = 0; i < 4; i++) {
+      const a = t * (0.05 + i * 0.012) + i * 1.7;
+      const x = Math.round(this.x + Math.cos(a) * r * 1.05 + Math.sin(t * 0.3 + i) * 2);
+      const y = Math.round(this.y - r * 0.3 + Math.sin(a * 1.6) * r * 0.55);
+      ctx.fillStyle = '#e9f5d0';                                    // alitas (aletean)
+      if ((t >> 1) % 2) { ctx.fillRect(x - 2, y - 1.5, 1.5, 1); ctx.fillRect(x + 1.5, y - 1.5, 1.5, 1); }
+      else { ctx.fillRect(x - 1, y - 2, 1, 1.5); ctx.fillRect(x + 1, y - 2, 1, 1.5); }
+      ctx.fillStyle = '#16180f'; ctx.fillRect(x - 1, y - 1, 2.5, 2);   // el cuerpito
     }
     ctx.restore();
   }

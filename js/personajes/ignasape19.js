@@ -10,6 +10,8 @@
 //  Especiales:
 //   1) Revolea una mancuerna que hace un ARCO (no va derecho como el fernet).
 //   2) Se da vuelta y suelta un pedo: una nube que le saca vida al rival 5 segundos.
+//      EASTER EGG: si se tira MÁS de 6 en un round, "boe... no": se le escapó algo más
+//      y juega el resto de la pelea con el short manchado.
 //
 //  Los dibujos se hicieron con IA (Gemini) a partir de sus fotos.
 //  Originales en assets/sprites/ignasape19/_originales-ia/.
@@ -75,8 +77,11 @@ const Ignasape19 = {
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+    extras: ['pedo_nube', 'boe_no_1', 'especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
              'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
+
+    // Easter egg: con el short manchado, encima de cada dibujo va su mancha (mancha_<dibujo>.png)
+    encima(l, archivo) { return l.manchado ? 'mancha_' + archivo : null; },
 
     elegir(l) {
       const f = l.frameEstado;
@@ -89,6 +94,9 @@ const Ignasape19 = {
           const carga = Sprites.tiene(Ignasape19, 'especial1_carga') ? 'especial1_carga' : 'guardia_1';
           return f < 10 ? carga : 'especial1_1';
         }
+        // easter egg: se agarra la cola con las dos manos, sorprendido y asqueado
+        const def = l.especial.def;
+        if (l.especial.datos.accidente && f >= def.preparacion + def.accidente.espera && Sprites.tiene(Ignasape19, 'boe_no_1')) return 'boe_no_1';
         return 'especial2_1';                                                                  // de espaldas: pedo
       }
       if (l.estado === 'emote') {
@@ -167,6 +175,8 @@ const Ignasape19 = {
       preparacion: 18, recuperacion: 24,
       textoCarga: '*se da vuelta*', textoSuelta: '¡PRRRT!',
       nube: { duracion: 300, cada: 15, danio: 12, velocidad: 1.1, radio: 30 },
+      // easter egg: al séptimo pedo del round (más de 6)
+      accidente: { masDe: 6, espera: 16, duracion: 80, frase: 'Boe... no.' },
     },
   ],
 
@@ -352,5 +362,13 @@ const Ignasape19 = {
     }
   },
 };
+
+// Las manchas del easter egg: una por cada dibujo (las arma herramientas/preparar-pedo-igna.py)
+{
+  const sp = Ignasape19.sprites;
+  const dibujos = new Set([...sp.extras, ...Object.entries(sp.animaciones).flatMap(([nombre, anim]) => Sprites.archivosDe(nombre, anim))]);
+  for (const sinShort of ['pedo_nube', 'fatality_jeringa']) dibujos.delete(sinShort);
+  for (const dibujo of dibujos) sp.extras.push('mancha_' + dibujo);
+}
 
 PERSONAJES.push(Ignasape19);

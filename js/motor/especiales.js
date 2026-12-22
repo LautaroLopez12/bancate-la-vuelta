@@ -16,7 +16,7 @@
 //    estampida    -> llama perros que entran por detrás del rival
 //    agarre       -> agarra al rival y le mete una serie de golpes (Alca)
 //    canto        -> canta y suelta una onda que va derecho hasta medio escenario (Raquel)
-//    familia      -> llama a la familia: viene Metralleta a tirar fernet, o Rocky con dos perros (Raquel)
+//    familia      -> llama a la familia: viene Metralleta a tirar fernet, Quirce a dar un pelotazo, o Rocky con dos perros (Raquel)
 //    enamoradas   -> Alca sale corriendo asustado y tres enamoradas pasan por arriba al rival (Alca)
 //    quimica      -> mezcla químicos y le sale una de tres pociones al azar (Quirce)
 //    tijeras      -> salta derecho al rival tirando tijeretazos en el aire (Charlie)
@@ -31,6 +31,28 @@
 // Copia de los datos de un golpe, con el daño multiplicado por la fuerza del luchador
 function golpeConFuerza(l, golpe) {
   return Object.assign({}, golpe, { danio: Math.round(golpe.danio * l.fuerza) });
+}
+
+// Familia de Raquel, cuando viene Quirce: pica la pelota un poquito más y la tira como un
+// pase de básquet bien fuerte. g = frames desde que llegó. Devuelve true cuando terminó.
+function hijoTiraPelota(raquel, datos, quirce, g, d) {
+  quirce.estado = 'quieto';
+  if (g < datos.pica) {
+    quirce.spriteForzado = Math.floor(g / 6) % 2 ? 'emote1_2' : 'emote1_1';
+    if (g % 12 === 0) Sonido.reproducir('caida');
+    return false;
+  }
+  quirce.spriteForzado = 'golpe1_1';            // el brazo estirado del pase
+  if (g === datos.pica) {
+    const p = datos.pelota;
+    Sonido.reproducir('aire');
+    d.mundo.entidades.push(new PelotaBasquet(raquel, quirce.x + quirce.mira * 30, CONFIG.SUELO - p.alto,
+                                             p.vx * quirce.mira, golpeConFuerza(raquel, datos.golpe), p.gravedad));
+  }
+  if (g < datos.pica + 12) return false;
+  Efectos.globo(quirce.x, quirce.y - 104, '¡De tres, ma!', 40);
+  d.termino = true;
+  return true;
 }
 
 const TIPOS_ESPECIAL = {
@@ -91,8 +113,30 @@ const TIPOS_ESPECIAL = {
       if (f === def.preparacion) {
         // la nube sale del lado al que mira (en su pose, se da vuelta y apunta la cola al rival)
         Sonido.reproducir(def.sonido || 'aire');
+        l.especial.datos.accidente = !!def.accidente && !l.manchado && l.usosEspecial[l.especial.indice] > def.accidente.masDe;
         Efectos.texto(l.x + l.mira * 26, l.y - 70, def.textoSuelta || '¡PRRRT!', { tam: 24, color: '#b6f26a', vida: 40 });
         mundo.entidades.push(new NubeToxica(l, l.x + l.mira * 26, l.y - 46, l.mira, def.nube));
+        // el chorro: bocanadas verdes que salen disparadas para atrás
+        for (let i = 0; i < 9; i++) {
+          Efectos.particula({ x: l.x + l.mira * 12, y: l.y - 42 + azar(-3, 3), vx: l.mira * azar(1, 3.4), vy: azar(-0.7, 0.4),
+                              vida: azar(16, 30), tam: azar(7, 13), forma: 'humo', imagen: IMG_PEDO, giro: azar(-0.05, 0.05) });
+        }
+      }
+      // EASTER EGG: demasiados pedos en un round... y se le escapó algo más.
+      // Queda manchado hasta el final de la pelea (l.manchado no se borra entre rounds).
+      if (l.especial.datos.accidente) {
+        const g = f - def.preparacion - def.accidente.espera;
+        if (g === 0) {
+          l.manchado = true;
+          Sonido.reproducir('vidrio');
+          Efectos.sacudir(3, 10);
+          Efectos.globo(l.x, l.y - 104, def.accidente.frase, 75);
+          for (let i = 0; i < 10; i++) {
+            Efectos.particula({ x: l.x + l.mira * 8, y: l.y - 38, vx: l.mira * azar(0, 1.6), vy: azar(-1.4, 0.2), gravedad: 0.14,
+                                vida: azar(18, 30), color: i % 3 ? '#5b3a1a' : '#7a5226', tam: 2 });
+          }
+        }
+        return g >= def.accidente.duracion;
       }
       return f >= def.preparacion + def.recuperacion;
     },
@@ -178,16 +222,19 @@ const TIPOS_ESPECIAL = {
   },
 
   // ---------------------------------------------------------- FAMILIA
-  //  Raquel llama a la familia. Mitad y mitad (como tirar una moneda):
+  //  Raquel llama a la familia. Un tercio para cada uno (como tirar un dado de 3):
   //   - "¡Ayudame pue, hijo!": entra Metralleta corriendo y revolea fernet
+  //   - "¡Quirce, vení, hijo!": entra Quirce picando la pelota de básquet y da un pelotazo
   //   - silba: Rocky (el común) entra por detrás del rival con dos perros
   //  def.metralleta = { botellas: [{ frame, vx, alto }], golpe }
+  //  def.quirce     = { llega, pica, pelota: { vx, alto, gravedad }, golpe }
   //  def.perros     = lista de perros como los de la Estampida de Rocky
   familia: {
     iniciar(l, def) {
       const d = l.especial.datos;
-      d.quien = Math.random() < 0.5 ? 'metralleta' : 'perros';
+      d.quien = elegirAlAzar(['metralleta', 'quirce', 'perros']);
       if (d.quien === 'metralleta') Efectos.globo(l.x, l.y - 108, def.gritoHijo || '¡Ayudame pue, hijo!', 60);
+      else if (d.quien === 'quirce') Efectos.globo(l.x, l.y - 108, def.gritoQuirce || '¡Vení, hijo!', 60);
       else Efectos.texto(l.x + l.mira * 10, l.y - 104, def.textoSilbido || '¡FIIIUUU!', { tam: 20, color: '#e8fbff', vida: 40 });
     },
     actualizar(l, def, f, mundo) {
@@ -206,15 +253,16 @@ const TIPOS_ESPECIAL = {
         });
         return f >= def.duracionPerros;
       }
-      // Metralleta: entra corriendo desde atrás de Raquel, se para a su lado y revolea las botellas.
-      // Es un Actor (no pelea, no le pueden pegar); las botellas son de Raquel.
-      const m = def.metralleta;
+      // Un hijo (Metralleta o Quirce): entra corriendo desde atrás de Raquel, se para a su lado y
+      // tira lo suyo. Es un Actor (no pelea, no le pueden pegar); lo que tira es de Raquel.
+      const m = def[d.quien];
       if (f === 0) {
-        d.metra = new Actor('metralleta', l.x - l.mira * 150, l.mira);
+        d.mundo = mundo;
+        d.metra = new Actor(d.quien, l.x - l.mira * 150, l.mira);
         d.metra.estado = 'caminar';
         d.metraX = limitar(l.x - l.mira * 34, 15, CONFIG.ANCHO - 15);   // se pone atrás de ella
         mundo.entidades.push(d.metra);
-        // Si a Raquel le pegan antes de que termine (o cuando ya tiró todo), Metralleta
+        // Si a Raquel le pegan antes de que termine (o cuando ya tiró todo), el hijo
         // se va solo caminando por donde vino: le cambiamos el "actualizar" al Actor.
         const metra = d.metra;
         const lado = -l.mira;
@@ -236,6 +284,11 @@ const TIPOS_ESPECIAL = {
       if (f < m.llega) {
         metra.x = mezclar(l.x - l.mira * 150, d.metraX, suave(f / m.llega));
         metra.frameEstado += 2;
+        // Quirce llega picando la pelota
+        if (d.quien === 'quirce') metra.spriteForzado = Math.floor(f / 8) % 2 ? 'emote1_2' : 'emote1_1';
+        return false;
+      } else if (d.quien === 'quirce') {
+        return hijoTiraPelota(l, m, metra, f - m.llega, d);
       } else {
         metra.estado = 'quieto';
         const g = f - m.llega;
