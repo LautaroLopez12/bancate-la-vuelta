@@ -65,11 +65,12 @@ PERSONAJES = {
             ('estornudo_risa1', 'estornudo_risa1'), ('estornudo_risa2', 'estornudo_risa2'),
             ('agarra', 'especial2_1'), ('tira1', 'especial2_tira1'), ('tira2', 'especial2_tira2'),
             ('entrada', 'entrada_1'), ('birra', 'emote1_1'), ('brazos', 'emote2_1'), ('victoria', 'victoria_1'),
-            ('acariciando', 'acariciando_1'), ('corona', 'corona_caminando_1'),   # le lleva la corona a Raquel
+            ('corona', 'corona_caminando_1'),   # le lleva la corona a Raquel
             # reventada: chifla con la remera negra y después sigue con la azul y amarilla
             ('chiflido', 'fatality_chiflido'), ('senia', 'fatality_senia'), ('grito', 'fatality_grito'),
             ('fcarga', 'fatality_carga'), ('fachu', 'fatality_achu'), ('nariz', 'fatality_limpia_nariz'),
         ]] + [
+            ('v2_acariciando.png', 'acariciando_1', 680),   # Gemini lo dibujó más grande que a los demás
             ('v2_tumbado.png', 'tumbado_1', ('ancho', 160)),
             ('v2_botella.png', 'botella_fernet', ('suelto', 112)),   # la que vuela (con él guiñando el ojo en la etiqueta)
         ],

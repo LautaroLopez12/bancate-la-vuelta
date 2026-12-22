@@ -103,7 +103,7 @@ const MetralletaLopez = {
       golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
-      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida (combinar-sprites.py)
+      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida
       especial1:      { archivos: ['especial1_1'] },                // el estornudo cargado: ver elegir()
       // agarra, tira con un brazo (la otra botella ya en la otra mano), tira con el otro, y otra vez:
       // cada botella sale justo cuando cambia el dibujo (frames 4, 12 y 20)
@@ -482,7 +482,7 @@ const ESPERA_CHIFLIDO = 40;
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
 // Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).
-const NARIZ_EN_DIBUJO = { fatality_carga: { x: 5, y: -75 }, fatality_achu: { x: 20, y: -65 } };   // dónde está la nariz en cada dibujo
+const NARIZ_EN_DIBUJO = { fatality_carga: { x: 8, y: -75 }, fatality_achu: { x: 21, y: -67 } };   // dónde está la nariz en cada dibujo
 function narizDe(l) {
   const n = NARIZ_EN_DIBUJO[l.spriteForzado];
   if (n && Sprites.imagenes.get(l.pj.sprites.carpeta + l.spriteForzado + '.png')) return { x: l.x + l.mira * n.x, y: l.y + n.y };
