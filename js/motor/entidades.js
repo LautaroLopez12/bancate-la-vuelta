@@ -22,11 +22,28 @@
 //    actualizar(mundo), dibujar(ctx)
 //    hitbox()    -> rectángulo que pega, o null si no pega
 //    golpe       -> datos del golpe (daño, empuje, etc.)
+//    esProyectil -> true si es algo que se tira: el estornudo nivel 2 de Metralleta lo devuelve
+
+// Da vuelta un proyectil: ahora es de "nuevoDueno", y vuelve derechito (y más rápido) al pecho del que lo tiró
+function devolverProyectil(e, nuevoDueno) {
+  const blanco = e.dueno;
+  const sentido = nuevoDueno.mira;
+  e.dueno = nuevoDueno;
+  e.vx = sentido * Math.max(7, Math.abs(e.vx) * 1.2);
+  if (e.gravedad) {                               // los que caen (mancuerna, peluche): sin arco, apuntan directo
+    const frames = Math.max(1, Math.abs(blanco.x - e.x) / Math.abs(e.vx));
+    e.vy = limitar((blanco.y - 50 - e.y) / frames, -5, 5);
+    e.gravedad = 0;
+  }
+  if (e.direccion) e.direccion = sentido;         // la onda del canto guarda la dirección aparte...
+  if (e.xInicio !== undefined) e.xInicio = e.x;   // ...y cuánto recorrió
+}
 
 class Botella {
   // Botella de fernet que Metralleta revolea. Vuela derecho hacia el rival
   // (gravedad 0). Si algún día queremos que haga arco, le pasamos gravedad > 0.
   constructor(dueno, x, y, vx, vy, golpe, gravedad = 0) {
+    this.esProyectil = true;
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.vx = vx; this.vy = vy;
@@ -71,6 +88,7 @@ class PelotaBasquet {
   // El pelotazo de Quirce cuando Raquel llama a la familia. Va casi derecha, girando.
   // Al pegar (o al tocar el piso) rebota y se va picando.
   constructor(dueno, x, y, vx, golpe, gravedad = 0) {
+    this.esProyectil = true;
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.vx = vx; this.vy = 0;
@@ -131,6 +149,7 @@ class Mancuerna {
   // sale para arriba y la gravedad la va bajando (vy crece cada frame).
   // Así le puede pegar a alguien que salta cerca, y cae a cierta distancia.
   constructor(dueno, x, y, vx, vy, golpe, gravedad = 0.24) {
+    this.esProyectil = true;
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.vx = vx; this.vy = vy;
@@ -196,12 +215,14 @@ class Peluche {
   // Es de peluche: no se rompe. Cuando pega rebota para arriba, y en el piso queda un ratito.
   // datos = { dibujo (archivo en la carpeta de Quirce), alto (unidades del mundo) }
   constructor(dueno, x, y, vx, vy, gravedad, golpe, datos) {
+    this.esProyectil = true;
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.vx = vx; this.vy = vy;
     this.gravedad = gravedad;
     this.golpe = golpe;
     this.datos = datos;
+    this.pj = dueno.pj;              // de quién es el dibujo (aunque se lo devuelvan)
     this.angulo = 0;
     this.vivo = true;
     this.pego = false;               // ya le pegó a alguien (o ya tocó el piso): no pega más
@@ -251,7 +272,7 @@ class Peluche {
     ctx.globalAlpha = this.enElPiso > 30 ? 1 - (this.enElPiso - 30) / 20 : 1;
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angulo);
-    Sprites.dibujarSuelto(ctx, this.dueno.pj, this.datos.dibujo, this.datos.alto);
+    Sprites.dibujarSuelto(ctx, this.pj, this.datos.dibujo, this.datos.alto);
     ctx.restore();
   }
 }
@@ -359,6 +380,7 @@ class OndaCanto {
   // La onda de sonido del canto de Raquel: va derecho y se apaga a medio escenario.
   // Se dibuja como tres arcos ")))" que laten, con notitas musicales.
   constructor(dueno, x, y, direccion, datos, golpe) {
+    this.esProyectil = true;
     this.dueno = dueno;
     this.x = x; this.y = y;
     this.xInicio = x;

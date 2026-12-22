@@ -75,6 +75,7 @@ class Luchador {
     this.velocidad = this.velocidadBase;
     this.boostVelocidad = 0;           // frames que le quedan de "boost de velocidad" (la samba de Raquel)
     this.enfriamientos = [0, 0];       // frames que faltan para poder usar cada especial
+    this.enfriamientosPropios = [0, 0]; // si esta vez la recarga es más larga (estornudo cargado), cuánto es
     // Especiales con CARGAS (el canto de Raquel): cuántas le quedan. Mientras le falte
     // alguna, el enfriamiento cuenta lo que falta para recuperar la próxima.
     this.cargas = this.pj.especiales.map((e) => e.cargas || 0);
@@ -353,9 +354,16 @@ class Luchador {
 
   // Cuántos frames tarda en recargarse un especial
   enfriamientoDe(indice) {
+    if (this.enfriamientosPropios[indice]) return this.enfriamientosPropios[indice];
     const def = this.pj.especiales[indice];
     if (def && def.enfriamiento) return def.enfriamiento;
     return indice === 0 ? CONFIG.ENFRIAMIENTO_1 : CONFIG.ENFRIAMIENTO_2;
+  }
+
+  // Empieza a recargar un especial de nuevo, con otra duración (el estornudo cargado tarda más)
+  recargarEspecial(indice, frames) {
+    this.enfriamientosPropios[indice] = frames;
+    this.enfriamientos[indice] = frames;
   }
 
   // ¿Puede usar este especial ahora?
@@ -372,6 +380,7 @@ class Luchador {
     this.cambiarEstado('especial');
     this.especial = { def, indice, datos: {} };
     this.usosEspecial[indice]++;
+    this.enfriamientosPropios[indice] = 0;   // arranca con la recarga normal
     this.conecto = false;
     if (def.cargas) {
       // gasta una carga; si no se estaba recargando ninguna, empieza a recargar

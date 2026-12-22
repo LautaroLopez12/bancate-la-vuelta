@@ -9,7 +9,7 @@
 //     { nombre: 'Estornudo', tipo: 'rafaga', preparacion: 24, golpe: { danio: 25, aturde: 150 } }
 //
 //  Tipos disponibles:
-//    rafaga       -> se carga y suelta un golpe de área adelante (estornudo)
+//    rafaga       -> golpe de área adelante; manteniendo el botón se carga hasta 3 niveles (estornudo)
 //    lanzamiento  -> tira proyectiles al rival (botellas de fernet derecho, mancuerna en arco)
 //    nube         -> suelta una nube que le va sacando vida al rival (el pedo de Ignasape19)
 //    embestida    -> sale disparado hacia adelante (tacle de Rocky, palomita de Alca)
@@ -59,27 +59,97 @@ function hijoTiraPelota(raquel, datos, quirce, g, d) {
 const TIPOS_ESPECIAL = {
 
   // ---------------------------------------------------------- RÁFAGA
+  //  Mientras mantiene apretado el botón, se va cargando. Al soltarlo (o al llegar a
+  //  def.cargaMaxima frames) sale la ráfaga del nivel al que llegó.
+  //  def.niveles = lista de niveles, del más flojo al más fuerte. Cada uno tiene:
+  //    desde    -> frames de carga que necesita (el primero es lo mínimo que tarda en salir)
+  //    hitbox, golpe, activo, recuperacion, textos, color
+  //    devuelve -> true: lo que le tiraron (botella, mancuerna, peluche...) vuelve al que lo tiró
+  //    risa     -> si pega, se ríe esta cantidad de frames y dice "textoRisa"
+  //    enfriamiento -> recarga propia de este nivel (si no dice, la normal del especial 1)
+  //  def.preparacionCombo = lo que tarda en salir dentro de un combo (datos.deCombo): ahí va siempre en nivel 1, sin cargar
+  //  En l.especial.datos: nivel (0, 1 o 2), suelta (frame en que la soltó) y risa (frame en que empezó a reírse)
   rafaga: {
     iniciar(l, def) {
-      Efectos.texto(l.x + l.mira * 6, l.y - 100, def.textoCarga || '...', { tam: 18, vida: def.preparacion, sube: 0.2 });
+      Object.assign(l.especial.datos, { nivel: 0, suelta: null, risa: null });
+      Efectos.texto(l.x + l.mira * 6, l.y - 100, def.niveles[0].textoCarga, { tam: 18, vida: def.niveles[0].desde, sube: 0.2 });
     },
-    actualizar(l, def, f) {
+    actualizar(l, def, f, mundo) {
+      const d = l.especial.datos;
       l.vx = 0;
       l.golpeEspecial = null;
-      if (f === def.preparacion) {
-        Sonido.reproducir(def.sonido || 'estornudo');
-        Efectos.sacudir(4, 12);
-        Efectos.texto(l.x + l.mira * 40, l.y - 95, def.textoSuelta || '¡FUAH!', { tam: 34, color: '#bff6ff', vida: 45 });
-        // ráfaga de viento: rayitas que salen para adelante
-        for (let i = 0; i < 22; i++) {
-          Efectos.particula({ x: l.x + l.mira * 14, y: l.y - 66 + azar(-12, 12), vx: l.mira * azar(4, 8), vy: azar(-1, 1),
-                              vida: azar(10, 20), color: i % 2 ? '#e8fbff' : '#a7e3f5', tam: azar(2, 4) });
+
+      // 1) Cargando
+      if (d.suelta === null) {
+        const siguiente = d.deCombo ? null : def.niveles[d.nivel + 1];
+        if (siguiente && f >= siguiente.desde) {
+          d.nivel++;
+          Sonido.reproducir('cargar');
+          Efectos.chispas(l.x + l.mira * 6, l.y - 72, siguiente.color, 12);
+          Efectos.texto(l.x + l.mira * 6, l.y - 100, siguiente.textoCarga, { tam: 18 + d.nivel * 5, vida: 40, sube: 0.2, color: siguiente.color });
         }
+        // aire que se le mete por la nariz (más cuanto más cargado está)
+        if (f % (4 - d.nivel) === 0) {
+          const lejos = azar(18, 34), alto = azar(-14, 14);
+          Efectos.particula({ x: l.x + l.mira * (8 + lejos), y: l.y - 72 + alto, vx: -l.mira * lejos / 12, vy: -alto / 12,
+                              vida: 12, color: def.niveles[d.nivel].color, tam: 2 });
+        }
+        // (el compañero que viene a ayudar no tiene quien le mantenga el botón: tira el nivel 1)
+        const mantiene = !d.deCombo && !l.sinControl && mundo.controlesActivos && Entrada.mantiene(l.jugador, 'especial' + (l.especial.indice + 1));
+        const minimo = d.deCombo ? def.preparacionCombo : def.niveles[0].desde;
+        if (f < minimo || (mantiene && f < def.cargaMaxima)) return false;
+        this.soltar(l, def, f);
       }
-      if (f >= def.preparacion && f < def.preparacion + def.activo) {
-        l.golpeEspecial = { hitbox: def.hitbox, golpe: golpeConFuerza(l, def.golpe) };
+
+      // 2) ¡Achís!
+      const n = def.niveles[d.nivel];
+      const g = f - d.suelta;
+      if (g < n.activo) {
+        l.golpeEspecial = {
+          hitbox: n.hitbox, golpe: golpeConFuerza(l, n.golpe),
+          alConectar: (victima) => { if (n.risa && victima.estado === 'volando') d.pego = true; },   // (si se lo cubrió, no se ríe)
+        };
+        if (n.devuelve) this.devolver(l, n, mundo);
       }
-      return f >= def.preparacion + def.activo + def.recuperacion;
+
+      // 3) Se ríe del que quedó tirado
+      if (d.pego && d.risa === null && g >= n.activo) {
+        d.risa = f;
+        Efectos.globo(l.x, l.y - 104, n.textoRisa, n.risa);
+      }
+      if (d.risa !== null) return f >= d.risa + n.risa;
+      return g >= n.activo + n.recuperacion;
+    },
+
+    soltar(l, def, f) {
+      const d = l.especial.datos;
+      const n = def.niveles[d.nivel];
+      d.suelta = f;
+      if (n.enfriamiento) l.recargarEspecial(l.especial.indice, n.enfriamiento);
+      Sonido.reproducir('estornudo');
+      Efectos.sacudir(4 + d.nivel * 2, 12 + d.nivel * 5);
+      Efectos.texto(l.x + l.mira * 40, l.y - 95, n.textoSuelta, { tam: 34 + d.nivel * 7, color: n.color, vida: 45 });
+      // ráfaga de viento: rayitas que llegan justo hasta donde pega
+      const alcance = n.hitbox.x + n.hitbox.w;
+      for (let i = 0; i < 22 + d.nivel * 16; i++) {
+        const vida = azar(10, 20);
+        Efectos.particula({ x: l.x + l.mira * 14, y: l.y - 66 + azar(-12, 12), vx: l.mira * alcance * azar(0.6, 1) / vida,
+                            vy: azar(-1, 1) * (1 + d.nivel * 0.4), vida, color: i % 2 ? '#e8fbff' : n.color, tam: azar(2, 4 + d.nivel) });
+      }
+    },
+
+    // Los proyectiles del rival que toca la ráfaga pegan la vuelta
+    devolver(l, n, mundo) {
+      const caja = { x: l.mira === 1 ? l.x + n.hitbox.x : l.x - n.hitbox.x - n.hitbox.w, y: l.y + n.hitbox.y, w: n.hitbox.w, h: n.hitbox.h };
+      for (const e of mundo.entidades) {
+        if (!e.esProyectil || e.dueno.jugador === l.jugador) continue;
+        const suCaja = e.hitbox();
+        if (!suCaja || !rectsSeTocan(caja, suCaja)) continue;
+        devolverProyectil(e, l);
+        Sonido.reproducir('bloqueo');
+        Efectos.chispas(e.x, e.y, n.color, 12);
+        Efectos.texto(e.x, e.y - 18, '¡TOMÁ, TE LA DEVUELVO!', { tam: 18, color: n.color, vida: 40 });
+      }
     },
   },
 
