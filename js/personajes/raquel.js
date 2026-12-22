@@ -431,9 +431,12 @@ const Raquel = {
         r.frameEstado += 2;
         if (Math.abs(r.x - d.rockyX) < 1) { d.cargo = f; r.estado = 'quieto'; r.spriteForzado = 'batazo_cargando_1'; }
       }
+      // el batazo completo, igual que en la reventada de Rocky: carga, el hueso barre y sigue de largo
+      if (d.cargo && f === d.cargo + 17) r.spriteForzado = 'batazo_terminado_1';   // un poquito antes, así pega justo
+      if (d.bateo && f === d.bateo + 5) { r.spriteForzado = 'bateo_1'; r.giroSprite = 8; }
+      if (d.bateo && f === d.bateo + 11) { r.spriteForzado = 'batazo_final_1'; r.giroSprite = 0; }
       if (d.cargo && f === d.cargo + 22) {
         d.bateo = f;
-        r.spriteForzado = 'batazo_terminado_1';
         Sonido.reproducir('golpeFuerte');
         Efectos.sacudir(9, 24);
         Efectos.chispas(p.x, p.y - 60, '#fff', 30);
