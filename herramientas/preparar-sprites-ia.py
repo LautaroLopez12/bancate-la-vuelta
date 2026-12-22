@@ -31,8 +31,23 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #   ('escalaDe', 'otra_pose') = la misma escala que otra pose ya hecha
 #             (para el 2do cuadro de una carrera: así el perro no cambia de tamaño)
 ALTO_MIKU = 560      # alto de Miku parada en los originales de la reventada de Quirce (más número = más chiquita)
-AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.12, 'bateo': 1.08,
-                'patada': 1.07, 'victoria': 1.05, 'perreo': 1.05, 'perreo2': 1.05}
+AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.08, 'bateo': 1.08,
+                'batazo_cargando': 1.13, 'batazo_final': 1.08, 'batazo_terminado': 1.08,
+                'patada': 1.05, 'victoria': 1.09, 'perreo': 1.05, 'perreo2': 1.05}
+# En algunas poses Gemini le dibujó la cabeza más chica o la mancha del pecho más grande que en la
+# guardia. Lupa: (x, y del centro en el original, cuánto agranda, radio de la lupa, radio donde termina)
+LUPAS_ROCKY = {
+    'batazo_cargando': [(200, 145, 1.10, 62, 110)],
+    'batazo_final': [(155, 115, 1.12, 62, 110)],
+    'batazo_terminado': [(150, 115, 1.12, 62, 110)],
+    'bateo': [(150, 115, 1.10, 62, 110)],
+    'golpeado': [(182, 190, 0.75, 28, 48), (130, 95, 1.15, 62, 110)],
+    'patada': [(185, 95, 1.14, 62, 110)],
+    'rasguno_arriba': [(217, 245, 0.72, 34, 58), (203, 148, 1.18, 55, 100)],
+    'salto': [(235, 238, 0.75, 30, 46), (240, 143, 1.09, 60, 100)],
+    'tacle_hombro': [(273, 243, 0.72, 32, 55)],
+    'victoria': [(243, 230, 0.75, 32, 55), (220, 125, 1.13, 60, 105)],
+}
 
 PERSONAJES = {
     'metralleta-lopez': {
@@ -100,6 +115,13 @@ PERSONAJES = {
             ('rocky_chico_corre2.png', 'chico_corre_2', ('escalaDe', 'chico_corre_1')),
         ],
         'boca': [],
+        'lupas': {n + '_1': lupas for n, lupas in LUPAS_ROCKY.items()},
+        # todas estas quedan con la misma luz y el mismo negro que la guardia (la primera de la lista)
+        'igualar': [n + '_1' for n in [
+            'guardia', 'caminar', 'agachado', 'salto', 'bloqueo', 'rasguno1', 'rasguno2', 'rasguno_arriba',
+            'patada', 'tacle_hombro', 'aullido', 'golpeado', 'tumbado', 'perreo', 'jueguitos', 'bateo',
+            'victoria', 'agachado_rasguno', 'barrida', 'recien_transformado', 'poniendose_anteojos',
+            'batazo_cargando', 'batazo_terminado', 'batazo_final', 'perreo2', 'jueguitos_pies', 'jueguitos_rodilla']],
     },
     'alca': {
         'alto': 164,      # un poquito más bajo que Metralleta (y menos atlético)
@@ -296,8 +318,66 @@ def es_fondo(a):
     return (r > 140) & (b > 90) & (g < 110) & (r - g > 80) & (b - g > 40)
 
 
-def recortar(path):
+def lupa(a, cx, cy, zoom, r1, r2):
+    # Agranda (zoom > 1) o achica (zoom < 1) lo que está cerca de (cx, cy). Hasta r1 va el zoom
+    # completo y de r1 a r2 se va apagando, así no se nota dónde empieza.
+    alto, ancho = a.shape[:2]
+    ys, xs = np.mgrid[0:alto, 0:ancho].astype(float)
+    dist = np.hypot(xs - cx, ys - cy)
+    t = np.clip((r2 - dist) / (r2 - r1), 0, 1)
+    z = 1 + (zoom - 1) * t * t * (3 - 2 * t)
+    # de qué punto del original sale cada píxel (mezclando los 4 vecinos)
+    x = np.clip(cx + (xs - cx) / z, 0, ancho - 1.001)
+    y = np.clip(cy + (ys - cy) / z, 0, alto - 1.001)
+    x0, y0 = x.astype(int), y.astype(int)
+    fx, fy = (x - x0)[..., None], (y - y0)[..., None]
+    arriba = a[y0, x0] * (1 - fx) + a[y0, x0 + 1] * fx
+    abajo = a[y0 + 1, x0] * (1 - fx) + a[y0 + 1, x0 + 1] * fx
+    return np.rint(arriba * (1 - fy) + abajo * fy).astype(int)
+
+
+def luz(rgb):
+    return rgb @ np.array([0.299, 0.587, 0.114])
+
+
+def igualar_pelaje(img, ref):
+    # Le pone a un dibujo la misma luz y el mismo negro que a otro (ref).
+    # 1) Luz: ordena los grises del pelaje de los dos y los empareja (el más oscuro con el más
+    #    oscuro, el del medio con el del medio...). Lo blanco (mancha, hueso, dientes) no cambia.
+    # 2) Color: cada nivel de gris toma el tono que tiene en ref. Lo rosado y el hueso quedan igual.
+    def pelaje(im):
+        a = np.asarray(im)
+        c = a[..., :3][a[..., 3] > 0].astype(float)
+        return c, c[luz(c) < 95]
+    a = np.asarray(img).copy()
+    dentro = a[..., 3] > 0
+    c, pelo = pelaje(img)
+    _, pelo_ref = pelaje(ref)
+    puntos = np.linspace(0, 100, 41)
+    desde, hasta = np.percentile(luz(pelo), puntos), np.percentile(luz(pelo_ref), puntos)
+    desde, unicos = np.unique(desde, return_index=True)
+    hasta = hasta[unicos]
+    # los reflejos más fuertes (hasta 135) también son pelaje; de 190 para arriba ya es blanco de verdad
+    brillo = np.percentile(luz(pelo_ref), 99.5)
+    nueva = np.interp(luz(c), np.r_[0, desde[:-1], 135, 190, 255], np.r_[0, hasta[:-1], brillo, 190, 255])
+    # tono promedio de ref para cada nivel de gris (color menos su luz)
+    lr = luz(pelo_ref)
+    niveles = np.arange(4, 72, 4)
+    tonos = np.array([np.mean((pelo_ref - lr[:, None])[np.abs(lr - n) < 4], axis=0) for n in niveles])
+    tono = np.stack([np.interp(nueva, niveles, tonos[:, i]) for i in range(3)], axis=1)
+    propio = c - luz(c)[:, None]
+    comun = np.median((pelo - luz(pelo)[:, None])[luz(pelo) > 25], axis=0)   # el tinte de todo el dibujo
+    rojizo = (propio - comun)[:, 0] - (propio - comun)[:, 2]
+    es_pelo = np.clip((26 - rojizo) / 12, 0, 1) * np.clip((165 - luz(c)) / 30, 0, 1)
+    final = nueva[:, None] + tono
+    a[dentro, :3] = np.clip(np.rint(c + (final - c) * es_pelo[:, None]), 0, 255).astype(np.uint8)
+    return Image.fromarray(a, 'RGBA')
+
+
+def recortar(path, lupas=()):
     a = np.asarray(Image.open(path).convert('RGB')).astype(int)
+    for datos in lupas:
+        a = lupa(a, *datos)
     alfa = np.where(es_fondo(a), 0, 255).astype(np.uint8)
     img = Image.fromarray(np.dstack([a.astype(np.uint8), alfa]), 'RGBA')
     ys, xs = np.where(alfa > 0)
@@ -419,7 +499,7 @@ for archivo, nombre, modo in POSES:
         contorno(poner_en_cuadro(marco, marco.size[0] // 2)).save(os.path.join(CARPETA, nombre + '.png'), optimize=True)
         print(nombre, marco.size, '(foto)')
         continue
-    fig = recortar(ruta)
+    fig = recortar(ruta, DATOS.get('lupas', {}).get(nombre, ()))
     if isinstance(modo, tuple) and modo[0] == 'suelto':
         verde = es_verde(np.asarray(Image.open(ruta).convert('RGB')).astype(int)[2, 2])
         chico = escalar(fig, modo[1] / fig.size[1], sacar_verde if verde else sacar_magenta)
@@ -442,6 +522,9 @@ for archivo, nombre, modo in POSES:
     chico = escalar(fig, k)
     if isinstance(modo, tuple) and len(modo) > 2:   # 3er valor: estirar/achicar solo el ancho (ej: Nala más flaca)
         chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)
+    igualar = DATOS.get('igualar', [])
+    if nombre in igualar[1:]:
+        chico = igualar_pelaje(chico, hechos[igualar[0]][0])
     cx = chico.size[0] // 2 if isinstance(modo, tuple) else centro_torso(chico)   # acostados y perros: al medio
     hechos[nombre] = (chico, cx)
     cuadro = poner_en_cuadro(chico, cx, nombre in DATOS.get('grandes', []))
