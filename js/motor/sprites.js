@@ -183,7 +183,7 @@ const Sprites = {
       case 'agachado': return { nombre: 'agachado', progreso: 0 };
       case 'salto': return { nombre: 'salto', progreso: limitar(0.5 + l.vy / 16, 0, 0.999) };
       case 'bloqueo': return { nombre: l.agachado ? 'bloqueoBajo' : 'bloqueo', progreso: 0 };
-      case 'golpeado': case 'agarrado': return { nombre: 'golpeado', progreso: progreso(14) };
+      case 'golpeado': case 'agarrado': case 'tambaleo': return { nombre: 'golpeado', progreso: progreso(14) };
       case 'aturdido': case 'mareado': return { nombre: 'mareado', tiempo: f };
       case 'volando': return { nombre: 'volando', tiempo: f };
       case 'caido': case 'ko': return { nombre: 'tumbado', progreso: 0 };
