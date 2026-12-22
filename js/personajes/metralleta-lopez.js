@@ -135,6 +135,7 @@ const MetralletaLopez = {
     extras: ['fatality_chiflido', 'fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu',
              'fatality_limpia_nariz',
              'especial1_2', 'estornudo_risa1', 'estornudo_risa2',   // el estornudo y la risa del nivel 3
+             'botella_fernet',   // la botella suelta (la dibuja dibujarBotellaFernet)
              'acariciando_1'],   // acariciando a Rocky en su victoria
   },
 

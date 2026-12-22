@@ -57,7 +57,7 @@ class Botella {
     this.x += this.vx;
     this.y += this.vy;
     this.vy += this.gravedad;        // 0 = vuela en línea recta
-    this.angulo += 0.35 * Math.sign(this.vx);
+    this.angulo += 0.22 * Math.sign(this.vx);   // gira tranqui, así se llega a ver la etiqueta
     if (this.y >= CONFIG.SUELO - 3) this.romper();
     if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;
   }
