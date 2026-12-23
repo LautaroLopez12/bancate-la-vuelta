@@ -359,9 +359,9 @@ const TIPOS_ESPECIAL = {
       } else {
         metra.estado = 'quieto';
         const g = f - m.llega;
-        // alterna los brazos para tirar (dibujos de Metralleta: especial2_tira1 / especial2_tira2)
+        // un dibujo por botella: derecha, izquierda, derecha (especial2_tira1, _tira2 y _tira3)
         const i = m.botellas.findIndex((b) => g >= b.frame && g < b.frame + 6);
-        metra.spriteForzado = i >= 0 ? (i % 2 ? 'especial2_tira2' : 'especial2_tira1') : null;
+        metra.spriteForzado = i >= 0 ? 'especial2_tira' + (i + 1) : null;
         m.botellas.forEach((b) => {
           if (g === b.frame) {
             Sonido.reproducir('aire');
