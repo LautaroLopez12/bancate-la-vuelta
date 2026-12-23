@@ -108,7 +108,7 @@ const MetralletaLopez = {
       especial1:      { archivos: ['especial1_1'] },                // el estornudo cargado: ver elegir()
       // agarra, tira con un brazo (la otra botella ya en la otra mano), tira con el otro, y otra vez:
       // cada botella sale justo cuando cambia el dibujo (frames 4, 12 y 20)
-      especial2:      { archivos: ['especial2_1', 'especial2_tira1', 'especial2_tira1', 'especial2_tira2', 'especial2_tira2', 'especial2_tira1', 'especial2_tira1', 'guardia_1'] },
+      especial2:      { archivos: ['especial2_1', 'especial2_tira1', 'especial2_tira1', 'especial2_tira2', 'especial2_tira2', 'especial2_tira3', 'especial2_tira3', 'guardia_1'] },
       golpeado:       { cuadros: 1 },
       mareado:        { archivos: ['golpeado_1'] },
       volando:        { cuadros: 2, fps: 6 },                       // el golpeado girado (combinar-sprites.py)

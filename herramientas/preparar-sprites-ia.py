@@ -63,7 +63,8 @@ PERSONAJES = {
             ('golpeAgachado', 'golpeAgachado_1'), ('barrida', 'patadaAgachada_1'), ('golpeado', 'golpeado_1'),
             ('estornudo_carga', 'especial1_1'), ('estornudo_suelta', 'especial1_2'),
             ('estornudo_risa1', 'estornudo_risa1'), ('estornudo_risa2', 'estornudo_risa2'),
-            ('agarra', 'especial2_1'), ('tira1', 'especial2_tira1'), ('tira2', 'especial2_tira2'),
+            # fernet: tira con la derecha (y ya tiene otra en la izquierda), con la izquierda y otra vez con la derecha
+            ('agarra', 'especial2_1'), ('tira2_izquierda', 'especial2_tira1'), ('tira1', 'especial2_tira2'), ('tira3', 'especial2_tira3'),
             ('entrada', 'entrada_1'), ('birra', 'emote1_1'), ('brazos', 'emote2_1'), ('victoria', 'victoria_1'),
             ('corona', 'corona_caminando_1'),   # le lleva la corona a Raquel
             # reventada: chifla con la remera negra y después sigue con la azul y amarilla
