@@ -199,6 +199,7 @@ const MetralletaLopez = {
   //   El culazo:            Golpe, Patada, Patada
   //   La vuelta de fernet:  Golpe, Golpe, Golpe, Especial 2
   //   Salud, maestro:       Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe, Especial 2
+  //   ¡Buisss!:             Especial 1 cargado al máximo, acercarse, birra, Golpe, Golpe, Golpe, Especial 2
   // El freno (cada vez sacan menos) está en frenarCombo(), en motor/luchador.js.
   combos: {
     conPatada: ['golpe1', 'golpe2'],   // golpes que se pueden cortar con Patada

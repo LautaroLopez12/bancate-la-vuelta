@@ -42,6 +42,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
   - *Uno, dos y abajo:* golpe, golpe, patada.
   - *El culazo:* golpe, patada, patada (se da vuelta y lo manda lejos).
   - *La vuelta de fernet:* golpe, golpe, golpe, especial 2.
+  - *¡Buisss!:* especial 1 cargado al máximo, te acercás, birra, y golpe, golpe, golpe, especial 2.
   - *Salud, maestro:* golpe, golpe, especial 1 (sale cortito), te acercás, y golpe, golpe, golpe, especial 2.
 - **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora. Si te **bloquean** cualquiera de los que pegan, Quirce queda tambaleando medio segundo: es el momento del rival para contraatacar.
 - **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo.
