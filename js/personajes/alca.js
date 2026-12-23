@@ -72,6 +72,7 @@ const Alca = {
       golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },
       golpe3:         { archivos: ['guardia_1', 'golpe3_1', 'golpe3_1', 'golpe3_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
+      eructo:         { archivos: ['eructo_aire', 'eructo_1', 'eructo_1', 'eructo_1'] },   // junta aire y lo suelta
       golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
@@ -84,7 +85,7 @@ const Alca = {
     },
     // Dibujos que se usan "a mano": especiales, emotes, entrada, victoria y la reventada
     extras: ['especial1_1', 'especial1_prepara', 'especial2_1', 'especial2_2', 'entrada_1', 'entrada_2', 'entrada_3', 'victoria_1',
-             'emote1_1', 'emote2_1', 'emote2_2',
+             'emote1_1', 'ocupado_1', 'sin_aire_1',                   // la puerta del baño y cuando se queda sin aire
              'meme_grito', 'meme_viejo',                              // emote "Meme" (uno de los dos, 50% y 50%)
              'huye_1', 'huye_2', 'vuelve_1', 'enamoradas_1', 'enamoradas_2',   // especial "Las Enamoradas"
              'fatality_cana', 'fatality_tira', 'fatality_tira_vacia', 'fatality_botella', 'fatality_machete', 'fatality_corte1', 'fatality_corte2',
@@ -116,7 +117,7 @@ const Alca = {
           const meme = l.datosAnimacion.meme;
           return Sprites.tiene(Alca, meme) ? meme : 'emote1_1';
         }
-        return f < 40 ? 'emote2_1' : 'emote2_2';                                          // peluca rubia: guiña y se la saca
+        return f < 95 && Sprites.tiene(Alca, 'ocupado_1') ? 'ocupado_1' : 'vuelve_1';   // la puerta del baño, y sale aliviado
       }
       if (l.estado === 'entrada') {
         // se rasca la cabeza: el cuerpo quieto y las manos van cambiando (se despeina todo)
@@ -147,8 +148,27 @@ const Alca = {
     },
     patada: {  // patada frontal tirándose para atrás, casi se cae
       startup: 8, active: 4, recovery: 18, danio: 60, hitstun: 18, blockstun: 10, empuje: 2.4,
-      hitbox: { x: 10, y: -50, w: 36, h: 18 },
+      hitbox: { x: 10, y: -50, w: 36, h: 18 }, siguiente: 'eructo', boton: 'patada',
       pose: { lean: -26, cab: -10, pF1: 88, pF2: -5, pA1: -8, pA2: 0, bA1: -70, bA2: 20, bF1: 120, bF2: 20, cara: 'aguante' },
+    },
+    // El eructo: si aprieta PATADA otra vez, se lo suelta en la cara y lo deja mareado medio segundo
+    eructo: {
+      startup: 12, active: 6, recovery: 14, danio: 60, aturde: 30, blockstun: 12, empuje: 1.5, avance: 1,
+      hitbox: { x: 6, y: -92, w: 50, h: 40 },
+      distanciaAyuda: 40,       // cuando viene como compañero, cae a esta distancia del rival
+      cadaFrame(l, f) {
+        const boca = { x: l.x + l.mira * 20, y: l.y - 71 };
+        if (f === 12) {
+          Sonido.reproducir('golpeFuerte');
+          Efectos.sacudir(6, 14);
+          Efectos.texto(boca.x + l.mira * 26, l.y - 104, '¡BUUUAAARRP!', { tam: 28, color: '#d6e86a', vida: 45 });
+        }
+        if (f >= 12 && f < 20) {   // la baranda: sale de la boca y se va abriendo
+          Efectos.particula({ x: boca.x + l.mira * 8, y: boca.y + azar(-3, 3), vx: l.mira * azar(2, 4.2), vy: azar(-0.7, 0.5), vida: 28, tam: azar(6, 11),
+                              forma: 'humo', angulo: azar(0, 6), giro: 0.03 });
+        }
+      },
+      pose: { lean: 30, cab: 20, bA1: -50, bA2: 20, bF1: 20, bF2: 90, pA1: -30, pA2: 0, pF1: 25, cara: 'grito' },
     },
     golpeAgachado: {
       startup: 5, active: 3, recovery: 11, danio: 40, hitstun: 14, blockstun: 8, empuje: 1.4, agachado: true,
@@ -177,7 +197,11 @@ const Alca = {
   //   Palomita de cancha: Salto, Patada, Especial 1 (en el aire)
   //   Pelota dividida:    Golpe, Golpe, Patada, Especial 1
   //   Gracias, chicas:    Especial 2 y, cuando vuelve, Especial 1
+  //   El eructo:          Golpe, Patada, Patada
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+
+  // Cuando lo llaman como compañero, además de sus dos especiales puede venir a hacer estos golpes
+  ayudas: ['eructo'],
 
   // ---------- 4) Especiales ----------
   especiales: [
@@ -190,6 +214,16 @@ const Alca = {
       recuperacion: 22, recuperacionFalla: 50, textoFalla: '¡mi jeta!',
       hitbox: { x: -4, y: -56, w: 52, h: 34 },
       golpe: { danio: 95, empuje: 5, lanza: 3.5, blockstun: 18 },
+      // Se cansa: si hace 3 palomitas en 9 segundos, queda un segundo sin aire (no puede ni cubrirse)
+      alTerminar(l, rival) {
+        l.palomitas = l.palomitas.filter((t) => l.tiempo - t < 540);   // solo las de los últimos 9 segundos
+        l.palomitas.push(l.tiempo);
+        if (l.palomitas.length < 3 || rival.vida <= 0) return;
+        l.palomitas = [];
+        l.cambiarEstado('tambaleo', 60);
+        if (Sprites.tiene(Alca, 'sin_aire_1')) l.spriteForzado = 'sin_aire_1';
+        Efectos.globo(l.x, l.y - 96, 'Pará... pará que no doy más', 60);
+      },
     },
     {
       nombre: 'Las Enamoradas',
@@ -228,9 +262,22 @@ const Alca = {
       },
     },
     {
-      nombre: 'Peluca rubia',  // se pone una peluca rubia, le guiña a la cámara y se la saca (rapidito)
-      duracion: 70,
-      alEmpezar(l) { Efectos.texto(l.x, l.y - 110, '*guiño*', { tam: 16, vida: 40, color: '#ffe066' }); },
+      nombre: '¡Ocupado!',  // se encierra en el baño "a estudiar" y sale con más fuerza
+      duracion: 125,
+      alEmpezar(l) {
+        Efectos.polvo(l.x, l.y, 10);
+        Efectos.globo(l.x, l.y - 118, '¡Ocupado!', 42);
+      },
+      cadaFrame(l, f) {
+        if (f === 46) Efectos.globo(l.x, l.y - 118, '¡Estoy estudiando!', 46);
+        if (f === 95) Efectos.polvo(l.x, l.y, 10);   // desaparece la puerta
+        if (f !== 100) return;
+        // +25% de fuerza por 5 segundos, una vez cada 12 (como la birra de Metralleta)
+        if (l.esperaBirra > 0) { Efectos.globo(l.x, l.y - 106, 'Uff...', 40); return; }
+        l.darBoost(0, 1.25, 5 * 60);
+        l.esperaBirra = 12 * 60;
+        Efectos.texto(l.x, l.y - 112, '¡RELAJADO! +FUERZA', { tam: 22, color: '#ff8a1e', vida: 60 });
+      },
     },
   ],
 
@@ -425,7 +472,7 @@ const Alca = {
           ? { lean: 24, bF1: 80, bF2: 30, bA1: -60, bA2: 20, cara: 'aguante' }
           : { lean: 20, bA1: 85, bA2: 25, bF1: -30, bF2: 50, cara: 'aguante' });
       }
-      // peluca (muñeco sin dibujos): mano en el pelo y sonrisa
+      // ¡Ocupado! (muñeco sin dibujos): sale contento
       return Object.assign({}, G, { lean: -2, bF1: 160, bF2: 60, manoF: 'abierta', cara: 'contento' });
     }
 

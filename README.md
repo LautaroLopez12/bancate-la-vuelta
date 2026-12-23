@@ -19,7 +19,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - **Jugador vs Jugador** → **1 contra 1** (cada uno elige un personaje), **2 contra 2** (cada uno elige dos) o **3 contra 3** (cada uno elige tres).
 - **Contra la CPU** → dificultad **Fácil / Normal / Difícil**, y después 1 contra 1, 2 contra 2 o 3 contra 3. La CPU elige sus personajes al azar.
 - **2 contra 2 y 3 contra 3 son por relevos:** cuando a uno se le acaba la vida, entra el siguiente de su equipo con la vida llena y el que ganó sigue con lo que le quedó. Es un solo round largo (150 s en 2 contra 2, 210 s en 3 contra 3): gana el equipo que voltea a todos los rivales. **La reventada la hace el que voltea al último rival**, sea el primero, el segundo o el tercero de su equipo.
-- **Llamar compañero (solo con equipos):** el que está peleando llama a uno de los que esperan en el banco (si hay dos, 50% y 50%), que cae, tira uno de sus dos especiales (también 50% y 50%) y se va. Mientras ayuda no le pueden pegar. Se puede usar cada 20 s (al arrancar, después de 5 s). El último de cada equipo ya no tiene a quién llamar.
+- **Llamar compañero (solo con equipos):** el que está peleando llama a uno de los que esperan en el banco (si hay dos, 50% y 50%), que cae, tira uno de sus dos especiales (también 50% y 50%) y se va. Alca también puede venir con el eructo e Ignasape19 con el tackle (ahí es un tercio cada cosa). Mientras ayuda no le pueden pegar. Se puede usar cada 20 s (al arrancar, después de 5 s). El último de cada equipo ya no tiene a quién llamar.
 
 | Acción | Jugador 1 | Jugador 2 | Joystick PS4 |
 |---|---|---|---|
@@ -55,12 +55,16 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
   - *Palomita de cancha:* salto, Patada, Especial 1 (en el aire).
   - *Pelota dividida:* golpe, Golpe, Patada, Especial 1.
   - *Gracias, chicas:* especial 2 y, cuando vuelve, Especial 1.
+  - *El eructo:* golpe, Patada, Patada (lo deja mareado medio segundo).
+- **El aire de Alca**: si hace 3 palomitas en 9 segundos, queda un segundo sin aire y le podés pegar gratis.
+- **¡Ocupado!** (emote 2 de Alca): se encierra a "estudiar" y sale pegando un 25% más fuerte durante 5 segundos. Hace efecto una vez cada 12 segundos.
 - **Los combos de Ignasape19**:
   - *Serie corta:* golpe, Golpe, Especial 1.
   - *Se lo tomó personal:* golpe, Golpe, Patada, Especial 1.
   - *Serie completa:* salto, Patada, Golpe, Golpe, Especial 1.
   - *Cámara de gas:* abajo + Patada, Especial 2.
   - *Descanso entre series:* especial 1 de lejos y, mientras está en el piso, Emote 2 (+fuerza).
+  - *El tackle:* golpe, Patada, Patada (se le tira a la cintura y lo lleva al piso).
 - **Los combos de Raquel**:
   - *Taconeo:* golpe, Patada, Patada, Especial 1.
   - *Clase de kung fu:* golpe, Golpe, Patada, Patada, Especial 1.
@@ -95,7 +99,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 | **Ignasape19** | 4 | 4 | 3.5 | Mancuernazo (mancuerna en arco: le pega hasta al que salta) | Pedo Tóxico (nube que saca vida 5 segundos; ojo si tira más de 6 en toda la pelea...) | ¡Súper choque! (bue, 3 insulinas como dardos y un hombrazo que lo manda a volar) |
 | **Quirce** | 3.75 | 3.5 | 4.5 | Peluches de Miku (2 cargas) | Triple Dash (combo de 3 golpes si apretás a tiempo) | Concierto sorpresa (baja Miku de un portal y cae un Teto gigante) |
 
-Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria. El press militar de Ignasape19 (emote 2) le da +20% de fuerza por 5 segundos, una vez cada 12.
+Cada uno tiene además su entrada, sus 2 emotes y su festejo de victoria. El press militar de Ignasape19 (emote 2) le da +20% de fuerza por 5 segundos, una vez cada 12 (ojo con el tercero de la pelea...).
 
 ---
 
@@ -187,6 +191,6 @@ Ya están previstos: `y-este` (entrada de Metralleta), `dale-boca` (fatality), `
 ## 📝 Pendiente / para charlar
 
 - Audios propios (los lugares ya están preparados).
-- Emotes de Alca: inventados ("Sombra" y "Sin aire").
+- Emotes de Alca: "Meme" y "¡Ocupado!".
 - Banda tocando en el fondo del escenario.
 - Modo contra la computadora.

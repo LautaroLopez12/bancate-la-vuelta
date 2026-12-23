@@ -67,6 +67,7 @@ class Luchador {
     // Cuántas veces tiró cada especial en TODA la pelea (el "boe no" de Ignasape19). Va acá y no en
     // reiniciar(), porque reiniciar() se llama en cada round y lo volvería a poner en 0.
     this.usosEspecial = [0, 0];
+    this.pressHechos = 0;              // press militares de Ignasape19 en toda la pelea (al tercero, easter egg)
 
     this.reiniciar(x, mira);
   }
@@ -118,6 +119,7 @@ class Luchador {
     this.ultimoToque = null;           // { accion, tiempo } del último toque que miramos
     this.dejaRastro = false;           // true = este frame va dejando su silueta atrás
     this.rastro = [];                  // las siluetas que quedaron: { x, y, mira, archivo, vida, ... }
+    this.palomitas = [];               // en qué frame terminó cada palomita de Alca (si hace muchas, se queda sin aire)
     this.emoteIndice = 0;
     this.datosAnimacion = {};
     this.sinControl = false;
@@ -474,6 +476,7 @@ class Luchador {
     switch (this.estado) {
       case 'ataque': {
         const at = this.ataque;
+        if (at.cadaFrame) at.cadaFrame(this, f);   // efectos propios del golpe (el eructo de Alca)
         // Algunos golpes avanzan un poquito
         if (at.avance && f >= at.startup - 2 && f < at.startup + at.active) this.vx = this.mira * at.avance;
         else if (!this.enAire) this.vx *= 0.7;
@@ -503,7 +506,10 @@ class Luchador {
       case 'especial': {
         const def = this.especial.def;
         const termino = TIPOS_ESPECIAL[def.tipo].actualizar(this, def, f, mundo);
-        if (termino) this.cambiarEstado(this.enAire ? 'salto' : 'quieto');
+        if (termino) {
+          this.cambiarEstado(this.enAire ? 'salto' : 'quieto');
+          if (def.alTerminar) def.alTerminar(this, rival);
+        }
         break;
       }
       case 'dash': {
