@@ -292,7 +292,7 @@ const Rocky = {
       if (d.metra) {
         // la cabeza de Rocky (chiquito) está adelante: Metralleta se para enfrente, mirándolo
         const cabezaX = l.x + l.mira * (conDibujos ? 16 : 14);
-        const objetivo = cabezaX + l.mira * (Sprites.tiene(MetralletaLopez, 'acariciando_1') ? 32 : 24);
+        const objetivo = cabezaX + l.mira * (Sprites.tiene(MetralletaLopez, 'acariciando_1') ? 26 : 24);
         if (!d.llego && Math.abs(d.metra.x - objetivo) > 2) {
           d.metra.x += Math.sign(objetivo - d.metra.x) * Math.min(3.2, Math.abs(objetivo - d.metra.x));
           d.metra.mira = Math.sign(cabezaX - d.metra.x) || 1;

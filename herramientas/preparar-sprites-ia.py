@@ -31,6 +31,7 @@ PERSONAJE = os.path.basename(os.path.normpath(CARPETA))   # 'metralleta-lopez', 
 #   ('escalaDe', 'otra_pose') = la misma escala que otra pose ya hecha
 #             (para el 2do cuadro de una carrera: así el perro no cambia de tamaño)
 ALTO_MIKU = 560      # alto de Miku parada en los originales de la reventada de Quirce (más número = más chiquita)
+PARADO_V2 = 554      # alto de Metralleta parado en los originales v2 (416x624)
 AJUSTE_ROCKY = {'rasguno_arriba': 1.15, 'salto': 1.16, 'golpeado': 1.08, 'bateo': 1.08,
                 'batazo_cargando': 1.13, 'batazo_final': 1.08, 'batazo_terminado': 1.08,
                 'patada': 1.05, 'victoria': 1.09, 'perreo': 1.05, 'perreo2': 1.05}
@@ -53,39 +54,25 @@ PERSONAJES = {
     'metralleta-lopez': {
         'alto': 168,      # alto del personaje parado, en píxeles del sprite
         'poses': [
-            ('oficial-guardia.png', 'guardia_1', 'alto'),
-            ('caminar.png', 'caminar_1', 166),
-            ('agachado.png', 'agachado_1', 166),
-            ('salto.png', 'salto_1', 166),
-            # Tanda de Gemini (originales a la mitad: el personaje parado mide ~550 px)
-            ('golpe1_jab.png', 'golpe1_1', 550),
-            ('golpe2_cross.png', 'golpe2_1', 550),
-            ('golpe3_gancho.png', 'golpe3_1', 550),
-            ('patada_baja.png', 'patada_1', 550),
-            ('especial1_estornudo_carga.png', 'especial1_1', 550),
-            ('especial1_estornudo_suelta.png', 'especial1_2', 550),
-            ('especial2_fernet_carga.png', 'especial2_1', 550),
-            ('especial2_fernet_lanza.png', 'especial2_2', 550),
-            ('golpeado.png', 'golpeado_1', 550),
-            ('tumbado_ko.png', 'tumbado_1', ('ancho', 160)),
-            ('entrada_pulgar.png', 'entrada_1', 550),
-            ('emote1_birra.png', 'emote1_1', 550),
-            ('emote2_brazos_abiertos.png', 'emote2_1', 550),
-            ('victoria.png', 'victoria_1', 550),
-            ('bloqueo.png', 'bloqueo_1', 550),
-            ('barrida.png', 'patadaAgachada_1', 550),
-            ('acariciando.png', 'acariciando_1', 550),
-            ('fernet_tira_delantero.png', 'especial2_tira1', 550),
-            ('fernet_tira_trasero.png', 'especial2_tira2', 550),
-            ('fatality_grito_remera_azul_amarilla.png', 'fatality_grito', 550),
-            # reventada con la camiseta de Boca dibujada por Gemini (antes se pintaba por código)
-            ('fatality_achu_boca.png', 'fatality_achu', 550),
-            ('fatality_carga_boca.png', 'fatality_carga', 550),
-            ('fatality_senia_boca.png', 'fatality_senia', 550),
-            ('fatality_limpia_nariz_boca.png', 'fatality_limpia_nariz', 550),   # final del mega estornudo
-            # fatality_chiflido.png NO sale de acá: es fatality_senia con la remera pintada de negro
-            # le lleva la corona a Raquel en su victoria (original a tamaño completo: lo ajustamos a su alto)
-            ('corona_caminando.png', 'corona_caminando_1', 'alto'),
+            # Tanda del 22/12 (archivos v2_*): Metralleta redibujado con la cara más parecida a Lautaro.
+            # La tanda vieja sigue guardada en _originales-ia/, con los nombres sin "v2_".
+            ('v2_guardia.png', 'guardia_1', 'alto'),
+        ] + [('v2_' + archivo + '.png', nombre, PARADO_V2) for archivo, nombre in [
+            ('caminar', 'caminar_1'), ('agachado', 'agachado_1'), ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'),
+            ('golpe1', 'golpe1_1'), ('golpe2', 'golpe2_1'), ('golpe3', 'golpe3_1'), ('patada', 'patada_1'),
+            ('golpeAgachado', 'golpeAgachado_1'), ('barrida', 'patadaAgachada_1'), ('golpeado', 'golpeado_1'),
+            ('estornudo_carga', 'especial1_1'), ('estornudo_suelta', 'especial1_2'),
+            ('estornudo_risa1', 'estornudo_risa1'), ('estornudo_risa2', 'estornudo_risa2'),
+            ('agarra', 'especial2_1'), ('tira1', 'especial2_tira1'), ('tira2', 'especial2_tira2'),
+            ('entrada', 'entrada_1'), ('birra', 'emote1_1'), ('brazos', 'emote2_1'), ('victoria', 'victoria_1'),
+            ('corona', 'corona_caminando_1'),   # le lleva la corona a Raquel
+            # reventada: chifla con la remera negra y después sigue con la azul y amarilla
+            ('chiflido', 'fatality_chiflido'), ('senia', 'fatality_senia'), ('grito', 'fatality_grito'),
+            ('fcarga', 'fatality_carga'), ('fachu', 'fatality_achu'), ('nariz', 'fatality_limpia_nariz'),
+        ]] + [
+            ('v2_acariciando.png', 'acariciando_1', 680),   # Gemini lo dibujó más grande que a los demás
+            ('v2_tumbado.png', 'tumbado_1', ('ancho', 160)),
+            ('v2_botella.png', 'botella_fernet', ('suelto', 112)),   # la que vuela (con él guiñando el ojo en la etiqueta)
         ],
         # Versiones con la camiseta azul y amarilla (se pintan solas a partir de otra pose)
         'boca': [],   # (antes: pintaba la camiseta azul y amarilla por código; ver camiseta_boca)

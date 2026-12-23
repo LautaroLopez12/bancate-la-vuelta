@@ -36,6 +36,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - Con abajo + golpe/patada hacés los golpes agachados. En el aire, golpe y patada hacen golpes aéreos.
 - Los especiales tienen una **recarga** (las barritas debajo de la vida).
 - **Reventada** (el remate final, lo que en otros juegos sería la "fatality"): en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
+- **El estornudo de Metralleta** (especial 1): si mantenés el botón se carga. **Nivel 1** (toque): marea. **Nivel 2** (1 segundo): llega más lejos y le devuelve al rival lo que haya tirado. **Nivel 3** (casi 2 segundos): llega todavía más lejos, lo tira al piso y se levanta mareado el doble de tiempo. Si te pegan mientras cargás, se corta; y cuanto más cargado, más tarda en recargarse (3, 5 y 9 segundos).
 - **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 6 segundos. Hace efecto una vez cada 12 segundos.
 - **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora. Si te **bloquean** cualquiera de los que pegan, Quirce queda tambaleando medio segundo: es el momento del rival para contraatacar.
 - **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo.
@@ -48,7 +49,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 
 | | Vida | Fuerza | Velocidad | Especial 1 | Especial 2 | Reventada |
 |---|---|---|---|---|---|---|
-| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡¡CHAQUE!! ¡ACHÁ! (rayo que desintegra) |
+| **Metralleta López** | 4 | 3.5 | 3 | Estornudo Metralla (marea al rival; se carga hasta 3 niveles) | Lluvia de Fernet (3 botellas derecho al rival) | ¡Dale Boca! + ¡¡CHAQUE!! ¡ACHÁ! (rayo que desintegra) |
 | **Rocky** | 5 | 4 | 4 | Tacle de Hombro | Estampida (Shulei, la China y Nala) | Home run de hueso |
 | **Alca** | 3 | 4 | 4 | Palomita de Boca | Ráfaga de Ganchos (agarre) | ¿Tenés mandioca, amigo? (caña con ruda, machete y piña que lo borra del mapa) |
 | **Ignasape19** | 4 | 4 | 3.5 | Mancuernazo (mancuerna en arco: le pega hasta al que salta) | Pedo Tóxico (nube que saca vida 5 segundos; ojo si tira más de 6 en toda la pelea...) | ¡Súper choque! (bue, 3 insulinas como dardos y un hombrazo que lo manda a volar) |
