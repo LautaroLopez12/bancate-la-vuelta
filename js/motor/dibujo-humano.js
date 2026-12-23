@@ -637,11 +637,15 @@ function dibujarCaraDeFrente(ctx, r, p, ap) {
   }
 }
 
-// Botella de fernet (la usa Metralleta). (x, y) es el centro. Sin marca.
+const ALTO_BOTELLA = 28;   // en unidades del mundo (Metralleta mide 84)
+
+// Botella de fernet (la usa Metralleta). (x, y) es el centro. Marca inventada: en la etiqueta
+// está él guiñando un ojo. Si el dibujo no cargó, queda la botellita de código de abajo.
 function dibujarBotellaFernet(ctx, x, y, angulo) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angulo);
+  if (Sprites.dibujarSuelto(ctx, MetralletaLopez, 'botella_fernet', ALTO_BOTELLA)) { ctx.restore(); return; }
   pintar(ctx, caminoSuave([[-2.6, -3], [-1.2, -4], [-1.2, -7.5], [1.2, -7.5], [1.2, -4], [2.6, -3], [2.6, 6.2], [-2.6, 6.2]]), '#1f4a2a', {
     brillo: 0.6,
     detalle(ctx) {

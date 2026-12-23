@@ -63,6 +63,7 @@ const CPU = {
     this.sigueCombo = false;
     this.sigueDash = false;
     this.ventanaVista = null;    // la última ventana del combo de dashes que ya "vio"
+    this.nivelBuscado = null;    // hasta qué nivel quiere cargar el estornudo
   },
 
   // Se llama cada frame desde la pelea, DESPUÉS de leer teclado/joysticks.
@@ -99,6 +100,20 @@ const CPU = {
     const distancia = Math.abs(dx);
     const haciaRival = dx > 0 ? 'der' : 'izq';
     const atras = dx > 0 ? 'izq' : 'der';
+
+    // ---- 0) Estornudo de Metralleta: ¿hasta qué nivel lo carga? (lo decide una vez, al empezar) ----
+    if (yo.estado === 'especial' && yo.especial.def.tipo === 'rafaga') {
+      const d = yo.especial.datos, def = yo.especial.def;
+      if (this.nivelBuscado === null) {
+        const elegido = azar(0, 1) < n.combo ? elegirAlAzar([1, 2]) : 0;
+        this.nivelBuscado = distancia < 70 ? 0 : elegido;      // con el rival encima no hay tiempo
+      }
+      // mantiene el botón hasta llegar al nivel, o hasta que el rival entra en la ráfaga
+      const llega = distancia < def.niveles[d.nivel].hitbox.w;
+      boton['especial' + (yo.especial.indice + 1)] = d.suelta === null && (d.nivel < this.nivelBuscado || !llega);
+      return;
+    }
+    this.nivelBuscado = null;
 
     // ---- 1) ¿Me están por pegar? ----
     const rivalAtaca = ['ataque', 'especial', 'dash'].includes(rival.estado) && distancia < 150;
@@ -214,7 +229,7 @@ const CPU = {
       lanzamiento: distancia > 110,              // botellas de fernet: de lejos
       estampida: distancia > 90,                 // la jauría entra por detrás del rival
       embestida: distancia > 50 && distancia < 230,  // tacle / palomita
-      rafaga: distancia < 120,                   // estornudo: de cerca
+      rafaga: distancia < 190,                   // estornudo: de cerca, o cargado desde media distancia
       agarre: distancia < 55,                    // agarre: pegadito
       enamoradas: distancia > 70,                // las enamoradas entran por detrás del rival
       nube: distancia < 130,                     // pedo: tiene que quedar adentro de la nube

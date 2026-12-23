@@ -103,8 +103,8 @@ const MetralletaLopez = {
       golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
-      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida (combinar-sprites.py)
-      especial1:      { archivos: ['especial1_1', 'especial1_1', 'especial1_2', 'especial1_2'] },  // toma aire / ¡ACHÍS!
+      patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },  // barrida
+      especial1:      { archivos: ['especial1_1'] },                // el estornudo cargado: ver elegir()
       // agarra, tira con un brazo (la otra botella ya en la otra mano), tira con el otro, y otra vez:
       // cada botella sale justo cuando cambia el dibujo (frames 4, 12 y 20)
       especial2:      { archivos: ['especial2_1', 'especial2_tira1', 'especial2_tira1', 'especial2_tira2', 'especial2_tira2', 'especial2_tira1', 'especial2_tira1', 'guardia_1'] },
@@ -118,11 +118,24 @@ const MetralletaLopez = {
       entrada:        { archivos: ['guardia_1', 'entrada_1', 'entrada_1', 'entrada_1'] },  // a los 30 frames: pulgar
       victoria:       { cuadros: 1 },
     },
+    // El estornudo dura distinto según la carga, así que acá elegimos el dibujo según en qué parte está
+    elegir(l) {
+      if (l.estado !== 'especial' || l.especial.def.tipo !== 'rafaga') return null;
+      const d = l.especial.datos, f = l.frameEstado;
+      if (d.risa !== null && f >= d.risa) {
+        // primero se ríe con los ojos cerrados y enseguida los abre
+        return f - d.risa < 14 ? 'estornudo_risa1' : 'estornudo_risa2';
+      }
+      if (d.suelta !== null) return 'especial1_2';
+      return { archivo: 'especial1_1', giro: Math.sin(f * 1.3) * d.nivel };   // cuanto más cargado, más tiembla
+    },
     // Imágenes sueltas para la fatality (casi todas con la camiseta de Boca)
     //   fatality_chiflido     -> chifla con la remera negra, ANTES de que aparezca Rocky
     //   fatality_limpia_nariz -> al final del mega estornudo se pasa la mano por la nariz, canchero
     extras: ['fatality_chiflido', 'fatality_senia', 'fatality_grito', 'fatality_carga', 'fatality_achu',
              'fatality_limpia_nariz',
+             'especial1_2', 'estornudo_risa1', 'estornudo_risa2',   // el estornudo y la risa del nivel 3
+             'botella_fernet',   // la botella suelta (la dibuja dibujarBotellaFernet)
              'acariciando_1'],   // acariciando a Rocky en su victoria
   },
 
@@ -195,13 +208,32 @@ const MetralletaLopez = {
   especiales: [
     {
       nombre: 'Estornudo Metralla',
-      descripcion: 'Un estornudo tan fuerte que deja al rival mareado hasta el próximo golpe.',
+      descripcion: 'Un estornudo tan fuerte que marea al rival. Manteniendo el botón se carga hasta 3 niveles.',
       tipo: 'rafaga',
-      preparacion: 26, activo: 10, recuperacion: 22,
-      preparacionCombo: 10,                 // si sale cortando un golpe: cortito, antes de que el rival se recupere
-      textoCarga: 'A... aaa...', textoSuelta: '¡ACHÍS!',
-      hitbox: { x: 8, y: -92, w: 72, h: 60 },
-      golpe: { danio: 25, aturde: 150, empuje: 1.5, blockstun: 14 },
+      preparacionCombo: 10,      // dentro de un combo sale rápido y siempre en nivel 1
+      cargaMaxima: 150,          // aunque siga apretando, a los 2,5 segundos estornuda solo
+      niveles: [
+        { // 1) El común: lo deja mareado
+          desde: 26, activo: 10, recuperacion: 22, color: '#bff6ff',
+          textoCarga: 'A... aaa...', textoSuelta: '¡ACHÍS!',
+          hitbox: { x: 8, y: -92, w: 72, h: 60 },
+          golpe: { danio: 25, aturde: 150, empuje: 1.5, blockstun: 14 },
+        },
+        { // 2) Llega más lejos y devuelve lo que le tiren
+          desde: 60, activo: 14, recuperacion: 24, color: '#ffe066', enfriamiento: 300,
+          textoCarga: '¡Aaah... AAAH...!', textoSuelta: '¡¡ACHÚÚS!!',
+          hitbox: { x: 8, y: -96, w: 120, h: 72 },
+          golpe: { danio: 35, aturde: 150, empuje: 2, blockstun: 16 },
+          devuelve: true,
+        },
+        { // 3) Más lejos todavía: lo tira al piso y se levanta mareado el doble de tiempo
+          desde: 105, activo: 16, recuperacion: 30, color: '#ff8a3c', enfriamiento: 540,
+          textoCarga: '¡¡AAAH... CHAAA...!!', textoSuelta: '¡¡¡AAACHÚÚÚS!!!',
+          hitbox: { x: 8, y: -100, w: 180, h: 88 },
+          golpe: { danio: 50, lanza: 4.5, empuje: 5.5, aturdeAlLevantarse: 300, blockstun: 20 },
+          risa: 48, textoRisa: '¡Buisss!',
+        },
+      ],
     },
     {
       nombre: 'Lluvia de Fernet',
@@ -411,9 +443,9 @@ const MetralletaLopez = {
     if (l.estado === 'especial') {
       const def = l.especial.def;
       if (def.tipo === 'rafaga') {
-        if (f < def.preparacion) {
+        if (l.especial.datos.suelta === null) {
           // toma aire: se tira para atrás
-          const t = suave(f / def.preparacion);
+          const t = suave(f / def.niveles[0].desde);
           return mezclarPoses(G, { lean: -18, cab: -25, bA1: 60, bA2: 90, bF1: 70, bF2: 80, cara: 'dolor' }, t);
         }
         return Object.assign({}, G, { lean: 28, cab: 18, bA1: -30, bA2: 30, bF1: -20, bF2: 40, cara: 'grito' });
@@ -468,7 +500,7 @@ const ESPERA_CHIFLIDO = 40;
 
 // Dónde está (más o menos) la nariz de Metralleta, en coordenadas del mundo.
 // Si está mostrando un dibujo, la nariz está donde la puso el dibujante (medida a mano).
-const NARIZ_EN_DIBUJO = { fatality_carga: { x: 5, y: -75 }, fatality_achu: { x: 20, y: -65 } };   // dónde está la nariz en cada dibujo
+const NARIZ_EN_DIBUJO = { fatality_carga: { x: 8, y: -75 }, fatality_achu: { x: 21, y: -67 } };   // dónde está la nariz en cada dibujo
 function narizDe(l) {
   const n = NARIZ_EN_DIBUJO[l.spriteForzado];
   if (n && Sprites.imagenes.get(l.pj.sprites.carpeta + l.spriteForzado + '.png')) return { x: l.x + l.mira * n.x, y: l.y + n.y };
