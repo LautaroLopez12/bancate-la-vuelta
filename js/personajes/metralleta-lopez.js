@@ -100,6 +100,7 @@ const MetralletaLopez = {
       golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },
       golpe3:         { archivos: ['guardia_1', 'golpe3_1', 'golpe3_1', 'golpe3_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
+      culazo:         { archivos: ['culazo_giro_1', 'culazo_1', 'culazo_1', 'culazo_giro_1'] },   // gira, pega y vuelve girando
       golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       golpeAire:      { archivos: ['golpe1_1'] },
       patadaAire:     { archivos: ['patada_1'] },
@@ -160,8 +161,14 @@ const MetralletaLopez = {
     // Patada baja de taekwondo: hay que cubrirse AGACHADO
     patada: {
       startup: 7, active: 4, recovery: 15, danio: 60, hitstun: 18, blockstun: 10, empuje: 2, altura: 'bajo',
-      hitbox: { x: 10, y: -30, w: 38, h: 18 },
+      hitbox: { x: 10, y: -30, w: 38, h: 18 }, siguiente: 'culazo', boton: 'patada',
       pose: { lean: -14, cab: 6, pF1: 78, pF2: 0, pA1: -10, pA2: -5, bF1: 40, bF2: 110, bA1: -20, bA2: 90 },
+    },
+    // El culazo: si aprieta PATADA otra vez, se da vuelta y lo manda lejos de un golpe de cadera
+    culazo: {
+      startup: 8, active: 5, recovery: 22, danio: 75, hitstun: 24, blockstun: 12, empuje: 6, lanza: 4, avance: 3,
+      hitbox: { x: 4, y: -66, w: 40, h: 36 },
+      pose: { lean: -30, cab: 10, pF1: 30, pF2: -40, pA1: -10, pA2: -30, bF1: 40, bF2: 110, bA1: 20, bA2: 110 },
     },
     golpeAgachado: {
       startup: 4, active: 3, recovery: 9, danio: 35, hitstun: 14, blockstun: 8, empuje: 1.2, agachado: true,
@@ -184,6 +191,19 @@ const MetralletaLopez = {
       hitbox: { x: 6, y: -50, w: 32, h: 20 },
       pose: { pF1: 100, pF2: -10, pA1: -30, pA2: -60, lean: -10 },
     },
+  },
+
+  // ---------- 3b) Combos propios ----------
+  // Si el golpe entró (no si lo bloquearon), se puede "cortar" para seguir sin esperar:
+  //   Uno, dos y abajo:     Golpe, Golpe, Patada
+  //   El culazo:            Golpe, Patada, Patada
+  //   La vuelta de fernet:  Golpe, Golpe, Golpe, Especial 2
+  //   Salud, maestro:       Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe, Especial 2
+  //   ¡Buisss!:             Especial 1 cargado al máximo, acercarse, birra, Golpe, Golpe, Golpe, Especial 2
+  // El freno (cada vez sacan menos) está en frenarCombo(), en motor/luchador.js.
+  combos: {
+    conPatada: ['golpe1', 'golpe2'],   // golpes que se pueden cortar con Patada
+    conEspecial: true,                 // cualquier golpe en el piso se puede cortar con un especial
   },
 
   // ---------- 4) Especiales ----------

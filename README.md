@@ -38,6 +38,12 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - **Reventada** (el remate final, lo que en otros juegos sería la "fatality"): en el último round, cuando el rival queda mareado y aparece **¡TERMINALO!**, apretá **Especial 1 + Especial 2 juntos**.
 - **El estornudo de Metralleta** (especial 1): si mantenés el botón se carga. **Nivel 1** (toque): marea. **Nivel 2** (1 segundo): llega más lejos y le devuelve al rival lo que haya tirado. **Nivel 3** (casi 2 segundos): llega todavía más lejos, lo tira al piso y se levanta mareado el doble de tiempo. Si te pegan mientras cargás, se corta; y cuanto más cargado, más tarda en recargarse (3, 5 y 9 segundos).
 - **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 6 segundos. Hace efecto una vez cada 12 segundos.
+- **Los combos de Metralleta** (seguís apretando mientras los golpes entran; si te los bloquean, no salen). Desde el cuarto golpe cada uno saca menos, hay una sola mareada por combo y ninguno saca más de un tercio de la vida:
+  - *Uno, dos y abajo:* golpe, golpe, patada.
+  - *El culazo:* golpe, patada, patada (se da vuelta y lo manda lejos).
+  - *La vuelta de fernet:* golpe, golpe, golpe, especial 2.
+  - *¡Buisss!:* especial 1 cargado al máximo, te acercás, birra, y golpe, golpe, golpe, especial 2.
+  - *Salud, maestro:* golpe, golpe, especial 1 (sale cortito), te acercás, y golpe, golpe, golpe, especial 2.
 - **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora. Si te **bloquean** cualquiera de los que pegan, Quirce queda tambaleando medio segundo: es el momento del rival para contraatacar.
 - **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo.
 - **Química de Quirce** (emote 2): se toma una poción al azar: +20% de vida, velocidad x1,25 o +25% de fuerza (5 segundos). Hace efecto una vez cada 12 segundos.
