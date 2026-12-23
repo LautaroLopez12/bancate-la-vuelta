@@ -172,6 +172,13 @@ const Alca = {
     },
   },
 
+  // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
+  //   De jeta:            Golpe, Golpe, Golpe, Especial 1
+  //   Palomita de cancha: Salto, Patada, Especial 1 (en el aire)
+  //   Pelota dividida:    Golpe, Golpe, Patada, Especial 1
+  //   Gracias, chicas:    Especial 2 y, cuando vuelve, Especial 1
+  combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+
   // ---------- 4) Especiales ----------
   especiales: [
     {
@@ -203,8 +210,8 @@ const Alca = {
         sprites: ['enamoradas_1', 'enamoradas_2'], cadaCuadro: 6, velocidad: 6, ancho: 90, alto: 52,
         gritos: [{ frame: 10, texto: '¡ALQUITAAA! ♥' }, { frame: 45, texto: '¡Vení, mi amor!' }, { frame: 80, texto: '¡No te escapés, bebé! ♥' }],
       },
-      // lo tiran al piso y, cuando se levanta, queda mareado 1 segundo y medio
-      golpe: { danio: 110, lanza: 3, empuje: 4, imbloqueable: true, aturdeAlLevantarse: 90 },
+      // lo tiran al piso y, cuando se levanta, queda mareado un poco más de segundo y medio (justo para que Alca vuelva y lo remate)
+      golpe: { danio: 110, lanza: 3, empuje: 4, imbloqueable: true, aturdeAlLevantarse: 100 },
     },
   ],
 

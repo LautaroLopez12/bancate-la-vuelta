@@ -282,6 +282,13 @@ const Charlie = {
     },
   },
 
+  // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
+  //   Corte y barba:     Golpe, Patada, Especial 1
+  //   Al ras:            Golpe, Golpe, Golpe, Especial 1
+  //   Servicio completo: Salto, Patada, Golpe, Golpe, Especial 1
+  //   Paseo de Leroy:    Especial 2, acercarse, Golpe, Golpe, Especial 1
+  combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+
   // ---------- 4) Especiales ----------
   especiales: [
     {
@@ -303,7 +310,7 @@ const Charlie = {
       grito: '¡LEROY, NO! ¡QUIETO!',
       alivio: 'Uff... *se seca el sudor*',
       perro: { sprite: 'leroy_corre_1', altoDibujo: 42, color: '#d9a85b', pecho: '#d9a85b', largo: 60, grosor: 30, alto: 26, escala: 0.8, orejas: 'caidas', nariz: '#2a1a12' },
-      golpe: { danio: 58, hitstun: 20, empuje: 3, lanza: 4.6, imbloqueable: true },
+      golpe: { danio: 58, hitstun: 20, empuje: 3, lanza: 4.6, imbloqueable: true, aturdeAlLevantarse: 30 },
     },
   ],
 

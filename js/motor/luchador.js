@@ -361,8 +361,16 @@ class Luchador {
   // Los permisos salen de pj.combos (ver metralleta-lopez.js). Devuelve true si anotó algo.
   anotarCorte() {
     const combos = this.pj.combos;
-    if (!combos || this.estado !== 'ataque' || this.enAire) return false;
+    if (!combos || this.estado !== 'ataque') return false;
     const j = this.jugador;
+    if (this.enAire) {
+      // en el aire solo se corta con los especiales que se pueden hacer en el aire (Alca y Rocky)
+      if (this.sinEspeciales) return false;
+      const i = [0, 1].find((n) => this.pj.especiales[n].enElAire && Entrada.apreto(j, 'especial' + (n + 1)));
+      if (i === undefined) return false;
+      this.cortePedido = 'especial' + (i + 1);
+      return true;
+    }
     if (this.ataque.siguiente && Entrada.apreto(j, this.ataque.boton || 'golpe')) {
       this.comboPedido = true;         // el golpe que sigue, como en el combo de siempre
       this.cortePedido = null;

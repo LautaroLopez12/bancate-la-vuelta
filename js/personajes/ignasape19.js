@@ -160,6 +160,14 @@ const Ignasape19 = {
     },
   },
 
+  // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
+  //   Serie corta:           Golpe, Golpe, Especial 1
+  //   Se lo tomó personal:   Golpe, Golpe, Patada, Especial 1
+  //   Serie completa:        Salto, Patada, Golpe, Golpe, Especial 1
+  //   Cámara de gas:         Abajo + Patada, Especial 2
+  //   Descanso entre series: Especial 1 de lejos y, mientras está en el piso, Emote 2 (+fuerza)
+  combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+
   // ---------- 4) Especiales ----------
   especiales: [
     {

@@ -44,6 +44,40 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
   - *La vuelta de fernet:* golpe, golpe, golpe, especial 2.
   - *¡Buisss!:* especial 1 cargado al máximo, te acercás, birra, y golpe, golpe, golpe, especial 2.
   - *Salud, maestro:* golpe, golpe, especial 1 (sale cortito), te acercás, y golpe, golpe, golpe, especial 2.
+- **Los combos de Rocky**:
+  - *Rasguño y topetazo:* golpe, Golpe, Golpe, Especial 1.
+  - *No te vas:* golpe, Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe.
+  - *Te llevo puesto:* salto, Patada, Especial 1 (en el aire).
+  - *Pase y gol:* golpe, Golpe, Patada, Especial 1.
+  - *Con los pibes:* especial 2, acercarse, Golpe, Golpe, Golpe, Especial 1.
+- **Los combos de Alca**:
+  - *De jeta:* golpe, Golpe, Golpe, Especial 1.
+  - *Palomita de cancha:* salto, Patada, Especial 1 (en el aire).
+  - *Pelota dividida:* golpe, Golpe, Patada, Especial 1.
+  - *Gracias, chicas:* especial 2 y, cuando vuelve, Especial 1.
+- **Los combos de Ignasape19**:
+  - *Serie corta:* golpe, Golpe, Especial 1.
+  - *Se lo tomó personal:* golpe, Golpe, Patada, Especial 1.
+  - *Serie completa:* salto, Patada, Golpe, Golpe, Especial 1.
+  - *Cámara de gas:* abajo + Patada, Especial 2.
+  - *Descanso entre series:* especial 1 de lejos y, mientras está en el piso, Emote 2 (+fuerza).
+- **Los combos de Raquel**:
+  - *Taconeo:* golpe, Patada, Patada, Especial 1.
+  - *Clase de kung fu:* golpe, Golpe, Patada, Patada, Especial 1.
+  - *Nota alta:* golpe, Golpe, Golpe, Especial 1.
+  - *Entrada triunfal:* salto, Patada, Golpe, Patada, Patada, Especial 1.
+  - *Todos a la mesa:* abajo + Patada, Especial 2 (según quién venga, el rival puede llegar a cubrirse).
+- **Los combos de Quirce**:
+  - *Bandeja:* dash adelante, Golpe, Golpe, Golpe, Especial 1.
+  - *Alley-oop:* golpe, Golpe, Golpe, Especial 1.
+  - *Volcada:* salto, Patada, Patada (en el aire), Golpe, Golpe, Especial 1.
+  - *Triple doble:* golpe, Golpe, Especial 2, y Especial 2 dos veces más, a tiempo.
+- **Los combos de Charlie**:
+  - *Corte y barba:* golpe, Patada, Especial 1.
+  - *Al ras:* golpe, Golpe, Golpe, Especial 1.
+  - *Servicio completo:* salto, Patada, Golpe, Golpe, Especial 1.
+  - *Paseo de Leroy:* especial 2, acercarse, Golpe, Golpe, Especial 1.
+- **El tacle de Rocky** (especial 1) también sale **saltando**: si te agarra en el aire, te lleva puesto.
 - **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora. Si te **bloquean** cualquiera de los que pegan, Quirce queda tambaleando medio segundo: es el momento del rival para contraatacar.
 - **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo.
 - **Química de Quirce** (emote 2): se toma una poción al azar: +20% de vida, velocidad x1,25 o +25% de fuerza (5 segundos). Hace efecto una vez cada 12 segundos.
