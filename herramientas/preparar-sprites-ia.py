@@ -70,6 +70,7 @@ PERSONAJES = {
             ('chiflido', 'fatality_chiflido'), ('senia', 'fatality_senia'), ('grito', 'fatality_grito'),
             ('fcarga', 'fatality_carga'), ('fachu', 'fatality_achu'), ('nariz', 'fatality_limpia_nariz'),
         ]] + [
+            ('v2_culazo_giro.png', 'culazo_giro_1', 520), ('v2_culazo.png', 'culazo_1', 520),   # se da vuelta y pega
             ('v2_acariciando.png', 'acariciando_1', 680),   # Gemini lo dibujó más grande que a los demás
             ('v2_tumbado.png', 'tumbado_1', ('ancho', 160)),
             ('v2_botella.png', 'botella_fernet', ('suelto', 112)),   # la que vuela (con él guiñando el ojo en la etiqueta)

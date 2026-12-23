@@ -40,6 +40,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - **La birra de Metralleta** (emote 1): si llega a tomarla entera, recupera un 6% de vida y pega un 25% más fuerte durante 6 segundos. Hace efecto una vez cada 12 segundos.
 - **Los combos de Metralleta** (seguís apretando mientras los golpes entran; si te los bloquean, no salen). Desde el cuarto golpe cada uno saca menos, hay una sola mareada por combo y ninguno saca más de un tercio de la vida:
   - *Uno, dos y abajo:* golpe, golpe, patada.
+  - *El culazo:* golpe, patada, patada (se da vuelta y lo manda lejos).
   - *La vuelta de fernet:* golpe, golpe, golpe, especial 2.
   - *Salud, maestro:* golpe, golpe, especial 1 (sale cortito), te acercás, y golpe, golpe, golpe, especial 2.
 - **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora. Si te **bloquean** cualquiera de los que pegan, Quirce queda tambaleando medio segundo: es el momento del rival para contraatacar.
