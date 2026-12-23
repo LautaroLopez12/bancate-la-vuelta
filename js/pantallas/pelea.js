@@ -517,6 +517,7 @@ const PantallaPelea = {
       const resultado = victima.recibirGolpe(hb.golpe, atacante);
       atacante.entro = resultado === 'golpe';
       if (resultado !== 'nada' && hb.alConectar) hb.alConectar(victima);
+      if (resultado === 'golpe' && hb.golpe.garra) Efectos.rasguno(victima, atacante.mira, hb.golpe.garra);   // le quedan marcadas las garras
       if (resultado === 'bloqueo' && hb.golpe.rebote) atacante.rebotar(hb.golpe.rebote);   // chocó contra el bloqueo
       this.efectosDeGolpe(resultado, hb.golpe, hb.rect, hurt);
     }

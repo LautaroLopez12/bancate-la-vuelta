@@ -46,6 +46,14 @@ const Efectos = {
     }
   },
 
+  // Los tajos que le quedan marcados un ratito al que rasguñaron (lo siguen mientras se mueve).
+  // garra = [desde, medio, hasta]: el recorrido de la zarpa (ver golpe1 en rocky.js)
+  rasguno(victima, mira, garra) {
+    const [desde, medio, hasta] = garra;
+    this.particula({ forma: 'rasguno', vida: 26, pegadoA: victima, dy: Math.max(medio[1], -60), mira,
+                     inclinacion: Math.atan2(hasta[1] - desde[1], hasta[0] - desde[0]) });
+  },
+
   confeti(x, y, colores, cantidad = 40) {
     for (let i = 0; i < cantidad; i++) {
       this.particula({ x: x + azar(-30, 30), y: y + azar(-10, 10), vx: azar(-2.5, 2.5), vy: azar(-5, -1),
@@ -132,6 +140,16 @@ const Efectos = {
           ctx.drawImage(img, -lado * 0.67, -lado * 0.5, lado * 1.33, lado);
           ctx.restore();
         }
+      } else if (p.forma === 'rasguno') {
+        ctx.save();
+        ctx.translate(p.pegadoA.x, p.pegadoA.y + p.dy);
+        ctx.scale(p.mira, 1);
+        ctx.rotate(p.inclinacion);
+        const abre = Math.min(1, (p.vidaMax - p.vida + 2) / 5);   // los tajos se abren en 5 frames
+        for (const [k, color] of [[4.4, '#3a0a0a'], [2.6, '#ff4a3a'], [1, '#ffe3d0']]) {
+          for (let i = -1; i <= 1; i++) dibujarTajo(ctx, [-15, i * 6], [0, i * 6 - 3], [-15 + 30 * abre, i * 6], k, color);
+        }
+        ctx.restore();
       } else if (p.forma === 'estrella') {
         dibujarEstrella(ctx, p.x, p.y, p.tam, p.color);
       } else {
@@ -180,6 +198,19 @@ function dibujarCorazon(ctx, x, y, tam, color) {
   ctx.arc(x - tam / 2, y, tam / 2, 0, Math.PI * 2);
   ctx.arc(x + tam / 2, y, tam / 2, 0, Math.PI * 2);
   ctx.moveTo(x - tam, y + 0.5); ctx.lineTo(x, y + tam * 1.3); ctx.lineTo(x + tam, y + 0.5);
+  ctx.fill();
+}
+
+// Un tajo: una línea curva que arranca y termina en punta (a, b y c son [x, y]; b es por donde se curva)
+function dibujarTajo(ctx, a, b, c, ancho, color) {
+  // las dos orillas del tajo: la misma curva, corrida un poco para cada lado
+  const dx = c[0] - a[0], dy = c[1] - a[1], largo = Math.hypot(dx, dy) || 1;
+  const nx = -dy / largo * ancho, ny = dx / largo * ancho;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.quadraticCurveTo(b[0] + nx, b[1] + ny, c[0], c[1]);
+  ctx.quadraticCurveTo(b[0] - nx, b[1] - ny, a[0], a[1]);
   ctx.fill();
 }
 

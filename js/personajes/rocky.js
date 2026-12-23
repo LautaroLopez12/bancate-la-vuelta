@@ -97,14 +97,15 @@ const Rocky = {
       salto:          { archivos: ['salto_1'] },
       bloqueo:        { archivos: ['bloqueo_1'] },
       bloqueoBajo:    { archivos: ['agachado_1'] },
-      golpe1:         { archivos: ['guardia_1', 'rasguno1_1', 'rasguno1_1', 'rasguno1_1'] },
-      golpe2:         { archivos: ['guardia_1', 'rasguno2_1', 'rasguno2_1', 'rasguno2_1'] },
+      // Rasguños: levanta la zarpa, la baja con todo y termina abajo (la estela de las garras: "garra" en cada golpe)
+      golpe1:         { archivos: ['rasguno_arriba_1', 'rasguno1_1', 'agachado_rasguno_1', 'agachado_rasguno_1'] },
+      golpe2:         { archivos: ['agachado_rasguno_1', 'rasguno2_1', 'rasguno2_1', 'guardia_1'] },
       // 3er golpe: zarpazo de abajo para arriba (arranca agachado y termina con la garra arriba)
       golpe3:         { archivos: ['agachado_rasguno_1', 'rasguno_arriba_1', 'rasguno_arriba_1', 'rasguno_arriba_1'] },
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },
       golpeAgachado:  { archivos: ['agachado_1', 'agachado_rasguno_1', 'agachado_rasguno_1', 'agachado_rasguno_1'] },
       patadaAgachada: { archivos: ['agachado_1', 'barrida_1', 'barrida_1', 'barrida_1'] },
-      golpeAire:      { archivos: ['rasguno1_1'] },
+      golpeAire:      { archivos: ['rasguno_arriba_1', 'rasguno1_1', 'agachado_rasguno_1'] },
       patadaAire:     { archivos: ['patada_1'] },
       // tacle: se agacha para tomar impulso, carga con el hombro y vuelve a la guardia
       especial1:      { archivos: ['agachado_1', 'agachado_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'tacle_hombro_1', 'guardia_1'] },
@@ -121,6 +122,8 @@ const Rocky = {
     // Jueguitos: toca con la rodilla (dibujo con la pelota en la rodilla), baja el pie
     // (guardia) y la pelota sube y baja dibujada por código. 3 toques de 30 frames.
     elegir(l) {
+      // Tacle saltando: ya va con el hombro adelante, sin agacharse a tomar impulso
+      if (l.estado === 'especial' && l.especial.datos.desdeAire) return 'tacle_hombro_1';
       // Perreo: saca cola (perreo_1) y mete pelvis (perreo2_1), 1-2, 1-2
       if (l.estado === 'emote' && l.emoteIndice === 0 && Sprites.tiene(Rocky, 'perreo2_1')) {
         return Math.floor(l.frameEstado / 8) % 2 ? 'perreo2_1' : 'perreo_1';
@@ -146,16 +149,19 @@ const Rocky = {
     golpe1: {
       startup: 5, active: 3, recovery: 10, danio: 45, hitstun: 15, blockstun: 9, empuje: 1.5,
       hitbox: { x: 14, y: -86, w: 34, h: 24 }, siguiente: 'golpe2',
+      garra: [[20, -108], [66, -78], [30, -36]],    // de arriba para abajo
       pose: { zarpa: 1, incl: 14, cab: -6 },
     },
     golpe2: {
       startup: 6, active: 3, recovery: 12, danio: 50, hitstun: 17, blockstun: 10, empuje: 2, avance: 1.5,
       hitbox: { x: 14, y: -82, w: 36, h: 24 }, siguiente: 'golpe3',
+      garra: [[2, -50], [46, -62], [58, -96]],      // cruzado, de atrás para adelante
       pose: { zarpa: 1, incl: 22, d2: 40, cab: -4 },
     },
     golpe3: {  // zarpazo de abajo para arriba (mordiscón en el muñeco)
       startup: 9, active: 4, recovery: 20, danio: 75, hitstun: 22, blockstun: 12, empuje: 4.5, avance: 2,
       hitbox: { x: 8, y: -112, w: 34, h: 90 },
+      garra: [[18, -20], [78, -62], [30, -122]],    // de abajo para arriba
       pose: { cabAdelante: 10, boca: 1, cab: -10, incl: 6, d1: 30, t1: -30 },
     },
     patada: {  // patada (mordisco rápido en el muñeco)
@@ -166,6 +172,7 @@ const Rocky = {
     golpeAgachado: {
       startup: 5, active: 3, recovery: 10, danio: 40, hitstun: 14, blockstun: 8, empuje: 1.4, agachado: true,
       hitbox: { x: 14, y: -52, w: 36, h: 20 },
+      garra: [[8, -62], [54, -52], [44, -18]],
       pose: { zarpa: 0.7, incl: 4 },
     },
     patadaAgachada: {  // barrida (mordida a los tobillos en el muñeco)
@@ -176,6 +183,7 @@ const Rocky = {
     golpeAire: {
       startup: 5, active: 7, recovery: 8, danio: 50, hitstun: 16, blockstun: 9, empuje: 2, altura: 'alto', aire: true,
       hitbox: { x: 12, y: -84, w: 36, h: 30 },
+      garra: [[20, -108], [66, -78], [30, -36]],
       pose: { zarpa: 1, incl: 10 },
     },
     patadaAire: {
@@ -185,12 +193,21 @@ const Rocky = {
     },
   },
 
+  // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
+  //   Rasguño y topetazo: Golpe, Golpe, Golpe, Especial 1
+  //   No te vas:          Golpe, Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe
+  //   Te llevo puesto:    Salto, Patada, Especial 1 (en el aire)
+  //   Pase y gol:         Golpe, Golpe, Patada, Especial 1
+  //   Con los pibes:      Especial 2, acercarse, Golpe, Golpe, Golpe, Especial 1
+  combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+
   // ---------- 4) Especiales ----------
   especiales: [
     {
       nombre: 'Tacle de Hombro',
       descripcion: 'Corre medio escenario con el hombro adelante; si choca, lo empuja lejos y lo deja mareado.',
       tipo: 'embestida',
+      enElAire: true,   // también saltando: te lleva puesto
       preparacion: 14, carrera: 30, velocidad: 8, recuperacion: 18, recuperacionFalla: 26,   // 30 x 8 = medio escenario
       hitbox: { x: 8, y: -92, w: 38, h: 82 },
       golpe: { danio: 85, empuje: 9, aturde: 80, blockstun: 16 },
@@ -422,6 +439,7 @@ const Rocky = {
 
   // Dibujos extra: plato de comida (entrada), hueso gigante (fatality), pelota (emote)
   dibujarExtra(ctx, l) {
+    if (l.estado === 'ataque' && l.ataque.garra) dibujarZarpazo(ctx, l);
     if (l.spriteForzado === 'chico_comiendo_1') { /* el dibujo ya trae el plato */ }
     else if (l.estado === 'entrada' && l.frameEstado < 80) {
       const x = l.x + l.mira * 26;
@@ -561,6 +579,30 @@ PERSONAJES.push(Rocky);
 const VUELO_BATAZO = 62;
 const ALCANCE_HUESO = 44;
 const ALTURA_BATAZO = 70;
+
+// La estela del rasguño: cuatro tajos, uno por garra. Crecen mientras la zarpa pasa y después se borran.
+function dibujarZarpazo(ctx, l) {
+  const { garra, startup, active } = l.ataque;
+  const t = l.frameEstado - startup + 2;            // arranca justo antes de pegar
+  const dura = active + 8;
+  if (t < 0 || t > dura) return;
+  const avance = Math.min(1, (t + 1) / 4);          // en 4 frames ya recorrió todo
+  const [a, b, c] = garra;
+  // punto de la curva por donde va la zarpa ahora (t de 0 a 1, como mezclar dos veces)
+  const medio = [mezclar(a[0], b[0], avance), mezclar(a[1], b[1], avance)];
+  const punta = [0, 1].map((i) => mezclar(medio[i], mezclar(b[i], c[i], avance), avance));
+  ctx.save();
+  ctx.translate(l.x, l.y);
+  ctx.scale(l.mira, 1);
+  ctx.globalAlpha = l.alfa * Math.min(1, (dura - t) / 6);
+  for (const [ancho, color] of [[5, '#1a1420'], [3.4, '#cfe4ff'], [1.6, '#ffffff']]) {
+    for (let i = 0; i < 4; i++) {
+      const dx = -i * 7, dy = (b[1] < a[1] ? 1 : -1) * i * 1.5;   // las garras van una al lado de la otra
+      dibujarTajo(ctx, [a[0] + dx, a[1] + dy], [medio[0] + dx, medio[1] + dy], [punta[0] + dx, punta[1] + dy], ancho, color);
+    }
+  }
+  ctx.restore();
+}
 
 // Hueso gigante con contorno y sombra, del tamaño del que trae el dibujo del batazo.
 // Se dibuja acostado sobre el eje x: la mano agarra en x = 0 y la punta queda en x = 44.
