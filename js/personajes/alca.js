@@ -86,8 +86,8 @@ const Alca = {
     // Dibujos que se usan "a mano": especiales, emotes, entrada, victoria y la reventada
     extras: ['especial1_1', 'especial1_prepara', 'especial2_1', 'especial2_2', 'entrada_1', 'entrada_2', 'entrada_3', 'victoria_1',
              'peina_1', 'arrodillado_1',                              // la remontada (y las poses con cara seria)
-             ...['guardia_1', 'guardia_2', 'caminar_1', 'agachado_1', 'salto_1', 'bloqueo_1', 'golpe1_1', 'golpe2_1', 'golpe3_1',
-                 'patada_1', 'golpeAgachado_1', 'patadaAgachada_1', 'especial1_prepara', 'especial1_1', 'eructo_1'].map((n) => n + '_serio'),
+             ...['guardia_1', 'guardia_2', 'caminar_1', 'salto_1', 'bloqueo_1', 'golpe1_1', 'golpe2_1', 'golpe3_1',
+                 'patada_1', 'patadaAgachada_1', 'especial1_prepara', 'especial1_1'].map((n) => n + '_serio'),
              'emote1_1', 'ocupado_1', 'sin_aire_1',                   // la puerta del baño y cuando se queda sin aire
              'meme_grito', 'meme_viejo',                              // emote "Meme" (uno de los dos, 50% y 50%)
              'huye_1', 'huye_2', 'vuelve_1', 'enamoradas_1', 'enamoradas_2',   // especial "Las Enamoradas"

@@ -133,6 +133,8 @@ PERSONAJES = {
             ('eructo_aire', 'eructo_aire'), ('eructo', 'eructo_1'), ('sin_aire', 'sin_aire_1'),
             ('entrada_rasca_a', 'entrada_2'), ('entrada_rasca_b', 'entrada_3'),
         ]] + [
+            # la remontada: guardia con cara seria, peinándose para atrás y arrodillado (parado mide 665 px)
+            ('serio_guardia.png', 'guardia_1_serio', 665), ('peina.png', 'peina_1', 665), ('arrodillado.png', 'arrodillado_1', 665),
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
             ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
@@ -260,7 +262,7 @@ PERSONAJES = {
     },
     'ayudantes': {        # los tres de la remontada de Alca (js/motor/ayudantes.js)
         'alto': 168,
-        # número = alto en el original para que quede bien (los originales miden 448x504)
+        # número = alto en el original para que quede bien (los originales miden ~448x504)
         'poses': [
             ('cuervo_guardia.png', 'cuervo_guardia', ('altoFijo', 190)),   # (con los cuchillos arriba de la cabeza)
             ('cuervo_tira.png', 'cuervo_tira', ('escalaDe', 'cuervo_guardia')),
