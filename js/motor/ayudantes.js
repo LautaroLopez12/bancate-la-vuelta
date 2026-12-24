@@ -3,8 +3,8 @@
 // ============================================================
 //
 //    El Cuervo  -> gaucho ninja: entra derrapando, se prepara, salta y tira una estrella de facones en diagonal
-//    Don Brasa  -> herrero gigante: llama a su carpincho de brasas, que pasa dos veces
-//    Lavatrón   -> robot lavarropas: estira la manguera, trae al rival y lo deja mareado
+//    Don Brasa  -> herrero gigante: cae del cielo y llama a su carpincho de brasas, que pasa dos veces
+//    Lavatrón   -> robot lavarropas: cae del cielo, estira la manguera, trae al rival y lo deja mareado
 //
 //  Son entidades como las botellas o los perros (ver entidades.js), con el
 //  luchador al que ayudan como "dueno". A ellos no se les puede pegar.
@@ -19,7 +19,8 @@ const AYUDANTES = {
     pixelesPorUnidad: 2,
     animaciones: {},
     extras: ['cuervo_derrapa', 'cuervo_guardia', 'cuervo_carga', 'cuervo_tira', 'estrella',
-             'brasa_llama', 'brasa_senala', 'carpincho_1', 'carpincho_2', 'lavatron_parado', 'lavatron_agarra', 'guante'],
+             'brasa_llama', 'brasa_senala', 'carpincho_1', 'carpincho_2', 'lavatron_parado', 'lavatron_agarra', 'guante',
+             'brasa_cae', 'brasa_aterriza', 'lavatron_cae', 'lavatron_aterriza'],
   },
 };
 
@@ -36,8 +37,13 @@ class Ayudante {
     this.vivo = true;
     this.atras = true;                                  // se dibuja detrás de los que pelean
     this.pj = AYUDANTES;
+    this.llegar();
+  }
+
+  // Polvo en el piso y su nombre
+  llegar() {
     Efectos.polvo(this.x, CONFIG.SUELO, 12);
-    Efectos.texto(this.x, CONFIG.SUELO - 112, nombre, { tam: 20, color: '#8fe3d4', vida: 50, sube: 0.2 });
+    Efectos.texto(this.x, CONFIG.SUELO - 112, this.nombre, { tam: 20, color: '#8fe3d4', vida: 50, sube: 0.2 });
   }
 
   // Devuelve false si ya se tiene que ir (terminó el round, o cayó alguno)
@@ -60,6 +66,61 @@ class Ayudante {
     return Sprites.dibujarImagen(ctx, this, archivo);
   }
 }
+
+// Los dos pesados (Don Brasa y Lavatrón) caen del cielo: aterrizan en pose y después se acomodan.
+// Mientras tanto "frame" no avanza, así cada uno arranca su ataque recién cuando está parado.
+// Sus dibujos son <prefijo>_cae y <prefijo>_aterriza.
+class CaeDelCielo extends Ayudante {
+  constructor(dueno, rival, nombre, atras, prefijo, colores) {
+    super(dueno, rival, nombre, atras);
+    this.prefijo = prefijo;
+    this.colores = colores;                             // de la estela que deja al caer
+    this.entrada = 0;                                   // frames desde que apareció
+    this.y = CONFIG.SUELO - 270;                        // arranca arriba de todo, fuera de la pantalla
+  }
+
+  llegar() {}                                           // el polvo y el nombre van cuando toca el piso
+
+  entrando() { return this.entrada < CaeDelCielo.PARADO; }
+
+  sigue(mundo) {
+    if (!this.entrando()) return super.sigue(mundo);    // super.sigue = el de Ayudante
+    const { PISO } = CaeDelCielo;
+    this.entrada++;
+    if (this.entrada <= PISO) {
+      this.y = CONFIG.SUELO - 270 * (1 - (this.entrada / PISO) ** 2);   // cada vez más rápido
+      for (let i = 0; i < 2; i++) {
+        Efectos.particula({ x: this.x + azar(-22, 22), y: this.y - azar(40, 100), vx: 0, vy: -azar(0.5, 1.5), vida: 18,
+                            color: elegirAlAzar(this.colores), tam: azar(2, 4) });
+      }
+    }
+    if (this.entrada === PISO) {
+      super.llegar();
+      Efectos.polvo(this.x - 24, CONFIG.SUELO, 10);
+      Efectos.polvo(this.x + 24, CONFIG.SUELO, 10);
+      Efectos.chispas(this.x, CONFIG.SUELO - 6, this.colores[0], 18);
+      Efectos.sacudir(9, 20);
+      Sonido.reproducir('golpeFuerte');
+    }
+    if (mundo.fase !== 'pelea') this.vivo = false;
+    return false;                                       // todavía no puede atacar
+  }
+
+  // Dibuja la caída o el aterrizaje. false = ya está parado (o falta el dibujo)
+  dibujarEntrada(ctx) {
+    if (!this.entrando()) return false;
+    const { PISO } = CaeDelCielo;
+    const pasaron = this.entrada - PISO;
+    if (pasaron >= 0 && pasaron < 16) {                 // la onda del golpe, que se abre por el piso
+      ctx.strokeStyle = `rgba(255, 240, 200, ${0.7 * (1 - pasaron / 16)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(this.x, CONFIG.SUELO + 1, 24 + pasaron * 4, 4 + pasaron * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    return this.dibujarSprite(ctx, this.prefijo + (pasaron < 0 ? '_cae' : '_aterriza'));
+  }
+}
+CaeDelCielo.PISO = 18;        // en qué frame toca el piso
+CaeDelCielo.PARADO = 44;      // y en cuál termina de acomodarse
 
 // ------------------------------------------------------------
 //  El Cuervo
@@ -170,8 +231,8 @@ class EstrellaDeFacones {
 // ------------------------------------------------------------
 //  Don Brasa y su carpincho
 // ------------------------------------------------------------
-class DonBrasa extends Ayudante {
-  constructor(dueno, rival) { super(dueno, rival, 'Don Brasa', 60); }
+class DonBrasa extends CaeDelCielo {
+  constructor(dueno, rival) { super(dueno, rival, 'Don Brasa', 60, 'brasa', ['#ff8a1e', '#ffd23a']); }
 
   actualizar(mundo) {
     if (!this.sigue(mundo)) return;
@@ -181,6 +242,7 @@ class DonBrasa extends Ayudante {
   }
 
   dibujar(ctx) {
+    if (this.dibujarEntrada(ctx)) return;
     const vuelve = this.carpincho && this.carpincho.grande;   // en la segunda pasada le señala al rival
     if (this.dibujarSprite(ctx, vuelve && Sprites.tiene(AYUDANTES, 'brasa_senala') ? 'brasa_senala' : 'brasa_llama')) return;
     const { x, y } = this;
@@ -248,9 +310,9 @@ class CarpinchoDeBrasas {
 // ------------------------------------------------------------
 //  Lavatrón
 // ------------------------------------------------------------
-class Lavatron extends Ayudante {
+class Lavatron extends CaeDelCielo {
   constructor(dueno, rival) {
-    super(dueno, rival, 'Lavatrón', 40);
+    super(dueno, rival, 'Lavatrón', 40, 'lavatron', ['#7ad0ff', '#ffffff']);
     this.fase = 'apunta';                               // apunta -> estira -> trae -> listo
     this.guante = null;                                 // { x, y } mientras está estirado
   }
@@ -312,6 +374,7 @@ class Lavatron extends Ayudante {
   }
 
   dibujar(ctx) {
+    if (this.dibujarEntrada(ctx)) return;
     if (this.guante) {
       // la manguera: una línea gruesa oscura y arriba una gris con anillos
       const a = this.hombro(), g = this.guante;

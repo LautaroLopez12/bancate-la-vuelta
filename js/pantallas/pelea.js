@@ -697,8 +697,8 @@ const PantallaPelea = {
       ctx.fillStyle = color;
       ctx.fillRect(alReves ? x + ancho - w : x, y, w, alto);
     };
-    if (l.serio) {
-      // remontando: la barra es roja y late (lo que acaba de perder va en blanco, para que se note)
+    if (l.vidaPorFrame) {
+      // los 10 segundos de la remontada: barra roja que late (lo que acaba de perder va en blanco, para que se note)
       dibujar(pctFantasma, '#ffffff');
       dibujar(pct, Math.floor(this.tiempo / 8) % 2 ? '#ff3b1e' : '#e0200e');
     } else {
