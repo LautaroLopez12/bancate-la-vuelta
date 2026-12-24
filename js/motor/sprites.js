@@ -105,6 +105,7 @@ const Sprites = {
   // silueta = un color: en vez del dibujo pinta su forma de un solo color (el rastro de los dashes).
   dibujarImagen(ctx, l, archivo, giro = 0, alturaGiro = 0, silueta = null) {
     const sp = l.pj.sprites;
+    if (l.serio && this.tiene(l.pj, archivo + '_serio')) archivo += '_serio';   // el mismo dibujo, con cara seria
     const ruta = `${sp.carpeta}${archivo}.png`;
     let img = this.imagenes.get(ruta);
     if (!img || !img.complete || !img.naturalWidth) return false;

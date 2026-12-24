@@ -258,6 +258,22 @@ PERSONAJES = {
         # la poción de la vida (aura roja) pintada de otros colores: (de, a, vuelta en la rueda de colores)
         'tenir': [('especial1_roja', 'pocion_velocidad', 0.53), ('especial1_roja', 'pocion_fuerza', 0.11)],
     },
+    'ayudantes': {        # los tres de la remontada de Alca (js/motor/ayudantes.js)
+        'alto': 168,
+        # número = alto en el original para que quede bien (los originales miden 448x504)
+        'poses': [
+            ('cuervo_guardia.png', 'cuervo_guardia', ('altoFijo', 190)),   # (con los cuchillos arriba de la cabeza)
+            ('cuervo_tira.png', 'cuervo_tira', ('escalaDe', 'cuervo_guardia')),
+            ('cuervo_derrapa.png', 'cuervo_derrapa', ('escalaDe', 'cuervo_guardia')),
+            ('cuervo_carga.png', 'cuervo_carga', ('escalaDe', 'cuervo_guardia')),
+            ('brasa_llama.png', 'brasa_llama', ('altoFijo', 200)), ('brasa_senala.png', 'brasa_senala', ('escalaDe', 'brasa_llama')),
+            ('carpincho_1.png', 'carpincho_1', ('altoFijo', 78)), ('carpincho_2.png', 'carpincho_2', ('escalaDe', 'carpincho_1')),
+            ('lavatron_parado.png', 'lavatron_parado', ('altoFijo', 160)),
+            ('lavatron_agarra.png', 'lavatron_agarra', ('escalaDe', 'lavatron_parado')),
+            ('guante.png', 'guante', ('suelto', 48)), ('estrella.png', 'estrella', ('suelto', 72)),
+        ],
+        'boca': [],
+    },
     'charlie': {
         'alto': 156,      # el petiso: entre Raquel y Alca
         # originales de Gemini a la mitad (432x576): parado mide ~507 px. Todas a la misma escala.
@@ -516,7 +532,8 @@ for archivo, nombre, modo in POSES:
     else:
         k = ALTO / modo
     escalas[nombre] = k
-    chico = escalar(fig, k)
+    verde = es_verde(np.asarray(Image.open(ruta).convert('RGB')).astype(int)[2, 2])
+    chico = escalar(fig, k, sacar_verde if verde else sacar_magenta)
     if isinstance(modo, tuple) and len(modo) > 2:   # 3er valor: estirar/achicar solo el ancho (ej: Nala más flaca)
         chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)
     igualar = DATOS.get('igualar', [])
