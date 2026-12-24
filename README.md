@@ -63,7 +63,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - **La remontada de Alca**:
   - *Con equipos:* si queda solo contra un equipo entero (en 2 contra 2, además, con el primer rival de media vida para arriba), entra serio, con +40% de fuerza y +35% de velocidad hasta el final. En 3 contra 3 viene un ayudante cada 5 segundos.
   - *En 1 contra 1:* si lo voltean cuando iba a perder 2 a 0, se levanta con una vida que se gasta sola en 10 segundos (una vez por pelea). 50% y 50%: rompe el cartel y pelea solo con el mismo boost, o se abre la grieta y lo ayudan los tres.
-  - *Los ayudantes:* **El Cuervo** (tira una estrella de facones en diagonal), **Don Brasa** (su carpincho de brasas pasa dos veces: la segunda más grande, más rápido y marea) y **Lavatrón** (trae al rival con la manguera y lo deja mareado medio segundo).
+  - *Los ayudantes:* **El Cuervo** (tira una estrella de facones en diagonal), **Don Brasa** (cae del cielo; su carpincho de brasas pasa dos veces: la segunda más grande, más rápido y marea) y **Lavatrón** (también cae del cielo; trae al rival con la manguera y lo deja mareado medio segundo).
 - **Los combos de Ignasape19**:
   - *Serie corta:* golpe, Golpe, Especial 1.
   - *Se lo tomó personal:* golpe, Golpe, Patada, Especial 1.

@@ -272,6 +272,9 @@ PERSONAJES = {
             ('carpincho_1.png', 'carpincho_1', ('altoFijo', 78)), ('carpincho_2.png', 'carpincho_2', ('escalaDe', 'carpincho_1')),
             ('lavatron_parado.png', 'lavatron_parado', ('altoFijo', 160)),
             ('lavatron_agarra.png', 'lavatron_agarra', ('escalaDe', 'lavatron_parado')),
+            # cayendo del cielo (número = alto que tendría parado, a la escala de estos originales)
+            ('brasa_cae.png', 'brasa_cae', 349), ('brasa_aterriza.png', 'brasa_aterriza', 349),
+            ('lavatron_cae.png', 'lavatron_cae', 363), ('lavatron_aterriza.png', 'lavatron_aterriza', 363),
             ('guante.png', 'guante', ('suelto', 48)), ('estrella.png', 'estrella', ('suelto', 72)),
         ],
         'boca': [],
