@@ -81,6 +81,10 @@ class Luchador {
     this.vida = this.vidaMax;
     this.vidaMostrada = this.vidaMax;  // la barra roja que baja despacito
     this.fuerza = this.fuerzaBase;     // sin boost al empezar el round
+    this.extraFuerza = 1;              // boost que no se vence (la remontada de Alca). 1 = nada
+    this.extraVelocidad = 1;
+    this.vidaPorFrame = 0;             // cuánta vida se le gasta sola por frame (los 10 segundos de la remontada)
+    this.serio = false;                // pelea con cara seria (dibujos "_serio", ver sprites.js)
     this.boostFuerza = 0;              // frames que le quedan de "boost de fuerza" (ej: la birra de Metralleta)
     this.esperaBirra = 0;              // frames hasta que la birra vuelva a hacer efecto
     this.velocidad = this.velocidadBase;
@@ -150,13 +154,13 @@ class Luchador {
   //   frames = cuánto dura (el juego corre a 60 frames por segundo)
   darBoost(vida, extra, frames) {
     this.vida = Math.min(this.vidaMax, this.vida + vida);
-    this.fuerza = this.fuerzaBase * extra;
+    this.fuerza = this.fuerzaBase * this.extraFuerza * extra;
     this.boostFuerza = frames;
   }
 
   // Boost de velocidad: camina (y salta para los costados) "extra" veces más rápido por un rato
   darBoostVelocidad(extra, frames) {
-    this.velocidad = this.velocidadBase * extra;
+    this.velocidad = this.velocidadBase * this.extraVelocidad * extra;
     this.boostVelocidad = frames;
   }
 
@@ -177,7 +181,7 @@ class Luchador {
         Efectos.particula({ x: this.x - this.mira * azar(6, 16), y: this.y - azar(2, 20), vx: -this.mira * 1.5, vy: 0,
                             vida: 14, color: '#ffe9a8', tam: 2 });
       }
-      if (this.boostVelocidad === 0) this.velocidad = this.velocidadBase;
+      if (this.boostVelocidad === 0) this.velocidad = this.velocidadBase * this.extraVelocidad;
     }
     if (this.esperaBirra > 0) this.esperaBirra--;
     // Boost de fuerza: mientras dura pega más fuerte y le salen chispitas naranjas
@@ -187,11 +191,12 @@ class Luchador {
         Efectos.particula({ x: this.x + azar(-16, 16), y: this.y - azar(10, 80), vx: 0, vy: -azar(0.6, 1.4),
                             vida: 26, color: azar(0, 1) < 0.5 ? '#ff8a1e' : '#ffd23a', tam: 4 });
       }
-      if (this.boostFuerza === 0) this.fuerza = this.fuerzaBase;   // se terminó: vuelve a la normalidad
+      if (this.boostFuerza === 0) this.fuerza = this.fuerzaBase * this.extraFuerza;   // se terminó: vuelve a la normalidad
     }
 
     this.tiempo++;
     if (this.esperaDash > 0) this.esperaDash--;
+    if (this.serio) Remontada.chispasDeAura(this);
     this.dejaRastro = false;           // lo prende el estado si hace falta (dash, patada con dash...)
 
     if (mundo.controlesActivos && !this.sinControl) this.leerControles(rival, mundo);
@@ -777,6 +782,7 @@ function dibujarLuchador(ctx, l) {
     if (pj.tipo === 'perro') dibujarPerro(c, l.x, l.y, l.mira, pose, ap);
     else dibujarHumano(c, l.x, l.y, l.mira, pose, ap);
   };
+  Remontada.dibujarAura(ctx, l);       // el fuego del que está remontando (va detrás del cuerpo)
   ctx.globalAlpha = l.alfa ?? 1;       // "??" = si no tiene alfa, usá 1
   if (Sprites.dibujar(ctx, l)) { /* tiene dibujo a mano para esta animación (ver sprites.js) */ }
   else if (ap.pixelArt) dibujarPixelado(ctx, l.x, l.y, 200, 150, ap, dibujarCuerpo);   // ver "MODO PIXEL ART" en dibujo.js

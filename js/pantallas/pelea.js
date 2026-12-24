@@ -10,6 +10,7 @@
 //   relevo    -> (2 contra 2 y 3 contra 3) cayó uno y entra su compañero
 //   (con equipos, en la pelea también se puede LLAMAR a un compañero del
 //    banco para que tire un especial: ver motor/companero.js)
+//   remontada -> (1 contra 1) Alca iba a perder 2 a 0 y se levanta: ver motor/remontada.js
 //   ko        -> alguien ganó el round (cámara lenta)
 //   terminalo -> último round: el perdedor queda mareado y el ganador
 //                puede hacer la FATALITY (Especial 1 + Especial 2 juntos)
@@ -61,6 +62,7 @@ const PantallaPelea = {
     if (this.modo.rival === 'cpu') CPU.empezar(this.modo.dificultad); else CPU.apagar();
     this.escenario = datos.escenario || Opciones.escenarioPreferido();
     this.escenarioAntesDelAgua = null;   // se eligió en pantallas/escenario.js
+    this.remontadaUsada = { 1: false, 2: false };   // la segunda oportunidad es una sola por pelea
     this.round = 1;
     this.tiempo = 0;
     this.pausa = false;
@@ -74,6 +76,8 @@ const PantallaPelea = {
     // la reventada de Raquel cambia al río: si quedó cambiado, volvemos al escenario de la pelea
     if (this.escenarioAntesDelAgua) { this.escenario = this.escenarioAntesDelAgua; this.escenarioAntesDelAgua = null; }
     this.entidades = [];
+    this.remontada = null;                  // la segunda oportunidad que está en marcha (motor/remontada.js)
+    this.refuerzos = { 1: null, 2: null };  // los ayudantes del 3 contra 3
     Companero.empezar(this);   // nadie ayudando y la espera para llamar al compañero desde cero
     // Cada round arranca con todos los del equipo sanos y el primero de cada lista peleando
     for (const l of this.equipos[1]) l.reiniciar(150, 1);
@@ -182,6 +186,7 @@ const PantallaPelea = {
       case 'anuncio': this.faseAnuncio(f); break;
       case 'pelea': this.fasePelea(); break;
       case 'relevo': this.faseRelevo(f); break;
+      case 'remontada': Remontada.actualizarFase(this, f); break;
       case 'ko': this.faseKO(f); break;
       case 'terminalo': this.faseTerminalo(f); break;
       case 'fatality': this.faseFatality(f); break;
@@ -252,12 +257,14 @@ const PantallaPelea = {
     // Con equipos: ¿alguno llamó a un compañero? (E / U / R2)
     for (const j of [1, 2]) if (Entrada.apreto(j, 'companero')) Companero.llamar(this, j);
     Companero.actualizar(this);
+    Remontada.actualizar(this);
     this.moverEntidades();
     this.resolverGolpes();
     this.separarCuerpos();
     Camara.limitarLuchadores(this.l1, this.l2);   // no se pueden ir más lejos de lo que ve la cámara
 
-    if (this.reloj > 0) this.reloj--;
+    const remontando = this.l1.vidaPorFrame || this.l2.vidaPorFrame;
+    if (this.reloj > 0 && !remontando) this.reloj--;   // en la remontada el tiempo es la vida: el reloj se para
 
     // ¿Cayó alguno? Con equipos, si le queda compañero, entra el compañero
     // y la pelea sigue. "Afuera" = cayó y no le queda nadie.
@@ -279,7 +286,13 @@ const PantallaPelea = {
         const p1 = this.vidaDeEquipo(1), p2 = this.vidaDeEquipo(2);
         if (p1 > p2) ganador = this.l1; else if (p2 > p1) ganador = this.l2;
       }
-      this.terminarRound(ganador, this.reloj <= 0 && !afuera1 && !afuera2);
+      const porTiempo = this.reloj <= 0 && !afuera1 && !afuera2;
+      // ¿El que cayó tiene una segunda oportunidad?
+      if (ganador && !porTiempo && Remontada.puedeSalir(this, this.rivalDe(ganador))) {
+        Remontada.empezar(this, this.rivalDe(ganador));
+        return;
+      }
+      this.terminarRound(ganador, porTiempo);
     }
   },
 
@@ -322,6 +335,8 @@ const PantallaPelea = {
         Efectos.texto(CONFIG.ANCHO / 2, 90, `¡ENTRA ${nuevo.pj.nombre.toUpperCase()}!`, { tam: 56, vida: 90, fijo: true, color: '#ffd23a', sube: 0 });
       }
       this.luchadores = [this.l1, this.l2];
+      // ¿Quedó solo contra un equipo entero? (Alca entra serio y con boost)
+      this.entraSerio = this.relevos.map((caido) => (caido.jugador === 1 ? this.l1 : this.l2)).find((l) => Remontada.alEntrar(this, l));
       // el que se quedó vuelve a su guardia
       for (const l of this.luchadores) {
         if (!this.relevos.includes(l) && !l.enAire && l.vida > 0) { l.vx = 0; l.cambiarEstado('quieto'); }
@@ -331,7 +346,10 @@ const PantallaPelea = {
     }
     for (const l of this.luchadores) l.actualizar(this);
     this.separarCuerpos();
-    if (f >= 150 && !this.l1.enAire && !this.l2.enAire) {
+    const serio = this.entraSerio;
+    if (serio && f === 135) Remontada.peinarse(serio, serio.pj.remontada.fraseEquipo, 85);
+    if (f >= (serio ? 220 : 150) && !this.l1.enAire && !this.l2.enAire) {
+      if (serio) serio.cambiarEstado('quieto');
       Efectos.texto(CONFIG.ANCHO / 2, 130, '¡A PELEAR!', { tam: 64, vida: 45, fijo: true, color: '#ffd23a', sube: 0 });
       Sonido.reproducir('pelea');
       this.cambiarFase('pelea');
@@ -341,6 +359,7 @@ const PantallaPelea = {
   terminarRound(ganador, porTiempo) {
     this.controlesActivos = false;
     Companero.limpiar(this);
+    this.remontada = null;
     this.ganadorRound = ganador;
     this.porTiempo = porTiempo;
     if (ganador) this.rondas[ganador.jugador]++;
@@ -621,6 +640,7 @@ const PantallaPelea = {
     const Z = Camara.zoom;
     ponerEscala(ctx, E * Z, (temblor.x - Camara.x * Z) * E, (temblor.y - Camara.y * Z) * E);
     this.escenario.dibujarFondo(ctx, this.tiempo);
+    Remontada.dibujarFondo(ctx, this);
 
     // El que está atacando se dibuja adelante
     // (alFrente: una cinemática puede pedir que alguien vaya adelante, ej: la tabla de Raquel)
@@ -657,7 +677,8 @@ const PantallaPelea = {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     redondeado(ctx, A / 2 - 40, 14, 80, 56, 10);
     ctx.fill();
-    const segundos = Math.ceil(this.reloj / CONFIG.FPS);
+    // si alguien está remontando, el reloj muestra los segundos que le quedan
+    const segundos = Remontada.segundos(this) ?? Math.ceil(this.reloj / CONFIG.FPS);
     textoConBorde(ctx, String(segundos), A / 2, 60, 46, segundos <= 10 ? '#ff5d5d' : '#ffffff', '#000');
   },
 
@@ -676,8 +697,14 @@ const PantallaPelea = {
       ctx.fillStyle = color;
       ctx.fillRect(alReves ? x + ancho - w : x, y, w, alto);
     };
-    dibujar(pctFantasma, '#ff3b3b');
-    dibujar(pct, pct > 0.3 ? '#ffd23a' : '#ff8a2a');
+    if (l.serio) {
+      // remontando: la barra es roja y late (lo que acaba de perder va en blanco, para que se note)
+      dibujar(pctFantasma, '#ffffff');
+      dibujar(pct, Math.floor(this.tiempo / 8) % 2 ? '#ff3b1e' : '#e0200e');
+    } else {
+      dibujar(pctFantasma, '#ff3b3b');
+      dibujar(pct, pct > 0.3 ? '#ffd23a' : '#ff8a2a');
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
     ctx.fillRect(x, y + 2, ancho, 4);
 
@@ -763,6 +790,7 @@ const PantallaPelea = {
         textoConBorde(ctx, '¡A PELEAR!', A / 2, H / 2 - 20, 100, '#ffd23a', '#c0204a');
       }
     }
+    if (this.fase === 'remontada') Remontada.dibujarCarteles(ctx, this);
     if (this.fase === 'ko') {
       const texto = this.ganadorRound ? (this.porTiempo ? '¡TIEMPO!' : 'K.O.') : 'EMPATE';
       textoConBorde(ctx, texto, A / 2, H / 2 - 20, 130, '#ff3b3b', '#000');

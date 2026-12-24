@@ -101,6 +101,7 @@ function borrarPantalla() {
 
 // ¡Arrancamos!
 for (const pj of PERSONAJES) Sprites.cargar(pj);   // pide los dibujos a mano (si los hay)
+Sprites.cargar(AYUDANTES);                          // y los de los ayudantes de la remontada
 Entrada.iniciar();
 Opciones.cargar();                                  // volumen y escenario guardados
 // Si el juego está metido dentro de otra página, un clic le da el foco del teclado

@@ -133,6 +133,8 @@ PERSONAJES = {
             ('eructo_aire', 'eructo_aire'), ('eructo', 'eructo_1'), ('sin_aire', 'sin_aire_1'),
             ('entrada_rasca_a', 'entrada_2'), ('entrada_rasca_b', 'entrada_3'),
         ]] + [
+            # la remontada: guardia con cara seria, peinándose para atrás y arrodillado (parado mide 665 px)
+            ('serio_guardia.png', 'guardia_1_serio', 665), ('peina.png', 'peina_1', 665), ('arrodillado.png', 'arrodillado_1', 665),
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
             ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
@@ -257,6 +259,22 @@ PERSONAJES = {
                     'miku_pose', 'miku_cae1', 'miku_cae2', 'miku_aterriza'],
         # la poción de la vida (aura roja) pintada de otros colores: (de, a, vuelta en la rueda de colores)
         'tenir': [('especial1_roja', 'pocion_velocidad', 0.53), ('especial1_roja', 'pocion_fuerza', 0.11)],
+    },
+    'ayudantes': {        # los tres de la remontada de Alca (js/motor/ayudantes.js)
+        'alto': 168,
+        # número = alto en el original para que quede bien (los originales miden ~448x504)
+        'poses': [
+            ('cuervo_guardia.png', 'cuervo_guardia', ('altoFijo', 190)),   # (con los cuchillos arriba de la cabeza)
+            ('cuervo_tira.png', 'cuervo_tira', ('escalaDe', 'cuervo_guardia')),
+            ('cuervo_derrapa.png', 'cuervo_derrapa', ('escalaDe', 'cuervo_guardia')),
+            ('cuervo_carga.png', 'cuervo_carga', ('escalaDe', 'cuervo_guardia')),
+            ('brasa_llama.png', 'brasa_llama', ('altoFijo', 200)), ('brasa_senala.png', 'brasa_senala', ('escalaDe', 'brasa_llama')),
+            ('carpincho_1.png', 'carpincho_1', ('altoFijo', 78)), ('carpincho_2.png', 'carpincho_2', ('escalaDe', 'carpincho_1')),
+            ('lavatron_parado.png', 'lavatron_parado', ('altoFijo', 160)),
+            ('lavatron_agarra.png', 'lavatron_agarra', ('escalaDe', 'lavatron_parado')),
+            ('guante.png', 'guante', ('suelto', 48)), ('estrella.png', 'estrella', ('suelto', 72)),
+        ],
+        'boca': [],
     },
     'charlie': {
         'alto': 156,      # el petiso: entre Raquel y Alca
@@ -516,7 +534,8 @@ for archivo, nombre, modo in POSES:
     else:
         k = ALTO / modo
     escalas[nombre] = k
-    chico = escalar(fig, k)
+    verde = es_verde(np.asarray(Image.open(ruta).convert('RGB')).astype(int)[2, 2])
+    chico = escalar(fig, k, sacar_verde if verde else sacar_magenta)
     if isinstance(modo, tuple) and len(modo) > 2:   # 3er valor: estirar/achicar solo el ancho (ej: Nala más flaca)
         chico = chico.resize((round(chico.size[0] * modo[2]), chico.size[1]), Image.NEAREST)
     igualar = DATOS.get('igualar', [])
