@@ -30,7 +30,7 @@ class Ayudante {
     this.nombre = nombre;
     this.mira = rival.x > dueno.x ? 1 : -1;             // mira para el lado del rival
     // aparece por detrás del que ayuda, pero siempre dentro de lo que ve la cámara
-    this.x = limitar(dueno.x - this.mira * atras, Camara.x + 24, Camara.x + Camara.ancho() - 24);
+    this.x = limitar(dueno.x - this.mira * atras, Camara.x + 52, Camara.x + Camara.ancho() - 52);
     this.y = CONFIG.SUELO;
     this.frame = 0;
     this.vivo = true;
@@ -105,9 +105,22 @@ class ElCuervo extends Ayudante {
   }
 
   dibujar(ctx) {
-    // si falta un dibujo, usa el de la guardia
-    const archivo = Sprites.tiene(AYUDANTES, this.archivo()) ? this.archivo() : 'cuervo_guardia';
-    if (this.dibujarSprite(ctx, archivo)) return;
+    const ideal = this.archivo();
+    const cargaSinDibujo = ideal === 'cuervo_carga' && !Sprites.tiene(AYUDANTES, ideal);
+    // si falta un dibujo, usa otro parecido: en el aire el de rodillas flexionadas, en el piso la guardia
+    const archivo = cargaSinDibujo ? 'cuervo_tira' : (Sprites.tiene(AYUDANTES, ideal) ? ideal : 'cuervo_guardia');
+    if (this.dibujarSprite(ctx, archivo)) {
+      // carga los cuchillos en la mano de atrás: giran cada vez más rápido hasta que los tira
+      if (cargaSinDibujo) {
+        const t = this.frame - 42;
+        ctx.save();
+        ctx.translate(this.x - this.mira * 38, this.y - 48);
+        ctx.rotate(this.mira * t * t * 0.02);
+        Sprites.dibujarSuelto(ctx, AYUDANTES, 'estrella', 36);
+        ctx.restore();
+      }
+      return;
+    }
     const { x, y } = this;
     linea(ctx, { x: x - 5, y: y - 34 }, { x: x - 8, y }, 7, '#1b1b20');
     linea(ctx, { x: x + 5, y: y - 34 }, { x: x + 8, y }, 7, '#1b1b20');
@@ -169,7 +182,7 @@ class DonBrasa extends Ayudante {
 
   dibujar(ctx) {
     const vuelve = this.carpincho && this.carpincho.grande;   // en la segunda pasada le señala al rival
-    if (this.dibujarSprite(ctx, vuelve ? 'brasa_senala' : 'brasa_llama')) return;
+    if (this.dibujarSprite(ctx, vuelve && Sprites.tiene(AYUDANTES, 'brasa_senala') ? 'brasa_senala' : 'brasa_llama')) return;
     const { x, y } = this;
     linea(ctx, { x: x - 11, y: y - 30 }, { x: x - 11, y }, 11, '#4a5f80');
     linea(ctx, { x: x + 11, y: y - 30 }, { x: x + 11, y }, 11, '#4a5f80');
