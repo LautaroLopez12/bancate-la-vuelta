@@ -46,12 +46,42 @@ const Remontada = {
     l.velocidad = l.velocidadBase * l.extraVelocidad;
   },
 
-  // Se peina para atrás y dice algo. frames = cuánto dura el globito
+  // Se pone serio: explota el aura, se peina para atrás y dice algo. frames = cuánto dura el globito
   peinarse(l, frase, frames) {
     l.cambiarEstado('quieto');
     l.vx = 0;
-    l.spriteForzado = this.dibujo(l, 'peina_1', 'vuelve_1');
+    l.spriteForzado = this.dibujo(l, 'peina_1', 'guardia_1');
+    Sonido.reproducir('golpeFuerte');
+    Efectos.sacudir(8, 26);
+    Efectos.polvo(l.x, CONFIG.SUELO, 18);
+    for (let i = 0; i < 40; i++) {                     // la explosión del aura, para todos lados
+      const angulo = i / 40 * Math.PI * 2, v = azar(2, 4.5);
+      Efectos.particula({ x: l.x, y: l.y - 42, vx: Math.cos(angulo) * v, vy: Math.sin(angulo) * v, vida: 32,
+                          color: i % 2 ? '#ff3b1e' : '#ffb02e', tam: azar(3, 5) });
+    }
     if (frase) Efectos.globo(l.x, l.y - 104, frase, frames);
+  },
+
+  // EL AURA: mientras está serio lo envuelve un fuego rojo y naranja.
+  // Es su propia silueta, un poco más grande, dibujada detrás de él y temblando.
+  dibujarAura(ctx, l) {
+    if (!l.serio || !l.ultimoDibujo || ['volando', 'caido', 'ko', 'mareado', 'agarrado'].includes(l.estado)) return;
+    const { archivo, giro, alturaGiro } = l.ultimoDibujo;
+    const t = l.tiempo;
+    for (const [escala, color, alfa] of [[1.2, '#ff2a12', 0.35], [1.12, '#ff7a1e', 0.55], [1.05, '#ffd23a', 0.8]]) {
+      const copia = { x: l.x + Math.sin(t * 0.5 + escala * 40) * 1.5, y: l.y + 2, mira: l.mira, pj: l.pj,
+                      escalaSprite: escala + Math.sin(t * 0.35 + escala * 20) * 0.02 };
+      ctx.globalAlpha = alfa;
+      Sprites.dibujarImagen(ctx, copia, archivo, giro, alturaGiro, color);
+    }
+    ctx.globalAlpha = 1;
+  },
+
+  // Las llamitas que le suben (cada frame, mientras está serio)
+  chispasDeAura(l) {
+    if (l.tiempo % 2) return;
+    Efectos.particula({ x: l.x + azar(-20, 20), y: l.y - azar(0, 70), vx: azar(-0.2, 0.2), vy: -azar(1, 2.2), vida: 26,
+                        color: elegirAlAzar(['#ff3b1e', '#ff7a1e', '#ffd23a']), tam: azar(2, 4) });
   },
 
   // El dibujo que queremos, o el de repuesto si todavía no está

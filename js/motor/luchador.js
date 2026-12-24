@@ -196,6 +196,7 @@ class Luchador {
 
     this.tiempo++;
     if (this.esperaDash > 0) this.esperaDash--;
+    if (this.serio) Remontada.chispasDeAura(this);
     this.dejaRastro = false;           // lo prende el estado si hace falta (dash, patada con dash...)
 
     if (mundo.controlesActivos && !this.sinControl) this.leerControles(rival, mundo);
@@ -781,6 +782,7 @@ function dibujarLuchador(ctx, l) {
     if (pj.tipo === 'perro') dibujarPerro(c, l.x, l.y, l.mira, pose, ap);
     else dibujarHumano(c, l.x, l.y, l.mira, pose, ap);
   };
+  Remontada.dibujarAura(ctx, l);       // el fuego del que está remontando (va detrás del cuerpo)
   ctx.globalAlpha = l.alfa ?? 1;       // "??" = si no tiene alfa, usá 1
   if (Sprites.dibujar(ctx, l)) { /* tiene dibujo a mano para esta animación (ver sprites.js) */ }
   else if (ap.pixelArt) dibujarPixelado(ctx, l.x, l.y, 200, 150, ap, dibujarCuerpo);   // ver "MODO PIXEL ART" en dibujo.js

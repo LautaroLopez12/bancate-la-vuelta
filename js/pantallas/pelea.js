@@ -697,8 +697,14 @@ const PantallaPelea = {
       ctx.fillStyle = color;
       ctx.fillRect(alReves ? x + ancho - w : x, y, w, alto);
     };
-    dibujar(pctFantasma, '#ff3b3b');
-    dibujar(pct, pct > 0.3 ? '#ffd23a' : '#ff8a2a');
+    if (l.serio) {
+      // remontando: la barra es roja y late (lo que acaba de perder va en blanco, para que se note)
+      dibujar(pctFantasma, '#ffffff');
+      dibujar(pct, Math.floor(this.tiempo / 8) % 2 ? '#ff3b1e' : '#e0200e');
+    } else {
+      dibujar(pctFantasma, '#ff3b3b');
+      dibujar(pct, pct > 0.3 ? '#ffd23a' : '#ff8a2a');
+    }
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
     ctx.fillRect(x, y + 2, ancho, 4);
 
