@@ -71,17 +71,18 @@ const Ignasape19 = {
       golpe2:         { archivos: ['guardia_1', 'golpe2_1', 'golpe2_1', 'golpe2_1'] },   // gancho
       golpe3:         { archivos: ['guardia_1', 'golpe1_1', 'golpe2_1', 'golpe2_1'] },   // recto + gancho revoleado
       patada:         { archivos: ['guardia_1', 'patada_1', 'patada_1', 'patada_1'] },   // patada de fútbol a las piernas
+      tackle:         { archivos: ['agachado_1', 'tackle_1', 'tackle_1', 'agachado_1'] },   // tackle de rugby
       golpeAgachado:  { archivos: ['agachado_1', 'golpeAgachado_1', 'golpeAgachado_1', 'golpeAgachado_1'] },
       patadaAgachada: { archivos: ['agachado_1', 'patadaAgachada_1', 'patadaAgachada_1', 'patadaAgachada_1'] },   // barrida
       golpeAire:      { archivos: ['golpe1_1'] },
-      patadaAire:     { archivos: ['patada_1'] },
+      patadaAire:     { archivos: ['mortal_2'] },   // el mortal: mientras gira lo dibuja elegir()
       golpeado:       { cuadros: 1 },
       mareado:        { archivos: ['golpeado_1'] },
       volando:        { archivos: ['golpeado_1'], giro: -40, giroExtra: 0 },
       tumbado:        { cuadros: 1 },
       levantarse:     { archivos: ['agachado_1'] },
     },
-    extras: ['pedo_nube', 'boe_no_1', 'pedo_triste_1', ...DE_ESPALDAS.map((d) => 'mancha_' + d), 'especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2',
+    extras: ['pedo_nube', 'boe_no_1', 'pedo_triste_1', ...DE_ESPALDAS.map((d) => 'mancha_' + d), 'especial1_1', 'especial1_carga', 'fatality_barra_piso', 'fatality_barra_arriba', 'fatality_barra_lanzada', 'fatality_insulina1', 'fatality_insulina2', 'fatality_insulina3', 'fatality_jeringa', 'especial2_1', 'emote1_1', 'emote1_2', 'emote2_1', 'emote2_2', 'mortal_1', 'vertical_1', 'vertical_2',
              'seleccion_1', 'entrada_1', 'victoria_1', 'fatality_bue', 'fatality_insulinas', 'fatality_choque'],
 
     // Easter egg: la mancha del short va encima del dibujo (mancha_<dibujo>.png). Solo se ve de
@@ -92,6 +93,10 @@ const Ignasape19 = {
       const f = l.frameEstado;
       // En la pantalla de selección (ahí es un Actor, no un luchador): marca músculo cuando lo eligen
       if (!(l instanceof Luchador)) return l.estado === 'victoria' ? 'seleccion_1' : null;
+      // Mortal: hecho una bolita da una vuelta entera antes de pegar (gira desde la panza, no desde los pies)
+      if (l.estado === 'ataque' && l.ataque.nombre === 'patadaAire' && f < l.ataque.startup) {
+        return { archivo: 'mortal_1', giro: 360 * f / l.ataque.startup, alturaGiro: 38 };
+      }
       if (l.estado === 'especial') {
         if (l.especial.def.tipo === 'lanzamiento') {
           // la carga (mancuerna atrás de la cabeza) y después la mano estirada, ya VACÍA:
@@ -108,6 +113,7 @@ const Ignasape19 = {
       }
       if (l.estado === 'emote') {
         if (l.emoteIndice === 0) return Math.floor(f / 8) % 2 ? 'emote1_2' : 'emote1_1';      // "6-7": una mano sube, la otra baja
+        if (l.datosAnimacion.vertical) return Math.floor(f / 14) % 2 ? 'vertical_2' : 'vertical_1';   // easter egg: flexiones en vertical
         return Math.floor(f / 14) % 2 ? 'emote2_2' : 'emote2_1';                               // press militar: pecho / arriba
       }
       if (l.estado === 'entrada') return 'entrada_1';                                         // se pincha la insulina
@@ -135,8 +141,19 @@ const Ignasape19 = {
     },
     patada: {  // patada de fútbol a las piernas: hay que cubrirse agachado
       startup: 8, active: 4, recovery: 16, danio: 58, hitstun: 18, blockstun: 10, empuje: 2, altura: 'bajo',
-      hitbox: { x: 10, y: -30, w: 40, h: 20 },
+      hitbox: { x: 10, y: -30, w: 40, h: 20 }, siguiente: 'tackle', boton: 'patada',
       pose: { lean: -10, pF1: 70, pF2: -10, pA1: -10, pA2: 0, bA1: -40, bA2: 30, bF1: 40, bF2: 40 },
+    },
+    // Tackle de rugby: si aprieta PATADA otra vez, se tira a la cintura, lo lleva y lo tira al piso
+    tackle: {
+      startup: 9, active: 8, recovery: 20, danio: 78, blockstun: 14, empuje: 4, lanza: 2.4, avance: 5,
+      hitbox: { x: 4, y: -56, w: 40, h: 40 },
+      distanciaAyuda: 62,       // cuando viene como compañero, cae a esta distancia del rival
+      cadaFrame(l, f) {
+        if (f === 7) { Sonido.reproducir('tacle'); Efectos.texto(l.x, l.y - 84, '¡TACKLE!', { tam: 24, color: '#ffe066', vida: 40 }); }
+        if (f >= 7 && f < 20 && f % 2 === 0) Efectos.polvo(l.x - l.mira * 20, CONFIG.SUELO, 2);
+      },
+      pose: { lean: 70, bF1: 100, bF2: 0, bA1: 90, bA2: 0, pA1: -60, pA2: 0, pF1: 30, pF2: -50, cara: 'aguante' },
     },
     golpeAgachado: {
       startup: 4, active: 3, recovery: 10, danio: 38, hitstun: 14, blockstun: 8, empuje: 1.3, agachado: true,
@@ -153,8 +170,8 @@ const Ignasape19 = {
       hitbox: { x: 8, y: -76, w: 28, h: 22 },
       pose: { bF1: 115, bF2: 0, lean: 10 },
     },
-    patadaAire: {
-      startup: 6, active: 7, recovery: 10, danio: 58, hitstun: 18, blockstun: 10, empuje: 2.4, altura: 'alto', aire: true,
+    patadaAire: {  // mortal: da la vuelta en el aire y baja el talón
+      startup: 8, active: 7, recovery: 10, danio: 58, hitstun: 18, blockstun: 10, empuje: 2.4, altura: 'alto', aire: true,
       hitbox: { x: 6, y: -50, w: 34, h: 20 },
       pose: { pF1: 100, pF2: -10, pA1: -30, pA2: -60, lean: -10 },
     },
@@ -166,7 +183,11 @@ const Ignasape19 = {
   //   Serie completa:        Salto, Patada, Golpe, Golpe, Especial 1
   //   Cámara de gas:         Abajo + Patada, Especial 2
   //   Descanso entre series: Especial 1 de lejos y, mientras está en el piso, Emote 2 (+fuerza)
+  //   El tackle:             Golpe, Patada, Patada
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+
+  // Cuando lo llaman como compañero, además de sus dos especiales puede venir a hacer estos golpes
+  ayudas: ['tackle'],
 
   // ---------- 4) Especiales ----------
   especiales: [
@@ -205,13 +226,21 @@ const Ignasape19 = {
     {
       nombre: 'Press militar',   // levanta la barra unas veces y queda bombeado
       duracion: 112,
+      // EASTER EGG de calistenia: el tercero de la pelea (sumando los rounds) lo hace sin barra,
+      // con flexiones parado de manos, y le da más fuerza.
+      alEmpezar(l) {
+        l.datosAnimacion.vertical = l.pressHechos === 2 && l.esperaBirra === 0 && Sprites.tiene(Ignasape19, 'vertical_1');
+        if (l.datosAnimacion.vertical) Efectos.globo(l.x, l.y - 122, 'Sin barra también.', 60);
+      },
       cadaFrame(l, f) {
         if (f !== 100) return;
         // le sube la fuerza (+20%) por 5 segundos, una vez cada 12 (como la birra de Metralleta)
         if (l.esperaBirra > 0) return;
-        l.darBoost(0, 1.2, 5 * 60);
+        const vertical = l.datosAnimacion.vertical;
+        l.pressHechos++;           // cuentan solo los que terminó y le dieron fuerza
+        l.darBoost(0, vertical ? 1.3 : 1.2, 5 * 60);
         l.esperaBirra = 12 * 60;
-        Efectos.texto(l.x, l.y - 118, '¡BOMBEADO! +FUERZA', { tam: 22, color: '#ff8a1e', vida: 60 });
+        Efectos.texto(l.x, l.y - 118, vertical ? '¡CALISTENIA! ++FUERZA' : '¡BOMBEADO! +FUERZA', { tam: 22, color: '#ff8a1e', vida: 60 });
       },
     },
   ],

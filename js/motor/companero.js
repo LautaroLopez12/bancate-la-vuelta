@@ -12,7 +12,8 @@
 //       Si hay uno solo, viene ese. Si ya no queda nadie en el banco, no se puede.
 //    2) El compañero cae desde arriba, a la distancia justa para que su
 //       especial le pegue al rival (ver DISTANCIA_AYUDA).
-//    3) Hace UNO de sus dos especiales, también al azar (50% y 50%).
+//    3) Hace UNO de sus dos especiales, también al azar (50% y 50%). Algunos tienen además
+//       golpes para ayudar (pj.ayudas: el eructo de Alca, el tackle de Ignasape19) y entran en el sorteo.
 //    4) Pega un salto y se va. Mientras ayuda, al compañero NO le pueden
 //       pegar (no está "en la pelea", solo vino a dar una mano).
 //    5) Después hay que esperar un rato para volver a llamar (ver config.js).
@@ -77,11 +78,11 @@ const Companero = {
 
     // 1) ¿Quién viene? Al azar entre los del banco (con dos: 50% y 50%)
     const ayudante = elegirAlAzar(this.enElBanco(mundo, jugador));
-    // 2) ¿Qué especial hace? Al azar entre los que tiene (con dos: 50% y 50%)
-    const indice = Math.floor(Math.random() * ayudante.pj.especiales.length);
+    // 2) ¿Qué hace? Al azar entre sus especiales (0 y 1) y sus golpes de ayuda (nombres), todos con la misma chance
+    const indice = elegirAlAzar([...ayudante.pj.especiales.keys(), ...(ayudante.pj.ayudas || [])]);
 
     // ¿Dónde cae? Del lado del que lo llamó, a la distancia que necesita su especial
-    const def = ayudante.pj.especiales[indice];
+    const def = ayudante.pj.especiales[indice] || ayudante.pj.ataques[indice];
     const lado = Math.sign(activo.x - rival.x) || -activo.mira;   // de qué lado del rival está el que lo llamó
     const distancia = def.distanciaAyuda || DISTANCIA_AYUDA[def.tipo];
     const xIdeal = distancia ? rival.x + lado * distancia : activo.x + lado * 45;
@@ -117,13 +118,13 @@ const Companero = {
           const rival = mundo.rivalDe(l);
           l.mira = rival.x > l.x ? 1 : -1;
           l.vx = 0;
-          l.iniciarEspecial(a.indice, mundo);
+          if (typeof a.indice === 'string') l.iniciarAtaque(a.indice); else l.iniciarEspecial(a.indice, mundo);
           a.fase = 'especial';
           a.frame = 0;
         }
       } else if (a.fase === 'especial') {
         // Cuando termina el especial (o por las dudas, si tarda demasiado), se va
-        if ((l.estado !== 'especial' && a.frame > 5) || a.frame > 360) {
+        if ((!['especial', 'ataque'].includes(l.estado) && a.frame > 5) || a.frame > 360) {
           l.oculto = false;
           l.cambiarEstado('salto');
           l.enAire = true;

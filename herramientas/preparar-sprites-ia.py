@@ -129,7 +129,8 @@ PERSONAJES = {
             ('fatality_ahi_tenes', 'fatality_ahi_tenes'),
             # emotes, entrada y la preparación de la palomita
             ('palomazo_preparando', 'especial1_prepara'), ('sombra_ush', 'emote1_1'),
-            ('peluca_guino', 'emote2_1'), ('peluca_sacando', 'emote2_2'),
+            ('peluca_guino', 'emote2_1'), ('peluca_sacando', 'emote2_2'),   # (el emote viejo: ya no se usa)
+            ('eructo_aire', 'eructo_aire'), ('eructo', 'eructo_1'), ('sin_aire', 'sin_aire_1'),
             ('entrada_rasca_a', 'entrada_2'), ('entrada_rasca_b', 'entrada_3'),
         ]] + [
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
@@ -137,6 +138,7 @@ PERSONAJES = {
             ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
             # emote "Meme" (una de las dos, 50% y 50%): sentado gritándole al libro / consumido en la cama
             ('meme_libro.png', 'meme_grito', ('altoFijo', 120)),
+            ('puerta_ocupado.png', 'ocupado_1', ('altoFijo', 196)),   # la puerta del baño del emote "¡Ocupado!"
             ('meme_cama.png', 'meme_viejo', ('ancho', 190)),
             # especial "Las Enamoradas": huye asustado (2 cuadros), vuelve aliviado, y ellas tres juntas
             ('huye1.png', 'huye_1', 507), ('huye2.png', 'huye_2', ('escalaDe', 'huye_1')),
@@ -163,6 +165,8 @@ PERSONAJES = {
             ('victoria_glucosa', 'victoria_1'),
             # poses nuevas (mano vacía al tirar): si todavía no están, el juego usa las de arriba
             ('boe_no', 'boe_no_1'),        # easter egg: se agarra la cola con las dos manos
+            ('mortal_bolita', 'mortal_1'), ('mortal_patada', 'mortal_2'),   # la patada en el aire
+            ('vertical_arriba', 'vertical_1'),   # flexiones parado de manos
             ('pedo_triste', 'pedo_triste_1'),   # los pedos después del easter egg: triste y avergonzado
             ('mancuerna_carga', 'especial1_carga'),
             ('v2_insulina_tiro1', 'fatality_insulina1'), ('v2_insulina_tiro2', 'fatality_insulina2'), ('v2_insulina_tiro3', 'fatality_insulina3'),
@@ -173,6 +177,8 @@ PERSONAJES = {
             ('press_militar_arriba.png', 'emote2_2', round(512 / 1.17)),
             ('v2_barra_agarra_piso.png', 'fatality_barra_piso', round(512 * 1.28)),   # Gemini lo dibujó más grande
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 90)),
+            ('tackle.png', 'tackle_1', ('altoFijo', 104)),
+            ('vertical_abajo.png', 'vertical_2', round(512 * 1.12)),   # Gemini le estiró el torso: achicado queda más abajo que el otro
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 160)),
             ('v2_reventada_super_choque.png', 'fatality_choque', ('altoFijo', 124)),
         ],
