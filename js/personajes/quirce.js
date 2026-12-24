@@ -19,6 +19,7 @@
 //   1) Peluches de Miku: tiene uno en cada bolsillo (2 cargas, como el canto de Raquel).
 //   2) Triple Dash: el primero levanta al rival; si apretás de nuevo a tiempo lo remata para
 //      abajo con las dos manos; y si apretás a tiempo otra vez, termina con un rodillazo.
+//      También sale saltando: va en diagonal hacia el rival y, si le pega, lo patea para arriba.
 //
 //  Reventada "CONCIERTO SORPRESA": señala el cielo y se abre un portal celeste, Hatsune Miku
 //  baja planeando, hacen la pose juntos y al rival le cae encima un peluche gigante de Teto.
@@ -110,6 +111,11 @@ const Quirce = {
         if (def.tipo === 'peluches') return f < def.preparacion ? (d.tiro === 1 ? 'peluche_bolsillos' : 'peluche_tira1') : 'peluche_tira' + d.tiro;
         // Triple Dash: cada golpe tiene su dibujo, y lo mantiene mientras espera el próximo
         if (d.fase === 'fin') return l.enAire ? 'salto_1' : 'guardia_1';
+        if (d.paso === 1 && d.porAire) {
+          // en el aire: el dash inclinado hacia el rival, y después la patada para arriba
+          if (d.fase === 'dash1') return { archivo: 'dashAdelante_1', giro: d.giro, alturaGiro: 40 };
+          return { archivo: 'patadaDash_1', giro: -50, alturaGiro: 40 };
+        }
         return ['dashAdelante_1', 'dash_remate', 'dash_rodilla'][d.paso - 1];
       }
       if (l.estado === 'emote') {
@@ -214,6 +220,7 @@ const Quirce = {
       nombre: 'Triple Dash',
       descripcion: 'Dash que levanta al rival. Apretá de nuevo a tiempo para rematarlo en el aire, y otra vez para el rodillazo.',
       tipo: 'comboDash',
+      enElAire: true,          // también saltando: ver "aire" más abajo
       enfriamiento: 540,       // 9 segundos
       preparacion: 6, recuperacion: 12, recuperacionFalla: 20,
       dash: { velocidad: 9, duracion: 16 },
@@ -225,6 +232,14 @@ const Quirce = {
         { danio: 44, empuje: 0.6, lanza: -9, imbloqueable: true, texto: '¡PA\' ABAJO!' },            // lanza negativo = para abajo
         { danio: 58, empuje: 4, lanza: 3.6, imbloqueable: true, pegaEnElPiso: true, texto: '¡RODILLAZO!' },
       ],
+      // Si lo hace saltando, el primer golpe se parte en dos: el dash y una patada para arriba.
+      // Entre los dos sacan lo mismo que el dash de tierra (26 + 46 = 72).
+      aire: {
+        dash: { danio: 26, empuje: 0.4, lanza: 3, blockstun: 6, rebote: REBOTE_QUIRCE },
+        patada: { danio: 46, empuje: 0.4, imbloqueable: true, texto: '¡PA\' ARRIBA!' },
+        viaje: 7,              // frames entre el dash y la patada
+        altura: 110,           // hasta qué altura lo manda la patada
+      },
     },
   ],
 

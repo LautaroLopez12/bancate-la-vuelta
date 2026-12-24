@@ -2,7 +2,7 @@
 //  ayudantes.js  -  los tres que vienen a ayudar en la remontada
 // ============================================================
 //
-//    El Cuervo  -> gaucho ninja: entra derrapando, se prepara, salta y tira una estrella de facones en diagonal
+//    El Cuervo  -> gaucho ninja: entra derrapando, se prepara, salta y tira una estrella de facones que busca al rival
 //    Don Brasa  -> herrero gigante: cae del cielo y llama a su carpincho de brasas, que pasa dos veces
 //    Lavatrón   -> robot lavarropas: cae del cielo, estira la manguera, trae al rival y lo deja mareado
 //
@@ -65,6 +65,13 @@ class Ayudante {
     ctx.beginPath(); ctx.ellipse(this.x, CONFIG.SUELO + 1, 22, 3, 0, 0, Math.PI * 2); ctx.fill();
     return Sprites.dibujarImagen(ctx, this, archivo);
   }
+}
+
+// El medio del cuerpo del rival, esté parado, agachado, saltando o tirado en el piso
+function centroDe(rival) {
+  if (rival.estado === 'caido') return { x: rival.x, y: rival.y - 9 };
+  const caja = rival.hurtbox();
+  return { x: rival.x, y: rival.y - (caja ? caja.h / 2 : 40) };
 }
 
 // Los dos pesados (Don Brasa y Lavatrón) caen del cielo: aterrizan en pose y después se acomodan.
@@ -154,13 +161,13 @@ class ElCuervo extends Ayudante {
       if (this.frame > TIRA && this.y >= CONFIG.SUELO) { this.irse(); return; }
     }
     if (this.frame === TIRA) {
-      // apunta a donde está el rival AHORA: si se mueve, la esquiva
-      const rival = mundo.rivalDe(this.dueno);
-      const desdeX = this.x + this.mira * 24, desdeY = this.y - 50;
+      // apunta al cuerpo del rival, esté donde esté (y en el camino dobla un poco: ver EstrellaDeFacones)
+      const rival = mundo.rivalDe(this.dueno), blanco = centroDe(rival);
       this.mira = rival.x > this.x ? 1 : -1;
-      const frames = Math.max(9, Math.abs(rival.x - desdeX) / 7.5);
-      mundo.entidades.push(new EstrellaDeFacones(this.dueno, desdeX, desdeY, this.mira * 7.5, (CONFIG.SUELO - 30 - desdeY) / frames,
-                                                 golpeConFuerza(this.dueno, { danio: 80, hitstun: 24, blockstun: 14, empuje: 3 })));
+      const desdeX = this.x + this.mira * 24, desdeY = this.y - 50;
+      const angulo = Math.atan2(blanco.y - desdeY, blanco.x - desdeX), velocidad = 8;
+      mundo.entidades.push(new EstrellaDeFacones(this.dueno, desdeX, desdeY, Math.cos(angulo) * velocidad, Math.sin(angulo) * velocidad,
+                                                 golpeConFuerza(this.dueno, { danio: 80, hitstun: 24, blockstun: 14, empuje: 3, pegaEnElPiso: true })));
       Sonido.reproducir('aire');
     }
   }
@@ -202,10 +209,28 @@ class EstrellaDeFacones {
   }
 
   actualizar(mundo) {
+    this.seguir(mundo.rivalDe(this.dueno));
     this.x += this.vx; this.y += this.vy;
     this.angulo += 0.5 * Math.sign(this.vx);
     if (this.y >= CONFIG.SUELO - 5) { this.vivo = false; Efectos.chispas(this.x, CONFIG.SUELO - 4, '#dfe7ee', 10); }
     if (this.x < -30 || this.x > CONFIG.ANCHO + 30 || mundo.fase !== 'pelea') this.vivo = false;
+  }
+
+  // Dobla de a poquito hacia el rival mientras lo tenga adelante. Si ya lo pasó, sigue de largo.
+  seguir(rival) {
+    this.golpe.lanza = rival.estado === 'caido' ? 3 : 0;   // al que está tirado lo hace rebotar del piso
+    const blanco = centroDe(rival);
+    const dx = blanco.x - this.x, dy = blanco.y - this.y;
+    if (rival.oculto || dx * this.vx <= 0) return;
+    const DOBLA = 5 * GRADOS;                              // lo máximo que gira por frame: más chico = más fácil de esquivar
+    const actual = Math.atan2(this.vy, this.vx);
+    let falta = Math.atan2(dy, dx) - actual;
+    if (falta > Math.PI) falta -= 2 * Math.PI;             // siempre por el lado más corto
+    if (falta < -Math.PI) falta += 2 * Math.PI;
+    const angulo = actual + limitar(falta, -DOBLA, DOBLA);
+    const velocidad = Math.hypot(this.vx, this.vy);
+    this.vx = Math.cos(angulo) * velocidad;
+    this.vy = Math.sin(angulo) * velocidad;
   }
 
   hitbox() { return { x: this.x - 11, y: this.y - 11, w: 22, h: 22 }; }
@@ -329,16 +354,25 @@ class Lavatron extends CaeDelCielo {
       Sonido.reproducir('aire');
     }
     if (this.fase === 'estira') {
-      // persigue al rival esté donde esté; si está en el piso, lo espera
-      const caja = rival.hurtbox();
+      // persigue al rival esté donde esté: parado, tirado en el piso o en el aire
+      const tirado = ['caido', 'levantarse'].includes(rival.estado);
+      const sePuede = (tirado || rival.hurtbox()) && rival.vida > 0 && rival.estado !== 'agarrado';
+      const blanco = centroDe(rival);
       this.mira = rival.x > this.x ? 1 : -1;
-      const dx = rival.x - this.guante.x, dy = rival.y - 45 - this.guante.y;
+      const dx = blanco.x - this.guante.x, dy = blanco.y - this.guante.y;
       const lejos = Math.hypot(dx, dy);
       const paso = Math.min(lejos, 15);
       if (lejos > 0) { this.guante.x += dx / lejos * paso; this.guante.y += dy / lejos * paso; }
-      if (lejos <= 15 && caja && rival.estado !== 'agarrado') {
+      if (lejos <= 15 && sePuede) {
+        const acostado = rival.estado === 'caido';
         rival.cambiarEstado('agarrado');
         rival.vx = 0; rival.vy = 0;
+        rival.aturdirAlLevantarse = 0;                  // ya lo levanta él
+        // el viaje: desde dónde sale, cuánto lo levanta en el camino y cuántos frames tarda
+        this.viaje = { x: rival.x, y: rival.y, acostado, alza: tirado ? 34 : 0, frame: 0,
+                       dura: Math.max(tirado ? 24 : 12, Math.abs(this.destino() - rival.x) / 12) };
+        // al que estaba acostado lo levanta todavía acostado, y en el camino se endereza
+        if (acostado) rival.spriteForzado = Sprites.archivosDe('tumbado', rival.pj.sprites.animaciones.tumbado)[0];
         rival.vida = Math.max(1, rival.vida - 30);
         this.fase = 'trae';
         Sonido.reproducir('golpe');
@@ -347,14 +381,15 @@ class Lavatron extends CaeDelCielo {
       } else if (this.frame > 260) { this.irse(); return; }
     }
     if (this.fase === 'trae') {
-      // hasta quedar enfrente del que ayuda (o del robot, si el otro está escondido)
-      const quien = this.dueno.oculto ? this : this.dueno;
-      const destino = limitar(quien.x + this.mira * 34, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
-      const falta = destino - rival.x;
-      rival.x += Math.sign(falta) * Math.min(12, Math.abs(falta));
-      rival.y = Math.min(CONFIG.SUELO, rival.y + 6);
-      this.guante = { x: rival.x, y: rival.y - 45 };
-      if (Math.abs(falta) <= 12 && rival.y >= CONFIG.SUELO) {
+      if (rival.estado !== 'agarrado') { this.irse(); return; }   // le pegaron en el camino: se le soltó
+      const v = this.viaje;
+      v.frame++;
+      const k = Math.min(1, v.frame / v.dura);          // de 0 a 1: cuánto del viaje lleva
+      rival.x = mezclar(v.x, this.destino(), k);
+      rival.y = mezclar(v.y, CONFIG.SUELO, k) - Math.sin(k * Math.PI) * v.alza;
+      if (v.acostado && k >= 0.4) rival.spriteForzado = null;
+      this.guante = { x: rival.x, y: rival.y - (rival.spriteForzado ? 9 : 45) };
+      if (k >= 1) {
         this.soltar(rival, 30);                         // 30 frames = medio segundo mareado
         this.fase = 'listo';
         this.hasta = this.frame + 20;
@@ -363,9 +398,15 @@ class Lavatron extends CaeDelCielo {
     if (this.fase === 'listo' && this.frame >= this.hasta) this.irse();
   }
 
+  // Adónde lo lleva: enfrente del que ayuda (o del robot, si el otro está escondido)
+  destino() {
+    const quien = this.dueno.oculto ? this : this.dueno;
+    return limitar(quien.x + this.mira * 34, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER);
+  }
+
   soltar(rival, frames) {
     if (this.fase !== 'trae' || rival.estado !== 'agarrado') return;
-    rival.y = CONFIG.SUELO; rival.enAire = false;
+    rival.aterrizar();
     if (frames) {
       rival.cambiarEstado('aturdido', frames);
       Efectos.texto(rival.x, rival.y - 90, '¡MAREADO!', { tam: 20, color: '#ffe066' });

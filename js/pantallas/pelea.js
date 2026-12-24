@@ -572,7 +572,9 @@ const PantallaPelea = {
       const caja = e.hitbox();
       if (!caja || !e.golpe) continue;
       const victima = this.rivalDe(e.dueno);
-      const hurt = victima.hurtbox();
+      // pegaEnElPiso: también le da al que está tirado (la estrella de El Cuervo). Ahí la caja es la del cuerpo acostado
+      const tirado = e.golpe.pegaEnElPiso && victima.estado === 'caido';
+      const hurt = tirado ? { x: victima.x - 30, y: victima.y - 18, w: 60, h: 18 } : victima.hurtbox();
       if (!hurt || !rectsSeTocan(caja, hurt)) continue;
       // Empuja en la dirección en la que viaja la entidad
       const sentido = e.direccion || Math.sign(e.vx) || 1;

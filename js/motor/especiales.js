@@ -302,13 +302,14 @@ const TIPOS_ESPECIAL = {
       // Quirce viene como un compañero (ver companero.js) y hace un especial suyo de verdad.
       // Raquel queda libre cuando él ya arrancó.
       if (d.quien === 'quirce') {
-        if (f === 0) d.invitado = Companero.invitarAQuirce(mundo, l, def.quirce);
+        // (no preguntamos por f === 0: si el especial sale cortando un golpe, arranca en el frame 1)
+        if (!d.invitado) d.invitado = Companero.invitarAQuirce(mundo, l, def.quirce);
         return d.invitado.fase !== 'llega';
       }
       // Metralleta: entra corriendo desde atrás de Raquel, se para a su lado y revolea las
       // botellas. Es un Actor (no pelea, no le pueden pegar); lo que tira es de Raquel.
       const m = def.metralleta;
-      if (f === 0) {
+      if (!d.metra) {
         d.metra = new Actor(d.quien, l.x - l.mira * 150, l.mira);
         d.metra.estado = 'caminar';
         d.metraX = limitar(l.x - l.mira * 34, 15, CONFIG.ANCHO - 15);   // se pone atrás de ella
@@ -521,11 +522,14 @@ const TIPOS_ESPECIAL = {
   //  2) Si apretó a tiempo: sube con otro dash y lo baja de un remate con las dos manos.
   //     Se abre otra ventana.
   //  3) Si apretó a tiempo de nuevo: baja con un dash de rodilla y termina el combo.
+  //  Si arranca en el AIRE (def.enElAire), el primer dash sale en diagonal hacia donde esté el rival, y
+  //  cuando pega agrega solo una patada que lo manda para arriba (fase 'patada'). Después sigue igual.
   //  Fases (en l.especial.datos.fase): 'dash1' -> 'espera' -> 'dash2' -> 'espera' -> 'dash3' -> 'fin'
   //  Los golpes 2 y 3 no se pueden bloquear: el premio es apretar a tiempo.
   comboDash: {
-    iniciar(l) {
-      Object.assign(l.especial.datos, { fase: 'dash1', paso: 1, desde: 0, ventana: null });
+    iniciar(l, def, mundo) {
+      Object.assign(l.especial.datos, { fase: 'dash1', paso: 1, desde: 0, ventana: null, porAire: l.enAire, giro: 0 });
+      if (l.enAire) l.mira = mundo.rivalDe(l).x >= l.x ? 1 : -1;   // en el aire no se da vuelta solo
       Sonido.reproducir('aire');
     },
     actualizar(l, def, f, mundo) {
@@ -539,23 +543,54 @@ const TIPOS_ESPECIAL = {
       l.golpeEspecial = null;
 
       if (d.fase === 'dash1') {
-        if (g < def.preparacion) { l.vx = 0; return false; }
+        if (g < def.preparacion) { flotar(); return false; }
+        if (g === def.preparacion && l.enAire) {
+          // apunta a donde está el rival en este momento (atan2 = el ángulo de esa diagonal)
+          const angulo = Math.atan2(rival.y - l.y, Math.max(1, Math.abs(rival.x - l.x)));
+          d.vx = Math.cos(angulo) * def.dash.velocidad;
+          d.vy = Math.sin(angulo) * def.dash.velocidad;
+          d.giro = limitar(angulo / GRADOS, -45, 45);              // para inclinar el dibujo
+        }
         if (g < def.preparacion + def.dash.duracion) {
-          l.vx = l.mira * def.dash.velocidad;
+          l.vx = l.mira * (l.enAire ? d.vx : def.dash.velocidad);
+          if (l.enAire) l.vy = d.vy - CONFIG.GRAVEDAD;             // (la física le suma la gravedad después)
+          else d.giro = 0;                                         // tocó el piso: sigue derecho
           l.dejaRastro = true;
           l.golpeEspecial = {
             hitbox: def.hitbox,
-            golpe: golpeConFuerza(l, def.golpes[0]),
+            golpe: golpeConFuerza(l, d.porAire ? def.aire.dash : def.golpes[0]),
             alConectar: (victima) => {
               l.vx = 0;
-              if (victima.estado === 'volando' && victima.vida > 0) abrirVentana();
-              else pasarA('fin');        // se lo cubrió
+              if (victima.estado !== 'volando' || victima.vida <= 0) pasarA('fin');   // se lo cubrió (o ya cayó)
+              else if (d.porAire) { d.xInicio = l.x; d.yInicio = l.y; pasarA('patada'); }
+              else abrirVentana();
             },
           };
           return false;
         }
         l.vx *= 0.7;
-        return g >= def.preparacion + def.dash.duracion + def.recuperacionFalla;
+        if (l.enAire) { d.toco = g; return false; }                // si falló en el aire, se recupera recién en el piso
+        return g >= (d.toco || def.preparacion + def.dash.duracion) + def.recuperacionFalla;
+      }
+
+      // Solo en el aire: se le pone abajo y lo patea para arriba (sale sola, no hay que apretar nada)
+      if (d.fase === 'patada') {
+        const k = Math.min(1, g / def.aire.viaje);
+        l.x = mezclar(d.xInicio, limitar(rival.x - l.mira * 24, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER), k);
+        l.y = mezclar(d.yInicio, Math.min(CONFIG.SUELO - 1, rival.y + 8), k);
+        l.enAire = true;
+        flotar();
+        if (k < 1) return false;
+        // sube hasta def.aire.altura, sin importar a qué altura le pegó (así no se va de la pantalla)
+        const sube = Math.max(30, rival.y - (CONFIG.SUELO - def.aire.altura));
+        const golpe = golpeConFuerza(l, Object.assign({}, def.aire.patada, { lanza: Math.sqrt(2 * CONFIG.GRAVEDAD * sube) }));
+        const caja = { x: rival.x - 10, y: rival.y - 40, w: 20, h: 30 };
+        const resultado = rival.recibirGolpe(golpe, l);
+        mundo.efectosDeGolpe(resultado, golpe, caja, caja);
+        if (resultado !== 'nada') Efectos.texto(rival.x, rival.y - 90, golpe.texto, { tam: 24, color: '#bff3ff', vida: 30 });
+        if (resultado !== 'nada' && rival.vida > 0) abrirVentana();
+        else pasarA('fin');
+        return false;
       }
 
       if (d.fase === 'espera') {
