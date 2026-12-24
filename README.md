@@ -19,6 +19,8 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - **Jugador vs Jugador** → **1 contra 1** (cada uno elige un personaje), **2 contra 2** (cada uno elige dos) o **3 contra 3** (cada uno elige tres).
 - **Contra la CPU** → dificultad **Fácil / Normal / Difícil**, y después 1 contra 1, 2 contra 2 o 3 contra 3. La CPU elige sus personajes al azar.
 - **2 contra 2 y 3 contra 3 son por relevos:** cuando a uno se le acaba la vida, entra el siguiente de su equipo con la vida llena y el que ganó sigue con lo que le quedó. Es un solo round largo (150 s en 2 contra 2, 210 s en 3 contra 3): gana el equipo que voltea a todos los rivales. **La reventada la hace el que voltea al último rival**, sea el primero, el segundo o el tercero de su equipo.
+- **Ver los combos:** en el menú de modos, "Combos" (elegís el personaje). En la pelea, pausa → "Combos": en 1 contra 1 muestra los del personaje del que apretó; con equipos, elegís entre los tuyos. Cada personaje los tiene en su `listaCombos`.
+- **Personaje al azar:** en la selección, `abajo` va al botón "Al azar" y Golpe te da uno cualquiera.
 - **Llamar compañero (solo con equipos):** el que está peleando llama a uno de los que esperan en el banco (si hay dos, 50% y 50%), que cae, tira uno de sus dos especiales (también 50% y 50%) y se va. Alca también puede venir con el eructo e Ignasape19 con el tackle (ahí es un tercio cada cosa). Mientras ayuda no le pueden pegar. Se puede usar cada 20 s (al arrancar, después de 5 s). El último de cada equipo ya no tiene a quién llamar.
 
 | Acción | Jugador 1 | Jugador 2 | Joystick PS4 |
@@ -140,6 +142,7 @@ bancate-la-vuelta/
     │   ├── modos.js           ← menú de modos: contra quién, dificultad, 1v1 o 2v2 (y Opciones)
     │   ├── opciones.js        ← volumen y escenario preferido (se guardan en el navegador)
     │   ├── seleccion.js       ← elegir personaje (o dos o tres, con equipos)
+    │   ├── combos.js          ← la lista de combos de cada personaje (en el menú y en la pausa)
     │   ├── escenario.js       ← elegir dónde se pelea (después de los personajes)
     │   └── pelea.js           ← rounds, golpes, K.O., fatality y victoria
     └── main.js                ← arranca todo y corre el bucle a 60 FPS

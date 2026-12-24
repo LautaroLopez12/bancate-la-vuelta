@@ -157,12 +157,15 @@ const Raquel = {
   },
 
   // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
-  //   Taconeo:          Golpe, Patada, Patada, Especial 1
-  //   Clase de kung fu: Golpe, Golpe, Patada, Patada, Especial 1
-  //   Nota alta:        Golpe, Golpe, Golpe, Especial 1
-  //   Entrada triunfal: Salto, Patada, Golpe, Patada, Patada, Especial 1
-  //   Todos a la mesa:  Abajo + Patada, Especial 2 (según quién venga, el rival puede llegar a cubrirse)
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'Taconeo', pasos: ['golpe', 'patada', 'patada', 'especial1'] },
+    { nombre: 'Clase de kung fu', pasos: ['golpe', 'golpe', 'patada', 'patada', 'especial1'] },
+    { nombre: 'Nota alta', pasos: ['golpe', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Entrada triunfal', pasos: ['salto', 'patada', 'golpe', 'patada', 'patada', 'especial1'] },
+    { nombre: 'Todos a la mesa', pasos: ['abajo', 'patada', 'especial2'], nota: 'Según quién venga, el rival puede llegar a cubrirse' },
+  ],
 
   // ---------- 4) Especiales ----------
   especiales: [

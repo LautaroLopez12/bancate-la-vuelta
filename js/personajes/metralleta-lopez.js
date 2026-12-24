@@ -195,16 +195,19 @@ const MetralletaLopez = {
 
   // ---------- 3b) Combos propios ----------
   // Si el golpe entró (no si lo bloquearon), se puede "cortar" para seguir sin esperar:
-  //   Uno, dos y abajo:     Golpe, Golpe, Patada
-  //   El culazo:            Golpe, Patada, Patada
-  //   La vuelta de fernet:  Golpe, Golpe, Golpe, Especial 2
-  //   Salud, maestro:       Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe, Especial 2
-  //   ¡Buisss!:             Especial 1 cargado al máximo, acercarse, birra, Golpe, Golpe, Golpe, Especial 2
   // El freno (cada vez sacan menos) está en frenarCombo(), en motor/luchador.js.
   combos: {
     conPatada: ['golpe1', 'golpe2'],   // golpes que se pueden cortar con Patada
     conEspecial: true,                 // cualquier golpe en el piso se puede cortar con un especial
   },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'Uno, dos y abajo', pasos: ['golpe', 'golpe', 'patada'] },
+    { nombre: 'El culazo', pasos: ['golpe', 'patada', 'patada'] },
+    { nombre: 'La vuelta de fernet', pasos: ['golpe', 'golpe', 'golpe', 'especial2'] },
+    { nombre: 'Salud, maestro', pasos: ['golpe', 'golpe', 'especial1', 'acercarse', 'golpe', 'golpe', 'golpe', 'especial2'] },
+    { nombre: '¡Buisss!', pasos: ['especial1', 'acercarse', 'emote1', 'golpe', 'golpe', 'golpe', 'especial2'], nota: 'El primer Especial 1 va cargado al máximo' },
+  ],
 
   // ---------- 4) Especiales ----------
   especiales: [

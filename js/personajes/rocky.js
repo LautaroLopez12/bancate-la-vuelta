@@ -194,12 +194,15 @@ const Rocky = {
   },
 
   // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
-  //   Rasguño y topetazo: Golpe, Golpe, Golpe, Especial 1
-  //   No te vas:          Golpe, Golpe, Golpe, Especial 1, acercarse, Golpe, Golpe, Golpe
-  //   Te llevo puesto:    Salto, Patada, Especial 1 (en el aire)
-  //   Pase y gol:         Golpe, Golpe, Patada, Especial 1
-  //   Con los pibes:      Especial 2, acercarse, Golpe, Golpe, Golpe, Especial 1
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'Rasguño y topetazo', pasos: ['golpe', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'No te vas', pasos: ['golpe', 'golpe', 'golpe', 'especial1', 'acercarse', 'golpe', 'golpe', 'golpe'] },
+    { nombre: 'Te llevo puesto', pasos: ['salto', 'patada', 'especial1'], nota: 'Todo en el aire' },
+    { nombre: 'Pase y gol', pasos: ['golpe', 'golpe', 'patada', 'especial1'] },
+    { nombre: 'Con los pibes', pasos: ['especial2', 'acercarse', 'golpe', 'golpe', 'golpe', 'especial1'] },
+  ],
 
   // ---------- 4) Especiales ----------
   especiales: [

@@ -189,11 +189,14 @@ const Quirce = {
   },
 
   // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
-  //   Bandeja:      Dash adelante, Golpe, Golpe, Golpe, Especial 1
-  //   Alley-oop:    Golpe, Golpe, Golpe, Especial 1
-  //   Volcada:      Salto, Patada, Patada (en el aire), Golpe, Golpe, Especial 1
-  //   Triple doble: Golpe, Golpe, Especial 2, y Especial 2 dos veces más, a tiempo
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'Bandeja', pasos: ['adelante2', 'golpe', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Alley-oop', pasos: ['golpe', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Volcada', pasos: ['salto', 'patada', 'patada', 'golpe', 'golpe', 'especial1'], nota: 'Las dos patadas, en el aire' },
+    { nombre: 'Triple doble', pasos: ['golpe', 'golpe', 'especial2', 'especial2', 'especial2'], nota: 'Los últimos dos, apretando a tiempo' },
+  ],
 
   // ---------- 4) Especiales ----------
   especiales: [

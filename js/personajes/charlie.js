@@ -283,11 +283,14 @@ const Charlie = {
   },
 
   // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
-  //   Corte y barba:     Golpe, Patada, Especial 1
-  //   Al ras:            Golpe, Golpe, Golpe, Especial 1
-  //   Servicio completo: Salto, Patada, Golpe, Golpe, Especial 1
-  //   Paseo de Leroy:    Especial 2, acercarse, Golpe, Golpe, Especial 1
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'Corte y barba', pasos: ['golpe', 'patada', 'especial1'] },
+    { nombre: 'Al ras', pasos: ['golpe', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Servicio completo', pasos: ['salto', 'patada', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Paseo de Leroy', pasos: ['especial2', 'acercarse', 'golpe', 'golpe', 'especial1'] },
+  ],
 
   // ---------- 4) Especiales ----------
   especiales: [
