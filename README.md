@@ -63,7 +63,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
 - **La remontada de Alca**:
   - *Con equipos:* si queda solo contra un equipo entero (en 2 contra 2, además, con el primer rival de media vida para arriba), entra serio, con +40% de fuerza y +35% de velocidad hasta el final. En 3 contra 3 viene un ayudante cada 5 segundos.
   - *En 1 contra 1:* si lo voltean cuando iba a perder 2 a 0, se levanta con una vida que se gasta sola en 10 segundos (una vez por pelea). 50% y 50%: rompe el cartel y pelea solo con el mismo boost, o se abre la grieta y lo ayudan los tres.
-  - *Los ayudantes:* **El Cuervo** (tira una estrella de facones en diagonal), **Don Brasa** (cae del cielo; su carpincho de brasas pasa dos veces: la segunda más grande, más rápido y marea) y **Lavatrón** (también cae del cielo; trae al rival con la manguera y lo deja mareado medio segundo).
+  - *Los ayudantes:* **El Cuervo** (tira una estrella de facones que busca al rival, esté parado, saltando o tirado), **Don Brasa** (cae del cielo; su carpincho de brasas pasa dos veces: la segunda más grande, más rápido y marea) y **Lavatrón** (también cae del cielo; trae al rival con la manguera, aunque esté tirado o en el aire, y lo deja mareado medio segundo).
 - **Los combos de Ignasape19**:
   - *Serie corta:* golpe, Golpe, Especial 1.
   - *Se lo tomó personal:* golpe, Golpe, Patada, Especial 1.
@@ -89,7 +89,7 @@ Se juega de a 2 en el mismo teclado, o con 2 joysticks de PS4 (conectalos y apre
   - *Paseo de Leroy:* especial 2, acercarse, Golpe, Golpe, Especial 1.
 - **El tacle de Rocky** (especial 1) también sale **saltando**: si te agarra en el aire, te lleva puesto.
 - **Los dashes de Quirce**: dos toques para **atrás** = esquive largo; dos toques para **adelante** = ataque sorpresa (y de ahí podés salir pegando); en el **aire**, dos veces **patada** = patada voladora. Si te **bloquean** cualquiera de los que pegan, Quirce queda tambaleando medio segundo: es el momento del rival para contraatacar.
-- **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo.
+- **Triple Dash de Quirce** (especial 2): si el primero pega, apretá el botón de nuevo dentro de medio segundo para el remate en el aire, y otra vez para el rodillazo. También sale **saltando**: va en diagonal hacia el rival y, si le pega, lo patea para arriba solo; de ahí sigue igual.
 - **Química de Quirce** (emote 2): se toma una poción al azar: +20% de vida, velocidad x1,25 o +25% de fuerza (5 segundos). Hace efecto una vez cada 12 segundos.
 - `F1` muestra las cajas de golpe (modo debug): verde = donde te pueden pegar, rojo = lo que pega.
 
