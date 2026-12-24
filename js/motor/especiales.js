@@ -302,13 +302,14 @@ const TIPOS_ESPECIAL = {
       // Quirce viene como un compañero (ver companero.js) y hace un especial suyo de verdad.
       // Raquel queda libre cuando él ya arrancó.
       if (d.quien === 'quirce') {
-        if (f === 0) d.invitado = Companero.invitarAQuirce(mundo, l, def.quirce);
+        // (no preguntamos por f === 0: si el especial sale cortando un golpe, arranca en el frame 1)
+        if (!d.invitado) d.invitado = Companero.invitarAQuirce(mundo, l, def.quirce);
         return d.invitado.fase !== 'llega';
       }
       // Metralleta: entra corriendo desde atrás de Raquel, se para a su lado y revolea las
       // botellas. Es un Actor (no pelea, no le pueden pegar); lo que tira es de Raquel.
       const m = def.metralleta;
-      if (f === 0) {
+      if (!d.metra) {
         d.metra = new Actor(d.quien, l.x - l.mira * 150, l.mira);
         d.metra.estado = 'caminar';
         d.metraX = limitar(l.x - l.mira * 34, 15, CONFIG.ANCHO - 15);   // se pone atrás de ella
