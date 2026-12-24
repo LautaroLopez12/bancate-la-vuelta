@@ -55,6 +55,7 @@ const Entrada = {
   pausaApretada: false,
   debugApretado: false,
   joysticksConectados: 0,
+  shareAntes: { 1: false, 2: false },   // ¿Share ya venía apretado? (para que pause una sola vez por apretón)
 
   // estado[jugador][accion] = true/false  (este frame y el anterior)
   actual: { 1: {}, 2: {} },
@@ -107,7 +108,11 @@ const Entrada = {
         if (ejeX > 0.5) nuevo.der = true;
         if (ejeY < -0.6) nuevo.arriba = true;
         if (ejeY > 0.6) nuevo.abajo = true;
-        if (pad.buttons[8] && pad.buttons[8].pressed) this.pausaApretada = true; // Share = pausa
+        const share = !!(pad.buttons[8] && pad.buttons[8].pressed);              // Share = pausa
+        if (share && !this.shareAntes[jugador]) this.pausaApretada = true;
+        this.shareAntes[jugador] = share;
+        // con el mando también se prende el sonido (si no, jugando sin tocar el teclado no se oía nada)
+        if (ACCIONES.some((a) => nuevo[a] && !this.anterior[jugador][a])) Sonido.despertar();
       }
       this.actual[jugador] = nuevo;
     }
