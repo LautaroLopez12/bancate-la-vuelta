@@ -84,66 +84,6 @@ class Botella {
   }
 }
 
-class PelotaBasquet {
-  // El pelotazo de Quirce cuando Raquel llama a la familia. Va casi derecha, girando.
-  // Al pegar (o al tocar el piso) rebota y se va picando.
-  constructor(dueno, x, y, vx, golpe, gravedad = 0) {
-    this.esProyectil = true;
-    this.dueno = dueno;
-    this.x = x; this.y = y;
-    this.vx = vx; this.vy = 0;
-    this.gravedad = gravedad;
-    this.golpe = golpe;
-    this.angulo = 0;
-    this.vivo = true;
-    this.suelta = 0;                 // frames desde que rebotó (ya no pega más)
-  }
-
-  actualizar() {
-    this.x += this.vx;
-    this.y += this.vy;
-    this.vy += this.suelta ? 0.3 : this.gravedad;
-    this.angulo += this.vx * 0.06;
-    if (this.y >= CONFIG.SUELO - 7) {
-      this.y = CONFIG.SUELO - 7;
-      this.vy = -Math.abs(this.vy) * 0.65;
-      if (!this.suelta) this.suelta = 1;
-    }
-    if (this.suelta && ++this.suelta > 60) this.vivo = false;
-    if (this.x < -20 || this.x > CONFIG.ANCHO + 20) this.vivo = false;
-  }
-
-  hitbox() {
-    if (this.suelta) return null;
-    return { x: this.x - 7, y: this.y - 7, w: 14, h: 14 };
-  }
-
-  alPegar() {
-    this.suelta = 1;
-    this.vx *= -0.35;                // rebota para el otro lado
-    this.vy = -3.5;
-    Efectos.texto(this.x, this.y - 16, '¡PUM!', { tam: 18, color: '#ffb35c', vida: 30 });
-  }
-
-  dibujar(ctx) {
-    ctx.save();
-    ctx.globalAlpha = this.suelta > 45 ? (60 - this.suelta) / 15 : 1;
-    ctx.translate(this.x, this.y);
-    ctx.rotate(this.angulo);
-    circulo(ctx, 0, 0, 7.4, '#2a120a');
-    circulo(ctx, 0, 0, 6.6, '#c8501c');
-    circulo(ctx, -1.6, -1.8, 3.6, '#e2702c');
-    ctx.strokeStyle = '#3a170b'; ctx.lineWidth = 0.9;      // las costuras
-    ctx.beginPath();
-    ctx.moveTo(-6.6, 0); ctx.lineTo(6.6, 0);
-    ctx.moveTo(0, -6.6); ctx.lineTo(0, 6.6);
-    ctx.moveTo(-4.6, -4.6); ctx.quadraticCurveTo(-1.6, 0, -4.6, 4.6);
-    ctx.moveTo(4.6, -4.6); ctx.quadraticCurveTo(1.6, 0, 4.6, 4.6);
-    ctx.stroke();
-    ctx.restore();
-  }
-}
-
 class Mancuerna {
   // La mancuerna que tira Ignasape19. A diferencia de la botella, hace un ARCO:
   // sale para arriba y la gravedad la va bajando (vy crece cada frame).

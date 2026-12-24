@@ -101,6 +101,7 @@ const Remontada = {
   empezar(mundo, caido) {
     mundo.remontadaUsada[caido.jugador] = true;
     mundo.controlesActivos = false;
+    Companero.limpiar(mundo);      // si Raquel había llamado a Quirce, se va
     const rival = mundo.rivalDe(caido);
     if (rival.estado === 'caminar') { rival.vx = 0; rival.cambiarEstado('quieto'); }
     // el cartel está en coordenadas del mundo (x = el medio, y = la línea de abajo de las letras)

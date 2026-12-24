@@ -119,7 +119,7 @@ const CPU = {
     const rivalAtaca = ['ataque', 'especial', 'dash'].includes(rival.estado) && distancia < 150;
     const proyectil = mundo.entidades.find((e) => e.dueno === rival && e.hitbox() && Math.abs(e.x - yo.x) < 110);
     // un "nombre" para el peligro, así se da cuenta cuando empieza uno nuevo
-    const amenaza = rivalAtaca ? rival.estado + ':' + (rival.ataque ? rival.ataque.nombre : 'especial') : (proyectil ? 'proyectil' : null);
+    const amenaza = rivalAtaca ? rival.estado + ':' + (rival.ataque ? rival.ataque.nombre : 'especial') : (proyectil ? 'proyectil' : Companero.invitadoAtaca(mundo, yo) ? 'invitado' : null);
     if (amenaza) {
       // La primera vez que ve este golpe decide si se va a cubrir (y cuánto tarda en reaccionar)
       if (amenaza !== this.ataqueVisto) {

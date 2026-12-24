@@ -50,6 +50,7 @@ const Companero = {
       a.l.alfa = 1;
       a.l.oculto = false;
       a.l.cambiarEstado('quieto');
+      a.fase = 'se fue';           // (si Raquel estaba esperando que llegue su invitado, queda libre)
     }
     mundo.ayudantes = [];
   },
@@ -65,7 +66,7 @@ const Companero = {
   puedeLlamar(mundo, jugador) {
     if (!mundo.porEquipos || mundo.fase !== 'pelea') return false;
     if (mundo.esperaCompanero[jugador] > 0) return false;
-    if (mundo.ayudantes.some((a) => a.l.jugador === jugador)) return false;   // ya hay uno ayudando
+    if (mundo.ayudantes.some((a) => a.l.jugador === jugador && !a.llamo)) return false;   // ya hay uno ayudando
     const activo = jugador === 1 ? mundo.l1 : mundo.l2;
     if (activo.vida <= 0 || !activo.estaLibre()) return false;
     return this.enElBanco(mundo, jugador).length > 0;
@@ -103,6 +104,32 @@ const Companero = {
                   { tam: 40, vida: 70, fijo: true, color: jugador === 1 ? '#ff7a7a' : '#7ab8ff', sube: 0 });
   },
 
+  // Quirce, cuando Raquel llama a la familia (también en 1 contra 1). No sale del banco: es un
+  // Quirce nuevo, que entra corriendo desde atrás de ella. Hace uno de sus dos especiales al azar:
+  // los dos peluches seguidos o el Triple Dash.
+  //   datos = { llega, distanciaDash } (ver raquel.js)
+  invitarAQuirce(mundo, raquel, datos) {
+    const pj = PERSONAJES.find((p) => p.id === 'quirce');
+    const indice = elegirAlAzar([0, 1]);
+    const l = new Luchador(raquel.jugador, pj, raquel.x - raquel.mira * 150, raquel.mira, false);
+    l.sinControl = true;
+    l.cambiarEstado('caminar');
+    const invitado = {
+      l, indice, fase: 'llega', frame: 0,
+      veces: pj.especiales[indice].cargas || 1,   // los peluches tienen 2 cargas: los tira seguidos
+      llamo: raquel, datos, xInicio: l.x, lado: -raquel.mira,
+    };
+    mundo.ayudantes.push(invitado);
+    return invitado;
+  },
+
+  // ¿Hay un invitado del otro jugador por pegarle a "l"? (lo mira el que se quiere cubrir)
+  invitadoAtaca(mundo, l) {
+    return mundo.ayudantes.some((a) => a.llamo && a.l.jugador !== l.jugador &&
+      ((a.l.estado === 'especial' && Math.abs(a.l.x - l.x) < 140) ||
+       mundo.entidades.some((e) => e.dueno === a.l && e.hitbox() && Math.abs(e.x - l.x) < 110)));
+  },
+
   // Cada frame de la pelea
   actualizar(mundo) {
     for (const j of [1, 2]) if (mundo.esperaCompanero[j] > 0) mundo.esperaCompanero[j]--;
@@ -110,28 +137,27 @@ const Companero = {
     for (const a of mundo.ayudantes) {
       const l = a.l;
       a.frame++;
+
+      if (a.fase === 'llega') {
+        // El invitado entra corriendo. El lugar se calcula en cada frame, porque el rival se mueve
+        const rival = mundo.rivalDe(l), k = a.frame / a.datos.llega;
+        const lugar = a.indice === 1 ? rival.x + a.lado * a.datos.distanciaDash : a.llamo.x + a.lado * 34;
+        l.x = mezclar(a.xInicio, limitar(lugar, CONFIG.BORDE_IZQ, CONFIG.BORDE_DER), suave(k));
+        l.frameEstado += 2;
+        if (a.llamo.estado !== 'especial') this.despedir(a);   // le pegaron al que lo llamó: se va
+        else if (k >= 1) this.arrancarEspecial(a, mundo);
+        continue;
+      }
       l.actualizar(mundo);   // física, animación y el especial (sin controles: sinControl = true)
 
       if (a.fase === 'cae') {
         // Cuando toca el piso, mira al rival y tira el especial
-        if (!l.enAire) {
-          const rival = mundo.rivalDe(l);
-          l.mira = rival.x > l.x ? 1 : -1;
-          l.vx = 0;
-          if (typeof a.indice === 'string') l.iniciarAtaque(a.indice); else l.iniciarEspecial(a.indice, mundo);
-          a.fase = 'especial';
-          a.frame = 0;
-        }
+        if (!l.enAire) this.arrancarEspecial(a, mundo);
       } else if (a.fase === 'especial') {
         // Cuando termina el especial (o por las dudas, si tarda demasiado), se va
         if ((!['especial', 'ataque'].includes(l.estado) && a.frame > 5) || a.frame > 360) {
-          l.oculto = false;
-          l.cambiarEstado('salto');
-          l.enAire = true;
-          l.vy = -9;
-          l.vx = -l.mira * 3;
-          a.fase = 'se va';
-          a.frame = 0;
+          if (--a.veces > 0) this.arrancarEspecial(a, mundo);   // le queda otro peluche
+          else this.despedir(a);
         }
       } else if (a.fase === 'se va') {
         // salta para atrás y se va desvaneciendo
@@ -143,6 +169,28 @@ const Companero = {
     // Los que ya se fueron, afuera de la lista (como una list comprehension con if)
     for (const a of mundo.ayudantes) if (a.terminado) { a.l.alfa = 1; a.l.cambiarEstado('quieto'); }
     mundo.ayudantes = mundo.ayudantes.filter((a) => !a.terminado);
+  },
+
+  // Mira al rival y tira lo que le tocó
+  arrancarEspecial(a, mundo) {
+    const l = a.l, rival = mundo.rivalDe(l);
+    l.mira = rival.x > l.x ? 1 : -1;
+    l.vx = 0;
+    if (typeof a.indice === 'string') l.iniciarAtaque(a.indice); else l.iniciarEspecial(a.indice, mundo);
+    a.fase = 'especial';
+    a.frame = 0;
+  },
+
+  // Pega un salto para atrás y se va
+  despedir(a) {
+    const l = a.l;
+    l.oculto = false;
+    l.cambiarEstado('salto');
+    l.enAire = true;
+    l.vy = -9;
+    l.vx = -l.mira * 3;
+    a.fase = 'se va';
+    a.frame = 0;
   },
 
   // Los luchadores que están ayudando (para los golpes y el dibujo)

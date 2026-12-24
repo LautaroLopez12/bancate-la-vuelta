@@ -10,8 +10,8 @@
 //   1) Canto: suelta una onda de sonido que cruza medio escenario. Tiene 3 CARGAS
 //      (una por apretada) que se van recargando de a una.
 //   2) Familia: un tercio para cada uno. O viene Metralleta a tirar fernet, o viene
-//      Quirce a dar un pelotazo de básquet, o silba y entra Rocky (el común) con
-//      Shulei y Nala.
+//      Quirce (50% tira los dos peluches seguidos, 50% hace el Triple Dash entero), o
+//      silba y entra Rocky (el común) con Shulei y Nala.
 //
 //  Reventada "HORA DE WINDSURF": mira el celular, Rocky batea al rival al río,
 //  y ella le pasa por arriba con la tabla de windsurf. El río es SOLO de ella
@@ -183,7 +183,7 @@ const Raquel = {
     },
     {
       nombre: 'Familia',
-      descripcion: 'Llama a la familia: o viene Metralleta a tirar fernet, o Quirce a dar un pelotazo, o silba y vienen Rocky, Shulei y Nala.',
+      descripcion: 'Llama a la familia: o viene Metralleta a tirar fernet, o Quirce con sus peluches o su Triple Dash, o silba y vienen Rocky, Shulei y Nala.',
       tipo: 'familia',
       enfriamiento: 600,       // 10 segundos
       gritoHijo: '¡Ayudame pue, hijo!',
@@ -194,12 +194,9 @@ const Raquel = {
         botellas: [{ frame: 4, vx: 6.5, alto: 74 }, { frame: 12, vx: 6.5, alto: 62 }, { frame: 20, vx: 6.5, alto: 74 }],
         golpe: { danio: Math.round(40 * FUERZA_ESPECIALES_RAQUEL), hitstun: 16, blockstun: 10, empuje: 2 },
       },
-      // Quirce: llega picando la pelota de básquet, la pica un poquito más y mete un pelotazo que voltea
-      quirce: {
-        llega: 26, pica: 18,
-        pelota: { vx: 7.5, alto: 68, gravedad: 0.03 },
-        golpe: { danio: Math.round(80 * FUERZA_ESPECIALES_RAQUEL), hitstun: 20, blockstun: 12, empuje: 3, lanza: 3.4 },
-      },
+      // Quirce: llega en 26 frames y hace uno de sus especiales, 50% y 50% (los golpes están en quirce.js):
+      // los dos peluches seguidos, desde al lado de Raquel, o el Triple Dash, desde esta distancia del rival
+      quirce: { llega: 26, distanciaDash: 90 },
       // los perros: Rocky (el común, chiquito, corriendo en 2 cuadros) adelante y atrás Shulei y Nala (dibujos de Rocky)
       perros: [
         { nombre: 'Rocky', apariencia: { sprite: 'chico_corre_1', sprites: ['chico_corre_1', 'chico_corre_2'], altoDibujo: 42, dibujosDe: 'rocky', velocidad: 5.4,

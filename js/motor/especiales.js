@@ -16,7 +16,7 @@
 //    estampida    -> llama perros que entran por detrás del rival
 //    agarre       -> agarra al rival y le mete una serie de golpes (Alca)
 //    canto        -> canta y suelta una onda que va derecho hasta medio escenario (Raquel)
-//    familia      -> llama a la familia: viene Metralleta a tirar fernet, Quirce a dar un pelotazo, o Rocky con dos perros (Raquel)
+//    familia      -> llama a la familia: viene Metralleta a tirar fernet, Quirce con sus peluches o sus dashes, o Rocky con dos perros (Raquel)
 //    enamoradas   -> Alca sale corriendo asustado y tres enamoradas pasan por arriba al rival (Alca)
 //    peluches     -> saca la mano del bolsillo y tira un peluche; tiene 2 cargas (Quirce)
 //    comboDash    -> hasta 3 dashes seguidos, si se aprieta a tiempo (Quirce)
@@ -32,28 +32,6 @@
 // Copia de los datos de un golpe, con el daño multiplicado por la fuerza del luchador
 function golpeConFuerza(l, golpe) {
   return Object.assign({}, golpe, { danio: Math.round(golpe.danio * l.fuerza) });
-}
-
-// Familia de Raquel, cuando viene Quirce: pica la pelota un poquito más y la tira como un
-// pase de básquet bien fuerte. g = frames desde que llegó. Devuelve true cuando terminó.
-function hijoTiraPelota(raquel, datos, quirce, g, d) {
-  quirce.estado = 'quieto';
-  if (g < datos.pica) {
-    quirce.spriteForzado = Math.floor(g / 6) % 2 ? 'emote1_2' : 'emote1_1';
-    if (g % 12 === 0) Sonido.reproducir('caida');
-    return false;
-  }
-  quirce.spriteForzado = 'golpe1_1';            // el brazo estirado del pase
-  if (g === datos.pica) {
-    const p = datos.pelota;
-    Sonido.reproducir('aire');
-    d.mundo.entidades.push(new PelotaBasquet(raquel, quirce.x + quirce.mira * 30, CONFIG.SUELO - p.alto,
-                                             p.vx * quirce.mira, golpeConFuerza(raquel, datos.golpe), p.gravedad));
-  }
-  if (g < datos.pica + 12) return false;
-  Efectos.globo(quirce.x, quirce.y - 104, '¡De tres, ma!', 40);
-  d.termino = true;
-  return true;
 }
 
 const TIPOS_ESPECIAL = {
@@ -291,10 +269,11 @@ const TIPOS_ESPECIAL = {
   // ---------------------------------------------------------- FAMILIA
   //  Raquel llama a la familia. Un tercio para cada uno (como tirar un dado de 3):
   //   - "¡Ayudame pue, hijo!": entra Metralleta corriendo y revolea fernet
-  //   - "¡Quirce, vení, hijo!": entra Quirce picando la pelota de básquet y da un pelotazo
+  //   - "¡Quirce, vení, hijo!": entra Quirce y hace uno de sus dos especiales (50% y 50%):
+  //     tira los dos peluches seguidos, o el Triple Dash entero (si se lo bloquean, se corta)
   //   - silba: Rocky (el común) entra por detrás del rival con dos perros
   //  def.metralleta = { botellas: [{ frame, vx, alto }], golpe }
-  //  def.quirce     = { llega, pica, pelota: { vx, alto, gravedad }, golpe }
+  //  def.quirce     = { llega, distanciaDash }   (los golpes son los de quirce.js)
   //  def.perros     = lista de perros como los de la Estampida de Rocky
   familia: {
     iniciar(l, def) {
@@ -320,11 +299,16 @@ const TIPOS_ESPECIAL = {
         });
         return f >= def.duracionPerros;
       }
-      // Un hijo (Metralleta o Quirce): entra corriendo desde atrás de Raquel, se para a su lado y
-      // tira lo suyo. Es un Actor (no pelea, no le pueden pegar); lo que tira es de Raquel.
-      const m = def[d.quien];
+      // Quirce viene como un compañero (ver companero.js) y hace un especial suyo de verdad.
+      // Raquel queda libre cuando él ya arrancó.
+      if (d.quien === 'quirce') {
+        if (f === 0) d.invitado = Companero.invitarAQuirce(mundo, l, def.quirce);
+        return d.invitado.fase !== 'llega';
+      }
+      // Metralleta: entra corriendo desde atrás de Raquel, se para a su lado y revolea las
+      // botellas. Es un Actor (no pelea, no le pueden pegar); lo que tira es de Raquel.
+      const m = def.metralleta;
       if (f === 0) {
-        d.mundo = mundo;
         d.metra = new Actor(d.quien, l.x - l.mira * 150, l.mira);
         d.metra.estado = 'caminar';
         d.metraX = limitar(l.x - l.mira * 34, 15, CONFIG.ANCHO - 15);   // se pone atrás de ella
@@ -351,11 +335,7 @@ const TIPOS_ESPECIAL = {
       if (f < m.llega) {
         metra.x = mezclar(l.x - l.mira * 150, d.metraX, suave(f / m.llega));
         metra.frameEstado += 2;
-        // Quirce llega picando la pelota
-        if (d.quien === 'quirce') metra.spriteForzado = Math.floor(f / 8) % 2 ? 'emote1_2' : 'emote1_1';
         return false;
-      } else if (d.quien === 'quirce') {
-        return hijoTiraPelota(l, m, metra, f - m.llega, d);
       } else {
         metra.estado = 'quieto';
         const g = f - m.llega;

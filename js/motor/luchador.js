@@ -322,7 +322,7 @@ class Luchador {
     // ¿Se está cubriendo? (mantener atrás mientras el rival ataca cerca)
     const rivalAmenaza = ['ataque', 'especial', 'dash'].includes(rival.estado) && Math.abs(rival.x - this.x) < 140;
     const hayProyectil = mundo.entidades.some((e) => e.dueno === rival && e.hitbox() && Math.abs(e.x - this.x) < 90);
-    if (Entrada.mantiene(j, atras) && (rivalAmenaza || hayProyectil)) {
+    if (Entrada.mantiene(j, atras) && (rivalAmenaza || hayProyectil || Companero.invitadoAtaca(mundo, this))) {
       if (this.estado !== 'bloqueo') this.cambiarEstado('bloqueo', 0);
       this.vx = 0;
       return;
