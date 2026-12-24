@@ -193,12 +193,15 @@ const Alca = {
   },
 
   // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
-  //   De jeta:            Golpe, Golpe, Golpe, Especial 1
-  //   Palomita de cancha: Salto, Patada, Especial 1 (en el aire)
-  //   Pelota dividida:    Golpe, Golpe, Patada, Especial 1
-  //   Gracias, chicas:    Especial 2 y, cuando vuelve, Especial 1
-  //   El eructo:          Golpe, Patada, Patada
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'De jeta', pasos: ['golpe', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Palomita de cancha', pasos: ['salto', 'patada', 'especial1'], nota: 'Todo en el aire' },
+    { nombre: 'Pelota dividida', pasos: ['golpe', 'golpe', 'patada', 'especial1'] },
+    { nombre: 'Gracias, chicas', pasos: ['especial2', 'especial1'], nota: 'El Especial 1, cuando Alca vuelve' },
+    { nombre: 'El eructo', pasos: ['golpe', 'patada', 'patada'] },
+  ],
 
   // Cuando lo llaman como compañero, además de sus dos especiales puede venir a hacer estos golpes
   ayudas: ['eructo'],

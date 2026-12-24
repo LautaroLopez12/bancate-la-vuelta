@@ -178,13 +178,16 @@ const Ignasape19 = {
   },
 
   // ---------- 3b) Combos propios (cómo funcionan: ver metralleta-lopez.js) ----------
-  //   Serie corta:           Golpe, Golpe, Especial 1
-  //   Se lo tomó personal:   Golpe, Golpe, Patada, Especial 1
-  //   Serie completa:        Salto, Patada, Golpe, Golpe, Especial 1
-  //   Cámara de gas:         Abajo + Patada, Especial 2
-  //   Descanso entre series: Especial 1 de lejos y, mientras está en el piso, Emote 2 (+fuerza)
-  //   El tackle:             Golpe, Patada, Patada
   combos: { conPatada: ['golpe1', 'golpe2'], conEspecial: true },
+  // Los que se ven en la lista de combos del menú y de la pausa (pantallas/combos.js)
+  listaCombos: [
+    { nombre: 'Serie corta', pasos: ['golpe', 'golpe', 'especial1'] },
+    { nombre: 'Se lo tomó personal', pasos: ['golpe', 'golpe', 'patada', 'especial1'] },
+    { nombre: 'Serie completa', pasos: ['salto', 'patada', 'golpe', 'golpe', 'especial1'] },
+    { nombre: 'Cámara de gas', pasos: ['abajo', 'patada', 'especial2'] },
+    { nombre: 'Descanso entre series', pasos: ['especial1', 'emote2'], nota: 'De lejos. El emote, mientras está en el piso (+fuerza)' },
+    { nombre: 'El tackle', pasos: ['golpe', 'patada', 'patada'] },
+  ],
 
   // Cuando lo llaman como compañero, además de sus dos especiales puede venir a hacer estos golpes
   ayudas: ['tackle'],

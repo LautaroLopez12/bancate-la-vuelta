@@ -33,6 +33,8 @@
 // Menú del final de la pelea
 const OPCIONES_RESULTADO = ['Revancha', 'Elegir personajes', 'Cambiar modo'];
 
+const OPCIONES_PAUSA = ['Seguir', 'Combos', 'Elegir personajes', 'Menú principal'];
+
 const PantallaPelea = {
 
   // ----------------------------------------------------------
@@ -62,6 +64,7 @@ const PantallaPelea = {
     this.round = 1;
     this.tiempo = 0;
     this.pausa = false;
+    this.viendoCombos = false;   // la lista de combos abierta desde la pausa
     this.opcionMenu = 0;
     this.iniciarRound(true);
   },
@@ -147,6 +150,9 @@ const PantallaPelea = {
   // ----------------------------------------------------------
   actualizar() {
     this.tiempo++;
+
+    // Lista de combos abierta (va antes que la pausa: ahí Esc cierra la lista, no la pausa)
+    if (this.viendoCombos) { PantallaCombos.actualizar(); return; }
 
     // Pausa (Esc o Share del joystick)
     if (Entrada.usarPausa() && ['pelea', 'anuncio', 'terminalo'].includes(this.fase)) {
@@ -482,13 +488,33 @@ const PantallaPelea = {
   },
 
   actualizarMenuPausa() {
-    if (Entrada.algunoApreto('arriba')) { this.opcionMenu = (this.opcionMenu + 2) % 3; Sonido.reproducir('mover'); }
-    if (Entrada.algunoApreto('abajo')) { this.opcionMenu = (this.opcionMenu + 1) % 3; Sonido.reproducir('mover'); }
+    const n = OPCIONES_PAUSA.length;
+    if (Entrada.algunoApreto('arriba')) { this.opcionMenu = (this.opcionMenu + n - 1) % n; Sonido.reproducir('mover'); }
+    if (Entrada.algunoApreto('abajo')) { this.opcionMenu = (this.opcionMenu + 1) % n; Sonido.reproducir('mover'); }
     if (Entrada.algunoApreto('golpe') || Entrada.algunoApreto('start')) {
       if (this.opcionMenu === 0) this.pausa = false;
-      else if (this.opcionMenu === 1) Juego.irA(PantallaSeleccion, this.modo);
+      else if (this.opcionMenu === 1) this.abrirCombos();
+      else if (this.opcionMenu === 2) Juego.irA(PantallaSeleccion, this.modo);
       else Juego.irA(PantallaTitulo);
     }
+  },
+
+  // Combos del equipo del que apretó el botón (contra la CPU, siempre el jugador 1).
+  // No usamos Juego.irA porque al volver arrancaría la pelea de cero: la lista se
+  // dibuja encima de la pelea, que sigue en pausa abajo.
+  abrirCombos() {
+    const apreto2 = Entrada.apreto(2, 'golpe') || Entrada.apreto(2, 'start');
+    const j = apreto2 && this.modo.rival !== 'cpu' ? 2 : 1;
+    // Set saca los repetidos (como set() de Python), por si eligió dos veces al mismo
+    const personajes = [...new Set(this.equipos[j].map((l) => l.pj))];
+    Sonido.reproducir('elegir');
+    this.viendoCombos = true;
+    PantallaCombos.iniciar({
+      personajes,
+      cursor: personajes.indexOf((j === 1 ? this.l1 : this.l2).pj),   // arranca en el que está peleando
+      enPausa: true,
+      alVolver: () => { this.viendoCombos = false; },
+    });
   },
 
   // ----------------------------------------------------------
@@ -617,7 +643,8 @@ const PantallaPelea = {
     Efectos.dibujarTextos(ctx, E, Camara);
     if (!['fatality', 'victoria', 'resultado'].includes(this.fase)) this.dibujarHUD(ctx);
     this.dibujarAnuncios(ctx);
-    if (this.pausa) this.dibujarPausa(ctx);
+    if (this.viendoCombos) PantallaCombos.dibujar(ctx);
+    else if (this.pausa) this.dibujarPausa(ctx);
   },
 
   dibujarHUD(ctx) {
@@ -769,10 +796,10 @@ const PantallaPelea = {
     const A = ANCHO_PANTALLA, H = ALTO_PANTALLA;
     ctx.fillStyle = 'rgba(0,0,0,0.75)';
     ctx.fillRect(0, 0, A, H);
-    textoConBorde(ctx, 'PAUSA', A / 2, 80, 70, '#ffd23a', '#000');
-    ['Seguir', 'Elegir personajes', 'Menú principal'].forEach((op, i) => {
+    textoConBorde(ctx, 'PAUSA', A / 2, 74, 66, '#ffd23a', '#000');
+    OPCIONES_PAUSA.forEach((op, i) => {
       const elegida = this.opcionMenu === i;
-      textoConBorde(ctx, (elegida ? '► ' : '') + op, A / 2, 140 + i * 38, elegida ? 34 : 28, elegida ? '#ffd23a' : '#aaa', '#000');
+      textoConBorde(ctx, (elegida ? '► ' : '') + op, A / 2, 128 + i * 38, elegida ? 34 : 28, elegida ? '#ffd23a' : '#aaa', '#000');
     });
     dibujarControles(ctx, A / 2, 270);
   },

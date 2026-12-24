@@ -4,7 +4,7 @@
 //
 //  Después del título aparece este menú, que va por PASOS:
 //
-//    1) ¿Contra quién?   Jugador vs Jugador  /  Contra la CPU   (o Opciones: volumen y escenario)
+//    1) ¿Contra quién?   Jugador vs Jugador  /  Contra la CPU   (o Combos, u Opciones: volumen y escenario)
 //    2) Dificultad       Fácil / Normal / Difícil   (solo contra la CPU)
 //    3) Formato          1 contra 1  /  2 contra 2  /  3 contra 3
 //
@@ -22,6 +22,7 @@ const PASOS_MENU = {
     opciones: [
       { texto: 'Jugador vs Jugador', valor: 'jugadores', ayuda: 'Jugador 1 contra Jugador 2, en la misma compu' },
       { texto: 'Contra la CPU', valor: 'cpu', ayuda: 'Jugador 1 contra la computadora' },
+      { texto: 'Combos', valor: 'combos', ayuda: 'Los combos de cada personaje' },
       { texto: 'Opciones', valor: 'opciones', ayuda: 'Volumen y escenario' },
     ],
   },
@@ -78,6 +79,11 @@ const PantallaModos = {
       Sonido.reproducir('elegir');
       // "Opciones" no es un modo: abre el menú de opciones (y después vuelve acá)
       if (opciones[this.cursor].valor === 'opciones') { Juego.irA(PantallaOpciones, PantallaModos); return; }
+      // "Combos" tampoco: muestra la lista de combos y vuelve acá, con el cursor donde estaba
+      if (opciones[this.cursor].valor === 'combos') {
+        Juego.irA(PantallaCombos, { personajes: PERSONAJES, alVolver: () => Juego.irA(PantallaModos, { rival: 'combos' }) });
+        return;
+      }
       this.modo[paso] = opciones[this.cursor].valor;
       if (paso === 'rival') this.pasos.push(this.modo.rival === 'cpu' ? 'dificultad' : 'porEquipo');
       else if (paso === 'dificultad') this.pasos.push('porEquipo');
@@ -117,7 +123,7 @@ const PantallaModos = {
     if (elegido.length) textoConBorde(ctx, elegido.join('  ·  '), A / 2, 132, 22, '#9fe6ff', '#000');
 
     // Las opciones, como botones grandes
-    const anchoBoton = 420, altoBoton = 64, sep = 18;
+    const anchoBoton = 420, altoBoton = 60, sep = 14;
     const y0 = 170;
     paso.opciones.forEach((op, i) => {
       const y = y0 + i * (altoBoton + sep);
