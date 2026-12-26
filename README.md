@@ -137,7 +137,8 @@ bancate-la-vuelta/
     │   └── luchador.js        ← el luchador: máquina de estados, física, hitbox/hurtbox
     ├── escenarios/
     │   ├── taragui-rock.js    ← escenario del Taragüí Rock (cielo, estructura, pantallas, luces)
-    │   └── costanera-corrientes.js ← la Costanera (arena) + el río (exclusivo de la reventada de Raquel)
+    │   ├── costanera-corrientes.js ← la Costanera (arena) + el río (exclusivo de la reventada de Raquel)
+    │   └── patio-cardoso.js   ← el patio con pileta y Virgil, el gato que pasea por el fondo
     ├── personajes/            ← UN archivo por personaje (datos + sus animaciones)
     │   ├── metralleta-lopez.js
     │   ├── rocky.js
