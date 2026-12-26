@@ -308,8 +308,9 @@ PERSONAJES = {
             ('porro_gigante_2.png', 'porro_2', ('escalaDe', 'porro_1')),
             ('porro_sopla.png', 'porro_sopla', ('escalaDe', 'porro_1')),   # el porro también sopla
             ('porro_brazos.png', 'porro_brazos', ('escalaDe', 'porro_1')),  # y festeja de brazos cruzados
-            # Leroy, el perro (por ahora un solo cuadro de carrera)
-            ('leroy.png', 'leroy_corre_1', ('altoFijo', 74)),
+            # Leroy, el perro: 2 cuadros de carrera (patas estiradas / patas juntas)
+            ('v2_leroy_1.png', 'leroy_corre_1', ('altoFijo', 74)),
+            ('v2_leroy_2.png', 'leroy_corre_2', ('escalaDe', 'leroy_corre_1')),
             # la nube de humo de la reventada (el juego la agranda según el rival)
             ('humo_nube.png', 'humo_nube', ('altoFijo', 230)),
         ],
