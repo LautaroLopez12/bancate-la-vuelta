@@ -155,7 +155,7 @@ PERSONAJES = {
         'alto': 166,      # 2 cm más bajo que Metralleta (y más marcado)
         # originales a la mitad: parado mide ~512 px. Las apaisadas (acostado, barrida, choque) aparte.
         'poses': [(archivo + '.png', nombre, 512) for archivo, nombre in [
-            ('guardia_base', 'guardia_1'), ('caminar', 'caminar_1'), ('agachado', 'agachado_1'),
+            ('guardia_base', 'guardia_1'), ('caminar', 'caminar_1'),
             ('salto', 'salto_1'), ('bloqueo', 'bloqueo_1'), ('golpe1', 'golpe1_1'), ('golpe2_gancho', 'golpe2_1'),
             ('patada_futbol', 'patada_1'), ('golpe_agachado', 'golpeAgachado_1'), ('golpeado', 'golpeado_1'),
             ('emote_67_A', 'emote1_1'), ('emote_67_B', 'emote1_2'),
@@ -174,6 +174,7 @@ PERSONAJES = {
             ('v2_insulina_tiro1', 'fatality_insulina1'), ('v2_insulina_tiro2', 'fatality_insulina2'), ('v2_insulina_tiro3', 'fatality_insulina3'),
             ('v2_barra_sobre_cabeza', 'fatality_barra_arriba'), ('v2_barra_lanzada', 'fatality_barra_lanzada'),
         ]] + [
+            ('agachado.png', 'agachado_1', round(512 * 1.2)),   # Gemini lo dibujó un 20% más grande que parado
             # en el press militar Gemini lo dibujó más chico (para que entre la barra): lo agrandamos un 17%
             ('press_militar_pecho.png', 'emote2_1', round(512 / 1.17)),
             ('press_militar_arriba.png', 'emote2_2', round(512 / 1.17)),
