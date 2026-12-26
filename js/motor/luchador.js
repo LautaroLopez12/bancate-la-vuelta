@@ -196,7 +196,7 @@ class Luchador {
 
     this.tiempo++;
     if (this.esperaDash > 0) this.esperaDash--;
-    if (this.serio) Remontada.chispasDeAura(this);
+    if (this.serio) { Remontada.chispasDeAura(this); Remontada.acomodarPelo(this); }
     this.dejaRastro = false;           // lo prende el estado si hace falta (dash, patada con dash...)
 
     if (mundo.controlesActivos && !this.sinControl) this.leerControles(rival, mundo);

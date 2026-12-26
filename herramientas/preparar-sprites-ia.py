@@ -133,8 +133,10 @@ PERSONAJES = {
             ('eructo_aire', 'eructo_aire'), ('eructo', 'eructo_1'), ('sin_aire', 'sin_aire_1'),
             ('entrada_rasca_a', 'entrada_2'), ('entrada_rasca_b', 'entrada_3'),
         ]] + [
-            # la remontada: guardia con cara seria, peinándose para atrás y arrodillado (parado mide 665 px)
-            ('serio_guardia.png', 'guardia_1_serio', 665), ('peina.png', 'peina_1', 665), ('arrodillado.png', 'arrodillado_1', 665),
+            # la remontada: guardia con cara seria, peinándose con las dos manos (2 cuadros) y arrodillado (parado mide 665 px).
+            # Los v2_* (26/12) tienen la cara según las fotos de Alca; los viejos siguen en _originales-ia/ sin el "v2_".
+            ('v2_serio_guardia.png', 'guardia_1_serio', 665), ('v2_peina.png', 'peina_1', 665), ('peina2.png', 'peina_2', 665),
+            ('v2_arrodillado.png', 'arrodillado_1', 665),
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 96)),
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 158)),
             ('especial1_palomazo.png', 'especial1_1', ('ancho', 176)),
@@ -161,9 +163,9 @@ PERSONAJES = {
             ('emote_67_A', 'emote1_1'), ('emote_67_B', 'emote1_2'),
             ('mancuerna_suelta', 'especial1_1'), ('especial_pedo', 'especial2_1'),
             ('seleccion_musculo', 'seleccion_1'), ('entrada_insulina', 'entrada_1'),
-            # Los v2_* de la reventada (23/12): cara de enojado nueva, más parecida a Ignacio y sin deformarse.
-            # Los viejos siguen guardados en _originales-ia/, con el mismo nombre sin "v2_".
-            ('v2_reventada_bue_furioso', 'fatality_bue'), ('v2_reventada_insulinas', 'fatality_insulinas'),
+            # Los v3_* de la reventada (26/12): cara de enojado según sus fotos, colorado y con la vena hinchada.
+            # Los anteriores siguen guardados en _originales-ia/: los "v2_" (23/12) y los que no tienen "v".
+            ('v3_reventada_bue_furioso', 'fatality_bue'), ('v3_reventada_insulinas', 'fatality_insulinas'),
             ('victoria_glucosa', 'victoria_1'),
             # poses nuevas (mano vacía al tirar): si todavía no están, el juego usa las de arriba
             ('boe_no', 'boe_no_1'),        # easter egg: se agarra la cola con las dos manos
@@ -171,19 +173,19 @@ PERSONAJES = {
             ('vertical_arriba', 'vertical_1'),   # flexiones parado de manos
             ('pedo_triste', 'pedo_triste_1'),   # los pedos después del easter egg: triste y avergonzado
             ('mancuerna_carga', 'especial1_carga'),
-            ('v2_insulina_tiro1', 'fatality_insulina1'), ('v2_insulina_tiro2', 'fatality_insulina2'), ('v2_insulina_tiro3', 'fatality_insulina3'),
-            ('v2_barra_sobre_cabeza', 'fatality_barra_arriba'), ('v2_barra_lanzada', 'fatality_barra_lanzada'),
+            ('v3_insulina_tiro1', 'fatality_insulina1'), ('v3_insulina_tiro2', 'fatality_insulina2'), ('v3_insulina_tiro3', 'fatality_insulina3'),
+            ('v3_barra_sobre_cabeza', 'fatality_barra_arriba'), ('v3_barra_lanzada', 'fatality_barra_lanzada'),
         ]] + [
             ('agachado.png', 'agachado_1', round(512 * 1.2)),   # Gemini lo dibujó un 20% más grande que parado
             # en el press militar Gemini lo dibujó más chico (para que entre la barra): lo agrandamos un 17%
             ('press_militar_pecho.png', 'emote2_1', round(512 / 1.17)),
             ('press_militar_arriba.png', 'emote2_2', round(512 / 1.17)),
-            ('v2_barra_agarra_piso.png', 'fatality_barra_piso', round(512 * 1.28)),   # Gemini lo dibujó más grande
+            ('v3_barra_agarra_piso.png', 'fatality_barra_piso', round(512 * 1.28)),   # Gemini lo dibujó más grande
             ('barrida.png', 'patadaAgachada_1', ('altoFijo', 90)),
             ('tackle.png', 'tackle_1', ('altoFijo', 104)),
             ('vertical_abajo.png', 'vertical_2', round(512 * 1.12)),   # Gemini le estiró el torso: achicado queda más abajo que el otro
             ('ko_tumbado.png', 'tumbado_1', ('ancho', 160)),
-            ('v2_reventada_super_choque.png', 'fatality_choque', ('altoFijo', 124)),
+            ('v3_reventada_super_choque.png', 'fatality_choque', ('altoFijo', 124)),
         ],
         'boca': [],
         # Borrar lo que ya viene "volando" en el dibujo (la mancuerna, las insulinas): eso lo dibuja
