@@ -57,8 +57,10 @@ const PantallaEscenario = {
     textoConBorde(ctx, 'ELEGÍ EL ESCENARIO', A / 2, 64, 52, '#ffd23a', '#2a0b2e');
 
     // Tarjetas con una miniatura de cada escenario
-    const w = 300, h = 190, sep = 40;
-    const total = this.lista.length * w + (this.lista.length - 1) * sep;
+    // (con muchos escenarios se achican, así entran todas)
+    const n = this.lista.length, sep = n > 2 ? 24 : 40;
+    const w = Math.min(300, (A - 60 - (n - 1) * sep) / n), h = w * 190 / 300;
+    const total = n * w + (n - 1) * sep;
     const x0 = A / 2 - total / 2, y0 = 150;
     this.lista.forEach((e, i) => {
       const x = x0 + i * (w + sep);
