@@ -62,6 +62,11 @@ const Remontada = {
     if (frase) Efectos.globo(l.x, l.y - 104, frase, frames);
   },
 
+  // El peinado tiene 2 cuadros: se tira el pelo para atrás y, a los 30 frames, se lo termina de acomodar
+  acomodarPelo(l) {
+    if (l.spriteForzado === 'peina_1' && l.frameEstado >= 30) l.spriteForzado = this.dibujo(l, 'peina_2', 'peina_1');
+  },
+
   // EL AURA: mientras está serio lo envuelve un fuego rojo y naranja.
   // Es su propia silueta, un poco más grande, dibujada detrás de él y temblando.
   dibujarAura(ctx, l) {
